@@ -8,7 +8,12 @@ async function startServer() {
   await connectDatabase();
 
   server = app.listen(env.port, () => {
-    console.log(`SpeakQuick API running on port ${env.port}`);
+    console.log('');
+    console.log('SpeakQuick backend is ready');
+    console.log(`API:      http://localhost:${env.port}`);
+    console.log(`Health:   http://localhost:${env.port}/api/health`);
+    console.log(`Frontend: ${env.clientUrl}`);
+    console.log('');
   });
 }
 

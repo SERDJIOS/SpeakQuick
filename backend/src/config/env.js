@@ -26,4 +26,10 @@ export const env = {
   jsonLimit: optionalEnv('JSON_LIMIT', '1mb'),
   rateLimitWindowMs: Number(optionalEnv('RATE_LIMIT_WINDOW_MS', 15 * 60 * 1000)),
   rateLimitMax: Number(optionalEnv('RATE_LIMIT_MAX', 300)),
+  smtpHost: optionalEnv('SMTP_HOST', 'smtp.gmail.com'),
+  smtpPort: Number(optionalEnv('SMTP_PORT', 465)),
+  smtpSecure: optionalEnv('SMTP_SECURE', 'true') === 'true',
+  smtpUser: optionalEnv('SMTP_USER', ''),
+  smtpPass: optionalEnv('SMTP_PASS', ''),
+  mailFrom: optionalEnv('MAIL_FROM', optionalEnv('SMTP_USER', '')),
 };

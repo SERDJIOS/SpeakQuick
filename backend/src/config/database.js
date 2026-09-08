@@ -1,20 +1,31 @@
 import mongoose from 'mongoose';
 import { env } from './env.js';
 
+mongoose.set('strictQuery', true);
+mongoose.set('bufferCommands', false);
+
 export async function connectDatabase() {
   if (!env.mongoUri) {
     console.warn('MONGODB_URI is not set. API started without a database connection.');
     return null;
   }
 
-  mongoose.set('strictQuery', true);
+  try {
+    const connection = await mongoose.connect(env.mongoUri, {
+      serverSelectionTimeoutMS: 8000,
+    });
 
-  const connection = await mongoose.connect(env.mongoUri, {
-    serverSelectionTimeoutMS: 10000,
-  });
+    console.log(`MongoDB connected: ${connection.connection.host}`);
+    return connection;
+  } catch (error) {
+    if (env.isProduction) {
+      throw error;
+    }
 
-  console.log(`MongoDB connected: ${connection.connection.host}`);
-  return connection;
+    console.warn('MongoDB connection failed. API started in local-only mode.');
+    console.warn(error.message);
+    return null;
+  }
 }
 
 export async function disconnectDatabase() {
@@ -31,4 +42,8 @@ export function getDatabaseStatus() {
     name: mongoose.connection.name || null,
     host: mongoose.connection.host || null,
   };
+}
+
+export function isDatabaseConnected() {
+  return mongoose.connection.readyState === 1;
 }

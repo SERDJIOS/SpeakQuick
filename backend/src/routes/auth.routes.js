@@ -8,8 +8,11 @@ import {
   resetUserPassword,
 } from '../controllers/auth.controller.js';
 import { authMiddleware } from '../middleware/auth.middleware.js';
+import { requireDatabase } from '../middleware/database.middleware.js';
 
 export const authRouter = Router();
+
+authRouter.use(requireDatabase);
 
 authRouter.post('/register', register);
 authRouter.post('/login', login);
