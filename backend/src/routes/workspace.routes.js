@@ -1,0 +1,20 @@
+import { Router } from 'express';
+import * as controller from '../controllers/workspace.controller.js';
+import { authMiddleware } from '../middleware/auth.middleware.js';
+import { requireDatabase } from '../middleware/database.middleware.js';
+import { homeworkUpload } from '../middleware/homework-upload.middleware.js';
+import { roleMiddleware } from '../middleware/role.middleware.js';
+
+export const workspaceRouter = Router();
+workspaceRouter.use(requireDatabase, authMiddleware);
+workspaceRouter.get('/', controller.getWorkspace);
+workspaceRouter.post('/students', roleMiddleware('teacher', 'admin'), controller.linkStudent);
+// Расписание изменяет только учитель; ученик получает его через общий workspace.
+workspaceRouter.post('/lessons', roleMiddleware('teacher', 'admin'), controller.createLesson);
+workspaceRouter.patch('/lessons/:id/status', roleMiddleware('teacher', 'admin'), controller.updateLessonStatus);
+// Авторизация выполняется до разбора multipart, чтобы посторонние не могли загружать файлы.
+workspaceRouter.post('/homework', roleMiddleware('teacher', 'admin'), homeworkUpload.single('attachment'), controller.assignHomework);
+workspaceRouter.get('/homework/:id/attachments/:attachmentId', controller.downloadHomeworkAttachment);
+workspaceRouter.post('/homework/:id/submit', roleMiddleware('student'), controller.submitHomework);
+workspaceRouter.post('/homework/:id/review', roleMiddleware('teacher', 'admin'), controller.reviewHomework);
+workspaceRouter.patch('/notifications/:id/read', controller.readNotification);

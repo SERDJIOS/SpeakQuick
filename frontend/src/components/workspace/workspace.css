@@ -1,0 +1,872 @@
+/* Верхний отступ освобождает место под общий фиксированный хедер во всех кабинетах. */
+.learning-workspace { min-height: 100vh; padding: 94px clamp(18px, 4vw, 64px) 56px; background: #f5f8f8; color: #142b22; }
+.workspace-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.workspace-intro { display: flex; align-items: end; justify-content: space-between; gap: 24px; padding: 36px 0 28px; }
+.workspace-intro h1 { margin: 0; font-size: clamp(34px, 5vw, 56px); line-height: 1; }
+.workspace-eyebrow { margin: 0 0 10px; color: #0a7b55; font-size: 12px; font-weight: 800; text-transform: uppercase; }
+.workspace-intro-status { display: flex; align-items: center; gap: 12px; }
+.workspace-connection { display: inline-flex; align-items: center; gap: 6px; color: #866028; font-size: 12px; }
+.workspace-connection.connected { color: #087354; }
+.workspace-icon { display: inline-grid; place-items: center; flex-shrink: 0; width: 38px; height: 38px; border-radius: 6px; border: 1px solid #d9e2eb; color: #345648; background: #fff; cursor: pointer; }
+.workspace-icon:hover { background: #e8f6ed; }
+.workspace-icon:disabled { opacity: .5; cursor: wait; }
+.learning-workspace :focus-visible { outline: 2px solid #168458; outline-offset: 3px; }
+.workspace-portals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(12px, 2vw, 26px); margin-bottom: 44px; perspective: 1200px; }
+/* Обложка и подпись образуют единый визуальный вход в раздел без лишней рамки. */
+.workspace-portals button { display: block; min-width: 0; padding: 0 0 14px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; color: #f7fff9; background: #101414; text-align: left; cursor: pointer; transform-style: preserve-3d; transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease; }
+.workspace-portals button::before { display: none; }
+.workspace-portals img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; object-position: center; transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1), filter 300ms ease; }
+.workspace-portal-meta { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 12px; padding: 16px 16px 2px; transform: translateZ(16px); }
+.workspace-portal-meta small { color: #68edaa; font-size: 11px; font-style: normal; }
+.workspace-portal-meta strong { font-size: clamp(17px, 1.6vw, 22px); }
+.workspace-portal-meta em { color: #a9b5b0; font-size: 11px; font-style: normal; white-space: nowrap; }
+.workspace-portals button.active { border-color: #68edaa; transform: translateY(-4px); }
+@media (hover: hover) {
+  .workspace-portals button:hover { border-color: #68edaa; transform: translateY(-8px) rotateX(2deg); }
+  .workspace-portals button:hover img { transform: scale(1.035); filter: brightness(1.06); }
+}
+.workspace-view { min-height: 320px; }
+.workspace-main { min-width: 0; }
+.workspace-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 16px; }
+.learning-workspace h2 { font-size: 20px; line-height: 1.3; margin: 0; overflow-wrap: anywhere; }
+.learning-workspace h3 { font-size: 16px; margin: 0 0 10px; }
+.workspace-section-heading h2 { display: flex; align-items: center; gap: 8px; }
+.workspace-filter { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12px; }
+.learning-workspace select, .learning-workspace textarea { width: 100%; background: #fff; border: 1px solid #c8d6df; border-radius: 6px; color: var(--ink); padding: 10px 12px; }
+.learning-workspace textarea { resize: vertical; min-height: 100px; line-height: 1.5; }
+.learning-workspace input { min-height: 44px; }
+.workspace-filter select { width: auto; min-height: 36px; }
+.workspace-title-link { display: block; text-align: left; padding: 0; background: transparent; color: #086b4b; font-weight: 650; cursor: pointer; overflow-wrap: anywhere; max-width: 260px; }
+.workspace-title-link:hover { text-decoration: underline; }
+.homework-status { display: inline-block; border-radius: 4px; padding: 5px 8px; font-size: 12px; font-weight: 650; white-space: nowrap; }
+.homework-status.assigned { background: #e9f1ff; color: #285483; }
+.homework-status.submitted { background: #fff2d5; color: #805112; }
+.homework-status.reviewed { background: #e5f5eb; color: #176144; }
+.workspace-detail { padding: 24px 0; border-bottom: 1px solid var(--line); }
+.workspace-detail > h2 { margin: 14px 0 8px; font-size: 24px; }
+.workspace-meta { color: var(--muted); font-size: 12px; }
+.workspace-content { white-space: pre-wrap; overflow-wrap: anywhere; color: #334c41; }
+.workspace-detail form { max-width: 760px; }
+.workspace-detail form .button { margin-top: 16px; }
+.workspace-submission, .workspace-feedback { border-left: 3px solid #c5dfd0; padding: 0 0 0 16px; margin-top: 24px; }
+.workspace-feedback { border-left-color: #ddb889; }
+.workspace-feedback h3 { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.workspace-inbox { max-width: 760px; min-width: 0; }
+.workspace-inbox ol { list-style: none; margin: 0; padding: 0; }
+.workspace-inbox li { border-bottom: 1px solid #d9e2eb; }
+.workspace-inbox li.unread { background: transparent; }
+.workspace-inbox button { display: grid; gap: 8px; padding: 14px 10px; width: 100%; background: transparent; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.workspace-inbox button:hover { background: #eef4f8; }
+.workspace-inbox strong { color: #153d2c; font-size: 14px; }
+.workspace-inbox span, .workspace-inbox p { color: #52695d; font-size: 13px; }
+.workspace-inbox time, .workspace-inbox small { font-size: 11px; color: #61776b; }
+.workspace-unread { display: grid; place-items: center; min-width: 26px; height: 26px; border-radius: 50%; background: #e5f1e9; font-size: 12px; }
+.workspace-form { padding: 24px; margin-bottom: 28px; border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+.workspace-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.workspace-form .workspace-actions { margin-top: 20px; }
+.workspace-link-form { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; margin: 0 0 24px; }
+.workspace-link-form label { flex: 1; min-width: 200px; max-width: 440px; }
+.workspace-error { padding: 12px 16px; border-left: 3px solid #ba4034; color: #972e25; background: #fff0ee; overflow-wrap: anywhere; }
+.workspace-contacts { max-width: 860px; }
+.workspace-contacts ul { list-style: none; margin: 16px 0 0; padding: 0; }
+.workspace-contacts li { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px; overflow-wrap: anywhere; }
+.workspace-contacts li span { color: var(--muted); }
+/* Teacher-кабинет получает спокойный светлый фон и более собранные рабочие элементы. */
+.teacher-workspace {
+  background: linear-gradient(145deg, #f4f8f7 0%, #edf4f6 55%, #f7f9fb 100%);
+}
+.teacher-workspace .workspace-view { padding-bottom: 32px; }
+.teacher-workspace .workspace-section-heading { margin-bottom: 22px; }
+.teacher-workspace .workspace-section-heading h2 { font-size: clamp(24px, 3vw, 34px); }
+.teacher-workspace .button { border-radius: 8px; }
+
+/* Таблица читается как цельный рабочий список с устойчивыми отступами. */
+.learning-workspace .data-table-shell {
+  border: 1px solid #d5e2e5;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 18px 44px rgba(24, 62, 54, 0.08);
+}
+.learning-workspace .data-table { min-width: 860px; }
+.learning-workspace .data-table th {
+  padding: 16px 20px;
+  border-bottom: 0;
+  color: #dcebe6;
+  background: #12352d;
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0;
+}
+.learning-workspace .data-table td {
+  padding: 20px;
+  border-bottom: 1px solid #e3ebed;
+  color: #233c34;
+  vertical-align: middle;
+}
+.learning-workspace .data-table tbody tr:nth-child(even) { background: #f8fbfa; }
+.learning-workspace .data-table tbody tr { transition: background-color 180ms ease; }
+.learning-workspace .data-table tbody tr:hover { background: #edf7f3; }
+.learning-workspace .data-table td:nth-last-child(2) { white-space: nowrap; }
+.workspace-title-cell { display: grid; gap: 7px; min-width: 220px; }
+.workspace-title-cell small { color: #73847e; font-size: 11px; }
+.workspace-title-link { max-width: 340px; color: #075f47; font-size: 15px; font-weight: 800; }
+.workspace-title-link:hover { color: #0a7b55; text-decoration: none; }
+
+.work-type-badge {
+  display: inline-flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 5px 9px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.work-type-badge.homework { color: #285483; background: #e7f0ff; }
+.work-type-badge.classwork { color: #66520c; background: #f4efc9; }
+.workspace-detail-badges { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+
+/* Редактор задания отделяет содержание от материалов, сохраняя одну плоскую форму. */
+.workspace-form {
+  display: grid;
+  gap: 20px;
+  max-width: 980px;
+  padding: clamp(24px, 4vw, 40px);
+  border: 1px solid #d3e0e3;
+  border-top: 4px solid #0a7b55;
+  background: #ffffff;
+  box-shadow: 0 18px 44px rgba(24, 62, 54, 0.08);
+}
+.workspace-form-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.workspace-form-header p { margin: 0 0 5px; color: #0a7b55; font-size: 11px; font-weight: 850; text-transform: uppercase; }
+.workspace-form-header h2 { font-size: clamp(24px, 3vw, 34px); }
+.workspace-form-header > svg { color: #0a7b55; }
+.workspace-form label { margin: 0; }
+.workspace-form input, .workspace-form select, .workspace-form textarea { border-color: #cbd9de; border-radius: 8px; }
+.workspace-form input:focus, .workspace-form select:focus, .workspace-form textarea:focus { outline: 3px solid rgba(10, 123, 85, 0.15); border-color: #0a7b55; }
+
+.work-type-picker { display: none; }
+.work-type-picker + span { display: grid; gap: 4px; min-height: 70px; padding: 14px 16px; border: 1px solid #d4e0e4; border-radius: 8px; background: #f8fbfa; cursor: pointer; }
+.work-type-picker + span small { color: #71817b; font-weight: 500; }
+.work-type-picker:checked + span { border-color: #0a7b55; background: #eaf6f1; box-shadow: inset 0 0 0 1px #0a7b55; }
+.work-type-options { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 0; padding: 0; border: 0; }
+.work-type-options legend { margin-bottom: 10px; color: #243a34; font-size: 13px; font-weight: 800; }
+
+.workspace-material-fields { display: grid; gap: 14px; padding-top: 20px; border-top: 1px solid #dce6e9; }
+.workspace-material-fields h3 { margin: 0; }
+.workspace-material-title { display: flex; align-items: center; gap: 9px; color: #173d32; }
+.workspace-material-title span { margin-left: auto; color: #71817b; font-size: 11px; }
+.workspace-material-fields label { padding: 14px 0; border-bottom: 1px solid #e4ebed; }
+.workspace-material-fields label > span { display: flex; align-items: center; gap: 8px; }
+.workspace-material-fields label > span small { margin-left: auto; color: #71817b; font-weight: 500; }
+.workspace-material-fields input[type="file"] { padding: 8px; background: #f8fbfa; }
+.workspace-material-fields input::file-selector-button { margin-right: 12px; padding: 9px 12px; border: 0; border-radius: 6px; color: #ffffff; background: #12352d; cursor: pointer; }
+
+.workspace-materials { display: grid; gap: 8px; max-width: 720px; margin: 24px 0; }
+.workspace-materials > :is(a, button) { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; width: 100%; padding: 13px 14px; border: 1px solid #d7e2e5; border-radius: 8px; color: #173d32; background: #ffffff; text-align: left; cursor: pointer; }
+.workspace-materials > :is(a, button):hover { border-color: #83bba9; background: #f2faf7; }
+.workspace-materials span { display: grid; gap: 3px; min-width: 0; }
+.workspace-materials strong, .workspace-materials small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-materials small { color: #71817b; font-size: 11px; font-weight: 500; }
+@media (max-width: 1050px) {
+  .workspace-inbox { padding-left: 0; }
+}
+@media (max-width: 600px) {
+  .learning-workspace { padding: 82px 16px 36px; }
+  .workspace-intro { align-items: flex-start; padding-top: 28px; }
+  .workspace-intro h1 { font-size: 36px; }
+  .workspace-portals { grid-template-columns: 1fr; }
+  .workspace-portals button { min-height: 0; }
+  .workspace-portals img { aspect-ratio: 16 / 10; }
+  .workspace-form { padding: 16px; }
+  .workspace-form-row { grid-template-columns: 1fr; gap: 0; }
+  .workspace-section-heading { flex-wrap: wrap; }
+  .workspace-actions { width: 100%; }
+}
+/* Реальные классы переключателя совпадают с разметкой формы. */
+.work-type-selector { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 0; padding: 0; border: 0; }
+.work-type-selector legend { margin-bottom: 10px; color: #243a34; font-size: 13px; font-weight: 800; }
+.work-type-selector input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.work-type-selector input + span { display: grid; gap: 4px; min-height: 70px; padding: 14px 16px; border: 1px solid #d4e0e4; border-radius: 8px; background: #f8fbfa; cursor: pointer; }
+.work-type-selector input + span small { color: #71817b; font-weight: 500; }
+.work-type-selector input:checked + span { border-color: #0a7b55; background: #eaf6f1; box-shadow: inset 0 0 0 1px #0a7b55; }
+
+/* Тёмная teacher-панель продолжает визуальный язык cookie-окна и усиливает контраст данных. */
+.teacher-workspace .data-table-shell {
+  border-color: #35584e;
+  background: #102822;
+  box-shadow: 0 24px 60px rgba(4, 25, 18, 0.18);
+}
+.teacher-workspace .data-table {
+  padding: 8px;
+  border-collapse: separate;
+  border-spacing: 0 8px;
+}
+.teacher-workspace .data-table th {
+  padding: 13px 18px;
+  color: #91b5a8;
+  background: transparent;
+}
+.teacher-workspace .data-table td {
+  padding: 18px;
+  border-top: 1px solid #315248;
+  border-bottom: 1px solid #315248;
+  color: #dcebe6;
+  background: #15362d;
+  transition: color 220ms ease, background-color 220ms ease, border-color 220ms ease;
+}
+.teacher-workspace .data-table td:first-child {
+  border-left: 1px solid #315248;
+  border-radius: 8px 0 0 8px;
+}
+.teacher-workspace .data-table td:last-child {
+  border-right: 1px solid #315248;
+  border-radius: 0 8px 8px 0;
+}
+.teacher-workspace .data-table tbody tr:nth-child(even),
+.teacher-workspace .data-table tbody tr:nth-child(even) td { background: #183d31; }
+.teacher-workspace .data-table tbody tr:hover td {
+  border-color: #69bda5;
+  background: #1d493b;
+}
+.teacher-workspace .workspace-title-link { color: #9cf1d8; }
+.teacher-workspace .workspace-title-link:hover { color: #d8ff4f; }
+.teacher-workspace .workspace-title-cell small { color: #93ada4; }
+.teacher-workspace .work-type-badge.homework { color: #bfeaff; background: #18485a; }
+.teacher-workspace .work-type-badge.classwork { color: #e8fa91; background: #41531b; }
+
+/* Кнопка открытия моргает как глаз и меняет оттенок радужки при наведении. */
+.teacher-workspace .workspace-open-eye {
+  width: 44px;
+  height: 44px;
+  border-color: #4b7768;
+  border-radius: 50%;
+  color: #9cf1d8;
+  background: #102822;
+}
+.teacher-workspace .workspace-open-eye::before {
+  background: linear-gradient(90deg, transparent, rgba(216, 255, 79, 0.55), transparent);
+}
+.teacher-workspace .workspace-open-eye:hover {
+  border-color: #d8ff4f;
+  color: #d8ff4f;
+  background: #234d3f;
+  box-shadow: 0 0 0 4px rgba(216, 255, 79, 0.1), 0 0 24px rgba(126, 231, 212, 0.2);
+}
+.teacher-workspace .workspace-open-eye:hover svg { animation: workspace-eye-blink 820ms ease-in-out; }
+@keyframes workspace-eye-blink {
+  0%, 34%, 66%, 100% { transform: scaleY(1); }
+  48%, 54% { transform: scaleY(0.08); }
+}
+
+/* Главная teacher-кнопка переливается теми же мятно-голубыми цветами, что и privacy actions. */
+.teacher-workspace .workspace-section-heading .button.primary,
+.teacher-workspace .workspace-form .button.primary {
+  color: #102822;
+  border-color: #a3eed9;
+  border-radius: 8px;
+  background-color: #8ce8ce;
+  background-image: linear-gradient(110deg, #7de7ba, #96e5ed 45%, #d8ff4f 70%, #7de7ba);
+  background-size: 260% 100%;
+  box-shadow: 0 10px 28px rgba(105, 219, 190, 0.16);
+}
+.teacher-workspace .workspace-section-heading .button.primary:hover,
+.teacher-workspace .workspace-form .button.primary:hover {
+  background-position: 100% 50%;
+  box-shadow: 0 12px 34px rgba(126, 231, 212, 0.28);
+}
+
+/* Редактор задания выглядит частью той же тёмной системы, но поля остаются очень читаемыми. */
+.teacher-workspace .workspace-form { border-color: #35584e; border-top-color: #8ae8d5; background: #102822; box-shadow: 0 24px 60px rgba(4, 25, 18, 0.18); }
+.teacher-workspace .workspace-form h2,
+.teacher-workspace .workspace-form h3 { color: #f2fcf8; }
+.teacher-workspace .workspace-form label,
+.teacher-workspace .work-type-selector legend { color: #bfd4ca; }
+.teacher-workspace .workspace-form input,
+.teacher-workspace .workspace-form select,
+.teacher-workspace .workspace-form textarea { color: #f2fcf8; border-color: #43685d; background: #183d31; }
+.teacher-workspace .workspace-form input::placeholder,
+.teacher-workspace .workspace-form textarea::placeholder { color: #89a49a; }
+.teacher-workspace .work-type-selector input + span { color: #e8f7f1; border-color: #43685d; background: #183d31; }
+.teacher-workspace .work-type-selector input + span small { color: #93ada4; }
+.teacher-workspace .work-type-selector input:checked + span { border-color: #8ae8d5; background: #205040; box-shadow: inset 0 0 0 1px #8ae8d5; }
+.teacher-workspace .workspace-material-fields { border-top-color: #35584e; }
+.teacher-workspace .workspace-material-fields label { border-bottom-color: #35584e; }
+.teacher-workspace .workspace-material-title { color: #8ae8d5; }
+
+@media (max-width: 600px) {
+  .work-type-selector { grid-template-columns: 1fr; }
+  .workspace-material-fields label > span { align-items: flex-start; flex-wrap: wrap; }
+  .workspace-material-fields label > span small { width: 100%; margin-left: 26px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .teacher-workspace .workspace-open-eye:hover svg { animation: none; }
+}
+
+/* Финальная teacher-тема: лёгкая учебная среда с самостоятельной палитрой и объёмными строками. */
+.teacher-workspace {
+  background: linear-gradient(135deg, #f7faff 0%, #edf6f7 48%, #eef3ff 100%);
+}
+.teacher-workspace .data-table-shell {
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.teacher-workspace .data-table {
+  padding: 0;
+  border-collapse: separate;
+  border-spacing: 0 12px;
+}
+.teacher-workspace .data-table thead { background: transparent; }
+.teacher-workspace .data-table th {
+  padding: 0 20px 8px;
+  color: #65737f;
+  background: transparent;
+  font-size: 11px;
+}
+.teacher-workspace .data-table tbody tr {
+  filter: drop-shadow(0 10px 14px rgba(48, 76, 91, 0.08));
+  transition: filter 220ms ease, transform 220ms ease;
+}
+.teacher-workspace .data-table td,
+.teacher-workspace .data-table tbody tr:nth-child(even) td {
+  padding: 21px 20px;
+  border-top: 1px solid #dce6ed;
+  border-bottom: 1px solid #dce6ed;
+  color: #253b46;
+  background: #ffffff;
+}
+.teacher-workspace .data-table td:first-child {
+  border-left: 4px solid #7ee7d4;
+  border-radius: 8px 0 0 8px;
+}
+.teacher-workspace .data-table td:last-child {
+  border-right: 1px solid #dce6ed;
+  border-radius: 0 8px 8px 0;
+}
+.teacher-workspace .data-table tbody tr:hover {
+  filter: drop-shadow(0 16px 22px rgba(57, 119, 139, 0.16));
+  transform: translateY(-2px);
+}
+.teacher-workspace .data-table tbody tr:hover td {
+  border-color: #b9dbe3;
+  background: #fbfeff;
+}
+.teacher-workspace .workspace-title-link { color: #196f8f; font-size: 16px; }
+.teacher-workspace .workspace-title-link:hover { color: #0a7b72; }
+.teacher-workspace .workspace-title-cell small { color: #81909b; }
+.teacher-workspace .work-type-badge.homework { color: #245a91; background: #e7f1ff; }
+.teacher-workspace .work-type-badge.classwork { color: #126b5d; background: #dcf7ef; }
+
+/* Глаз сохраняет игру, но выглядит как чистый инструмент, а не неоновая кнопка. */
+.teacher-workspace .workspace-open-eye {
+  border-color: #b9dbe3;
+  color: #27677e;
+  background: #eef8fb;
+  box-shadow: inset 0 0 0 3px #ffffff;
+}
+.teacher-workspace .workspace-open-eye:hover {
+  border-color: #7ee7d4;
+  color: #0a786a;
+  background: linear-gradient(135deg, #dff8f3, #e7f1ff);
+  box-shadow: 0 8px 20px rgba(70, 155, 157, 0.2);
+}
+
+/* Основные действия получают лёгкое цветовое движение без копирования cookie-кнопок. */
+.teacher-workspace .workspace-section-heading .button.primary,
+.teacher-workspace .workspace-form .button.primary {
+  color: #102e38;
+  border-color: #8edbcc;
+  background-color: #7ee7d4;
+  background-image: linear-gradient(105deg, #7ee7d4, #bfe2ff 48%, #d9f47a 72%, #7ee7d4);
+  background-size: 260% 100%;
+  box-shadow: 0 10px 24px rgba(72, 158, 170, 0.16);
+}
+.teacher-workspace .workspace-section-heading .button.primary:hover,
+.teacher-workspace .workspace-form .button.primary:hover {
+  background-position: 100% 50%;
+  box-shadow: 0 14px 30px rgba(72, 158, 170, 0.24);
+}
+
+/* Светлый редактор отделяет поля цветом поверхности, а материалы остаются частью одной формы. */
+.teacher-workspace .workspace-form { border-color: #d7e5eb; border-top-color: #5aa9ff; background: #ffffff; box-shadow: 0 22px 50px rgba(48, 76, 91, 0.1); }
+.teacher-workspace .workspace-form h2 { color: #173043; }
+.teacher-workspace .workspace-form h3,
+.teacher-workspace .workspace-form label,
+.teacher-workspace .work-type-selector legend { color: #29434d; }
+.teacher-workspace .workspace-form input,
+.teacher-workspace .workspace-form select,
+.teacher-workspace .workspace-form textarea { color: #173043; border-color: #cbdce5; background: #f7faff; }
+.teacher-workspace .workspace-form input::placeholder,
+.teacher-workspace .workspace-form textarea::placeholder { color: #8998a3; }
+.teacher-workspace .work-type-selector input + span { color: #29434d; border-color: #d7e5eb; background: #f7faff; }
+.teacher-workspace .work-type-selector input + span small { color: #7b8c97; }
+.teacher-workspace .work-type-selector input:checked + span { border-color: #5aa9ff; background: #eaf3ff; box-shadow: inset 0 0 0 1px #5aa9ff; }
+.teacher-workspace .workspace-material-fields { border-top-color: #dce6ed; }
+.teacher-workspace .workspace-material-fields label { border-bottom-color: #e3ebf0; }
+.teacher-workspace .workspace-material-title { color: #24758e; }
+
+/* Assignment Studio открывается отдельной сценой и не увеличивает высоту кабинета. */
+.assignment-studio-backdrop {
+  position: fixed;
+  inset: 82px 0 0;
+  z-index: 900;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  overflow: auto;
+  background: rgba(12, 18, 26, 0.62);
+  backdrop-filter: blur(16px) saturate(115%);
+}
+.teacher-workspace .assignment-studio {
+  position: relative;
+  isolation: isolate;
+  width: min(1180px, 100%);
+  max-width: none;
+  margin: auto;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid #cbd4de;
+  border-top: 1px solid #cbd4de;
+  border-radius: 8px;
+  color: #161c24;
+  background: #f7f7f2;
+  box-shadow: 0 36px 100px rgba(4, 11, 22, 0.32);
+}
+.teacher-workspace .assignment-studio::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: linear-gradient(rgba(20, 30, 42, 0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(20, 30, 42, 0.045) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: linear-gradient(to bottom, #000, transparent 70%);
+}
+
+/* Верхняя строка напоминает интерфейс творческой станции, а не заголовок анкеты. */
+.assignment-studio-header {
+  display: grid;
+  grid-template-columns: 170px 1fr auto;
+  align-items: center;
+  min-height: 104px;
+  padding: 18px 28px;
+  border-bottom: 1px solid #cbd4de;
+  background: rgba(255, 255, 255, 0.82);
+}
+.assignment-studio-header > div:nth-child(2) { padding-left: 28px; border-left: 1px solid #cbd4de; }
+.assignment-studio-header p { margin: 0 0 5px; color: #ff4f32; font-size: 10px; font-weight: 900; text-transform: uppercase; }
+.teacher-workspace .assignment-studio-header h2 { margin: 0; color: #161c24; font-size: clamp(25px, 3vw, 42px); line-height: 1; }
+.assignment-studio-header > svg { color: #5d63e6; }
+.assignment-studio-index { display: grid; grid-template-columns: auto 1fr; align-items: end; gap: 12px; }
+.assignment-studio-index span { font-size: 42px; font-weight: 900; line-height: .8; }
+.assignment-studio-index small { max-width: 72px; color: #66717d; font-size: 9px; font-weight: 800; line-height: 1.2; text-transform: uppercase; }
+
+/* Classwork и Homework становятся главным типографическим переключателем. */
+.teacher-workspace .assignment-mode {
+  grid-template-columns: 1fr 1fr;
+  gap: 0;
+}
+.teacher-workspace .assignment-mode legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.teacher-workspace .assignment-mode label + label { border-left: 1px solid #cbd4de; }
+.teacher-workspace .assignment-mode input + span {
+  position: relative;
+  display: grid;
+  grid-template-columns: 72px 1fr auto;
+  align-items: center;
+  gap: 18px;
+  min-height: 84px;
+  padding: 16px 28px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  color: #4f5964;
+  background: rgba(238, 240, 237, 0.82);
+  box-shadow: none;
+  transition: color 220ms ease, background-color 220ms ease;
+}
+.teacher-workspace .assignment-mode input + span::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 5px;
+  background: #ff4f32;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 360ms cubic-bezier(.2, .8, .2, 1);
+}
+.teacher-workspace .assignment-mode b { font-size: 11px; font-weight: 800; text-transform: uppercase; }
+.teacher-workspace .assignment-mode strong { color: inherit; font-size: clamp(22px, 2.4vw, 34px); line-height: 1; }
+.teacher-workspace .assignment-mode input + span small { color: #7a8590; font-size: 10px; font-weight: 800; text-transform: uppercase; }
+.teacher-workspace .assignment-mode input:checked + span { color: #ffffff; background: #171d26; box-shadow: none; }
+.teacher-workspace .assignment-mode input:checked + span::after { transform: scaleX(1); }
+.teacher-workspace .assignment-mode label:nth-of-type(2) input + span::after { background: #6268ff; }
+@media (hover: hover) {
+  .teacher-workspace .assignment-mode input:not(:checked) + span:hover { color: #171d26; background: #ffffff; }
+}
+
+/* Асимметричная сетка одновременно показывает весь бриф и настройки отправки. */
+.assignment-studio-grid { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(330px, .85fr); min-height: 340px; }
+.assignment-brief,
+.assignment-settings { padding: 20px 28px; }
+.assignment-brief { display: grid; align-content: start; gap: 14px; }
+.assignment-settings { border-left: 1px solid #cbd4de; background: rgba(228, 234, 241, 0.56); }
+.assignment-section-number { display: block; margin-bottom: 2px; color: #66717d; font-size: 9px; font-weight: 900; text-transform: uppercase; }
+.teacher-workspace .assignment-studio label { display: grid; gap: 7px; color: #2b3540; font-size: 11px; font-weight: 850; text-transform: uppercase; }
+.teacher-workspace .assignment-studio :is(input, select, textarea) {
+  border: 0;
+  border-bottom: 1px solid #aeb9c4;
+  border-radius: 0;
+  color: #151b23;
+  background: rgba(255, 255, 255, 0.64);
+  font-size: 14px;
+  transition: border-color 180ms ease, background-color 180ms ease;
+}
+.teacher-workspace .assignment-studio :is(input, select, textarea):focus {
+  outline: 0;
+  border-color: #6268ff;
+  background: #ffffff;
+  box-shadow: inset 0 -2px #6268ff;
+}
+.teacher-workspace .assignment-studio textarea { min-height: 140px; resize: vertical; }
+.assignment-recipient { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0 16px; }
+.assignment-recipient label > span { display: flex; align-items: center; gap: 6px; }
+
+/* Материалы собраны в три быстрых канала вместо длинного вертикального списка. */
+.teacher-workspace .assignment-materials { gap: 0; padding: 0; border-top: 1px solid #cbd4de; }
+.teacher-workspace .assignment-materials .workspace-material-title { min-height: 42px; color: #293540; }
+.teacher-workspace .assignment-materials label { grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 48px; padding: 5px 0; border-bottom-color: #cbd4de; }
+.teacher-workspace .assignment-materials label > span { min-width: 0; color: #3d4853; }
+.teacher-workspace .assignment-materials label > span small { margin-left: auto; color: #7a8590; font-size: 8px; }
+.teacher-workspace .assignment-materials input { min-width: 0; min-height: 35px; padding: 7px 9px; font-size: 12px; text-transform: none; }
+.teacher-workspace .assignment-materials input[type="file"] { padding: 4px; background: rgba(255, 255, 255, 0.72); }
+.teacher-workspace .assignment-materials input::file-selector-button { margin-right: 7px; padding: 7px 9px; border-radius: 4px; background: #252c35; font-size: 10px; }
+
+/* Панель отправки завершает форму контрастным движущимся действием. */
+.assignment-studio-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 70px;
+  padding: 12px 28px;
+  border-top: 1px solid #cbd4de;
+  background: #ffffff;
+}
+.assignment-studio-footer p { display: flex; align-items: center; gap: 12px; margin: 0; color: #66717d; font-size: 10px; font-weight: 800; text-transform: uppercase; }
+.assignment-studio-footer p span { color: #ff4f32; font-size: 20px; }
+.teacher-workspace .assignment-studio-footer .workspace-actions { margin: 0; }
+.teacher-workspace .assignment-studio-footer .button { min-height: 44px; border-radius: 4px; }
+.teacher-workspace .assignment-studio-footer .button.secondary { border-color: transparent; color: #596470; background: transparent; }
+.teacher-workspace .assignment-studio-footer .assignment-send {
+  position: relative;
+  min-width: 210px;
+  justify-content: space-between;
+  overflow: hidden;
+  border: 0;
+  color: #ffffff;
+  background: #171d26;
+  box-shadow: none;
+}
+.teacher-workspace .assignment-studio-footer .assignment-send::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #6268ff, #ff4f32);
+  transform: translateX(-102%);
+  transition: transform 420ms cubic-bezier(.2, .8, .2, 1);
+}
+.teacher-workspace .assignment-studio-footer .assignment-send > * { position: relative; z-index: 1; }
+.teacher-workspace .assignment-studio-footer .assignment-send:hover { box-shadow: none; }
+.teacher-workspace .assignment-studio-footer .assignment-send:hover::before { transform: translateX(0); }
+.teacher-workspace .assignment-studio-footer .assignment-send:hover svg { animation: assignment-send-pulse 650ms ease; }
+@keyframes assignment-send-pulse {
+  0%, 100% { transform: translate(0, 0) rotate(0); }
+  45% { transform: translate(5px, -5px) rotate(-8deg); }
+}
+
+/* На небольших экранах студия становится полноэкранной и сохраняет порядок полей. */
+@media (max-width: 820px) {
+  .assignment-studio-backdrop { inset: 72px 0 0; padding: 0; place-items: start center; }
+  .teacher-workspace .assignment-studio { min-height: 100%; border: 0; border-radius: 0; }
+  .assignment-studio-header { grid-template-columns: 74px 1fr auto; min-height: 88px; padding: 16px; }
+  .assignment-studio-header > div:nth-child(2) { padding-left: 16px; }
+  .assignment-studio-index small { display: none; }
+  .teacher-workspace .assignment-mode input + span { grid-template-columns: 1fr; gap: 4px; min-height: 88px; padding: 14px 16px; }
+  .teacher-workspace .assignment-mode input + span small { display: none; }
+  .assignment-studio-grid { grid-template-columns: 1fr; }
+  .assignment-settings { border-top: 1px solid #cbd4de; border-left: 0; }
+}
+@media (max-width: 520px) {
+  .assignment-recipient { grid-template-columns: 1fr; }
+  .assignment-brief,
+  .assignment-settings { padding: 20px 16px; }
+  .teacher-workspace .assignment-materials label { grid-template-columns: 96px minmax(0, 1fr); }
+  .assignment-studio-footer { align-items: stretch; flex-direction: column; padding: 14px 16px; }
+  .assignment-studio-footer p { display: none; }
+  .assignment-studio-footer .workspace-actions,
+  .teacher-workspace .assignment-studio-footer .assignment-send { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .teacher-workspace .assignment-studio-footer .assignment-send:hover svg { animation: none; }
+}
+
+/* Расписание — компактная горизонтальная лента, одинаковая для двух кабинетов. */
+.schedule-overview {
+  display: grid;
+  grid-template-columns: 250px minmax(0, 1fr);
+  min-height: 176px;
+  margin: 0 0 32px;
+  overflow: hidden;
+  border: 1px solid #cbd6df;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 18px 46px rgba(35, 61, 78, 0.09);
+}
+.schedule-overview-header {
+  position: relative;
+  display: grid;
+  align-content: space-between;
+  padding: 22px;
+  color: #ffffff;
+  background: #171d26;
+}
+.schedule-overview-header::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 70px;
+  height: 5px;
+  background: linear-gradient(90deg, #6268ff, #ff4f32);
+}
+.schedule-overview-header > div:first-child > span { color: #aeb7c4; font-size: 9px; font-weight: 900; text-transform: uppercase; }
+.learning-workspace .schedule-overview-header h2 { margin-top: 5px; color: #ffffff; font-size: 25px; }
+.schedule-balance { display: flex; align-items: end; gap: 10px; }
+.schedule-balance strong { font-size: 38px; line-height: .85; }
+.schedule-balance span { color: #aeb7c4; font-size: 9px; font-weight: 800; line-height: 1.2; text-transform: uppercase; }
+.schedule-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  justify-self: start;
+  padding: 8px 0;
+  border: 0;
+  color: #ff725a;
+  background: transparent;
+  font-size: 12px;
+  font-weight: 850;
+  cursor: pointer;
+}
+.schedule-add:hover svg { transform: rotate(90deg); }
+.schedule-add svg { transition: transform 260ms ease; }
+.schedule-add:disabled { opacity: .45; cursor: not-allowed; }
+
+/* Слоты разделены линиями и читаются как живая временная шкала. */
+.schedule-timeline {
+  display: grid;
+  grid-auto-columns: minmax(220px, 1fr);
+  grid-auto-flow: column;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.schedule-slot {
+  position: relative;
+  display: grid;
+  grid-template-columns: 48px 1fr;
+  align-content: center;
+  gap: 13px;
+  min-width: 220px;
+  padding: 20px;
+  border-left: 1px solid #dbe3ea;
+  transition: color 220ms ease, background-color 220ms ease;
+}
+.schedule-slot::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 4px;
+  background: #6268ff;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 260ms ease;
+}
+.schedule-slot:hover { color: #ffffff; background: #252c37; }
+.schedule-slot:hover::after { transform: scaleX(1); }
+.schedule-slot-index { position: absolute; top: 11px; right: 13px; color: #9aa5b0; font-size: 9px; font-weight: 900; }
+.schedule-slot time { display: grid; align-content: center; gap: 3px; padding-right: 10px; border-right: 1px solid #dbe3ea; }
+.schedule-slot time small { color: #ff5940; font-size: 9px; font-weight: 900; text-transform: uppercase; }
+.schedule-slot time strong { font-size: 13px; line-height: 1.1; }
+.schedule-slot-main { display: grid; align-content: center; gap: 7px; min-width: 0; }
+.schedule-slot-main > strong { overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.schedule-slot-main > span { display: flex; align-items: center; gap: 5px; color: #73808b; font-size: 11px; }
+.schedule-slot:hover .schedule-slot-main > span { color: #bac4ce; }
+.schedule-slot-actions { grid-column: 1 / -1; display: flex; gap: 6px; min-height: 30px; }
+.schedule-slot-actions .workspace-icon { width: 30px; height: 30px; border-radius: 4px; }
+.schedule-slot-actions .danger:hover { color: #ffffff; background: #ff4f32; }
+.schedule-empty { display: flex; align-items: center; gap: 14px; min-width: 300px; padding: 28px; color: #64717c; }
+.schedule-empty p { display: grid; gap: 3px; margin: 0; }
+.schedule-empty strong { color: #273440; font-size: 14px; }
+.schedule-empty span { font-size: 11px; }
+
+/* Форма нового урока появляется поверх ленты и сохраняет тот же редакционный ритм. */
+.lesson-planner-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 3100;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background: rgba(12, 18, 26, 0.7);
+  backdrop-filter: blur(14px);
+}
+.lesson-planner {
+  display: grid;
+  gap: 18px;
+  width: min(720px, 100%);
+  padding: 26px;
+  border: 1px solid #bfcbd5;
+  border-radius: 8px;
+  background: #f7f7f2;
+  box-shadow: 0 32px 100px rgba(4, 11, 22, 0.36);
+}
+.lesson-planner header { display: grid; grid-template-columns: 1fr auto; align-items: center; }
+.lesson-planner header > span { grid-column: 1; color: #ff4f32; font-size: 9px; font-weight: 900; text-transform: uppercase; }
+.learning-workspace .lesson-planner header h2 { grid-column: 1; margin-top: 4px; color: #171d26; font-size: 34px; }
+.lesson-planner header button { grid-column: 2; grid-row: 1 / 3; }
+.lesson-planner-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.lesson-planner label { display: grid; gap: 7px; margin: 0; color: #3d4853; font-size: 10px; font-weight: 850; text-transform: uppercase; }
+.lesson-planner :is(input, select) { width: 100%; min-height: 44px; border: 0; border-bottom: 1px solid #aeb9c4; border-radius: 0; background: #ffffff; }
+.lesson-planner :is(input, select):focus { outline: 0; border-color: #6268ff; box-shadow: inset 0 -2px #6268ff; }
+.lesson-planner footer { display: flex; justify-content: flex-end; gap: 10px; padding-top: 4px; }
+.lesson-planner footer .button { border-radius: 4px; }
+.lesson-planner footer .button.primary { color: #ffffff; background: #171d26; }
+.lesson-planner footer .button.primary:hover { background: #6268ff; }
+
+/* На телефоне лента остаётся горизонтальной, а планировщик становится одноколоночным. */
+@media (max-width: 720px) {
+  .schedule-overview { grid-template-columns: 1fr; }
+  .schedule-overview-header { grid-template-columns: 1fr auto; gap: 16px; }
+  .schedule-balance { justify-self: end; }
+  .schedule-add { grid-column: 1 / -1; }
+  .schedule-slot:first-child { border-left: 0; }
+  .lesson-planner-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 480px) {
+  .lesson-planner-backdrop { padding: 0; place-items: stretch; }
+  .lesson-planner { min-height: 100%; padding: 22px 16px; border: 0; border-radius: 0; }
+  .lesson-planner footer { margin-top: auto; }
+}
+
+/* Разделы кабинета открываются в самостоятельном окне и не продолжают главную страницу. */
+.workspace-panel-backdrop {
+  position: fixed;
+  inset: 82px 0 0;
+  z-index: 800;
+  display: grid;
+  place-items: center;
+  padding: clamp(16px, 3vw, 38px);
+  background: rgba(18, 27, 35, 0.54);
+  backdrop-filter: blur(14px) saturate(105%);
+  animation: workspace-panel-fade 220ms ease both;
+}
+.workspace-panel {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: min(1320px, 100%);
+  max-height: min(760px, calc(100vh - 126px));
+  overflow: hidden;
+  border: 1px solid #cbd6df;
+  border-radius: 8px;
+  color: #1b2832;
+  background: #f8fafb;
+  box-shadow: 0 38px 110px rgba(9, 20, 29, 0.28);
+  animation: workspace-panel-enter 320ms cubic-bezier(.2, .8, .2, 1) both;
+}
+@keyframes workspace-panel-fade {
+  from { opacity: 0; }
+}
+@keyframes workspace-panel-enter {
+  from { opacity: 0; transform: translateY(16px) scale(.985); }
+}
+
+/* Идеально ровная шапка окна отделяет навигацию от рабочих данных одной линией. */
+.workspace-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 88px;
+  padding: 16px 22px;
+  border-bottom: 1px solid #cbd6df;
+  background: rgba(255, 255, 255, 0.92);
+}
+.workspace-panel-heading { display: flex; align-items: center; gap: 18px; }
+.workspace-panel-heading > span { min-width: 42px; color: #ff4f32; font-size: 26px; font-weight: 900; }
+.workspace-panel-heading > div { padding-left: 18px; border-left: 1px solid #cbd6df; }
+.workspace-panel-heading small { color: #75818c; font-size: 9px; font-weight: 850; text-transform: uppercase; }
+.learning-workspace .workspace-panel-heading h2 { margin-top: 3px; color: #17212b; font-size: clamp(25px, 3vw, 38px); line-height: 1; }
+.workspace-panel-close,
+.workspace-panel-back {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 1px solid #cbd6df;
+  border-radius: 4px;
+  color: #2e3c47;
+  background: #ffffff;
+  cursor: pointer;
+  transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease, transform 180ms ease;
+}
+.workspace-panel-back { width: 36px; height: 36px; }
+.workspace-panel-close:hover { color: #ffffff; border-color: #ff4f32; background: #ff4f32; transform: rotate(90deg); }
+.workspace-panel-back:hover { color: #ffffff; border-color: #6268ff; background: #6268ff; transform: translateX(-3px); }
+
+/* Внутри окна остаётся только текущая задача, без дополнительных декоративных секций. */
+.workspace-panel-body {
+  min-height: 0;
+  padding: clamp(20px, 3vw, 34px);
+  overflow: auto;
+  background-image: linear-gradient(rgba(31, 48, 61, 0.035) 1px, transparent 1px);
+  background-size: 100% 32px;
+}
+.workspace-panel-body > :is(.workspace-inbox, .workspace-contacts) { max-width: none; }
+.workspace-panel-body .workspace-section-heading { min-height: 42px; margin-bottom: 18px; }
+.workspace-panel-body .workspace-section-heading > p { margin: 0; color: #74808b; font-size: 11px; font-weight: 750; text-transform: uppercase; }
+.workspace-panel-body .data-table-shell {
+  overflow-x: auto;
+  padding: 0 8px 10px;
+}
+.teacher-workspace .workspace-panel-body .data-table td,
+.student-workspace .workspace-panel-body .data-table td { padding-top: 15px; padding-bottom: 15px; }
+.workspace-panel-body .workspace-detail { max-width: 980px; margin: 0 auto; padding: 0; border: 0; }
+.workspace-panel-body .workspace-detail > h2 { font-size: clamp(30px, 4vw, 52px); }
+.workspace-panel-body .workspace-link-form {
+  padding: 18px;
+  border-left: 4px solid #6268ff;
+  background: #eef1f7;
+}
+
+/* На телефоне окно занимает всё пространство под общим хедером. */
+@media (max-width: 720px) {
+  .workspace-panel-backdrop { inset: 72px 0 0; padding: 0; place-items: stretch; }
+  .workspace-panel { width: 100%; max-height: none; border: 0; border-radius: 0; }
+  .workspace-panel-header { min-height: 78px; padding: 12px 16px; }
+  .workspace-panel-heading { gap: 10px; }
+  .workspace-panel-heading > span { min-width: 28px; font-size: 19px; }
+  .workspace-panel-heading > div { padding-left: 12px; }
+  .workspace-panel-body { padding: 18px 14px; }
+  .workspace-panel-body .workspace-section-heading { align-items: stretch; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .workspace-panel-backdrop,
+  .workspace-panel { animation: none; }
+  .workspace-panel-close:hover,
+  .workspace-panel-back:hover { transform: none; }
+}

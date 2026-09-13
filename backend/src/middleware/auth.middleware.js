@@ -5,9 +5,12 @@ import { ApiError } from '../utils/ApiError.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
 export const authMiddleware = asyncHandler(async (req, _res, next) => {
-  const token = getTokenFromRequest(req);
+  req.user = await authenticateToken(getTokenFromRequest(req));
+  next();
+});
 
-  if (!token) {
+export async function authenticateToken(token) {
+  if (typeof token !== 'string' || !token) {
     throw new ApiError(401, 'Authentication required.');
   }
 
@@ -19,15 +22,17 @@ export const authMiddleware = asyncHandler(async (req, _res, next) => {
     throw new ApiError(401, 'Invalid or expired token.');
   }
 
+  if (typeof payload.sub !== 'string' || !/^[a-f\d]{24}$/i.test(payload.sub)) {
+    throw new ApiError(401, 'Invalid or expired token.');
+  }
   const user = await User.findById(payload.sub);
 
   if (!user) {
     throw new ApiError(401, 'User no longer exists.');
   }
 
-  req.user = user.toSafeJSON();
-  next();
-});
+  return user.toSafeJSON();
+}
 
 function getTokenFromRequest(req) {
   const authHeader = req.headers.authorization;

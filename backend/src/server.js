@@ -1,11 +1,18 @@
 import { app } from './app.js';
 import { connectDatabase, disconnectDatabase } from './config/database.js';
 import { env } from './config/env.js';
+import { isDatabaseConnected } from './config/database.js';
+import { initializeWorkspace } from './services/workspace.service.js';
+import { attachRealtime } from './services/realtime.service.js';
+import { startNotificationWorker } from './services/notification-worker.service.js';
 
 let server;
+let realtime;
+let stopNotifications;
 
 async function startServer() {
   await connectDatabase();
+  if (isDatabaseConnected()) await initializeWorkspace();
 
   server = app.listen(env.port, () => {
     console.log('');
@@ -15,10 +22,14 @@ async function startServer() {
     console.log(`Frontend: ${env.clientUrl}`);
     console.log('');
   });
+  realtime = attachRealtime(server);
+  stopNotifications = startNotificationWorker();
 }
 
 async function shutdown(signal) {
   console.log(`${signal} received. Closing SpeakQuick API...`);
+  await stopNotifications?.();
+  realtime?.disconnectSockets(true);
 
   if (server) {
     server.close(async () => {

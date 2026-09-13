@@ -1,0 +1,59 @@
+/* Переключатель языка живёт отдельно от privacy-кнопки и раскрывается строго вверх. */
+.language-switcher { position: fixed; z-index: 1200; left: 20px; bottom: max(20px, env(safe-area-inset-bottom)); }
+.language-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 76px;
+  height: 44px;
+  padding: 0 14px;
+  border: 1px solid #313b45;
+  border-radius: 6px;
+  color: #f7fafc;
+  background: rgba(19, 25, 32, 0.92);
+  backdrop-filter: blur(12px);
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(10, 17, 24, 0.2);
+}
+.language-trigger strong { font-family: "IBM Plex Mono", monospace; font-size: 12px; letter-spacing: 0; }
+.language-menu {
+  position: absolute;
+  left: 0;
+  bottom: 54px;
+  width: 210px;
+  padding: 8px;
+  border: 1px solid #313b45;
+  border-radius: 6px;
+  color: #ffffff;
+  background: rgba(19, 25, 32, 0.97);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 18px 44px rgba(10, 17, 24, 0.26);
+  animation: language-menu-enter 180ms ease both;
+}
+.language-menu > span { display: block; padding: 8px 10px 6px; color: #8f9aa5; font-family: "IBM Plex Mono", monospace; font-size: 9px; text-transform: uppercase; }
+.language-menu button {
+  display: grid;
+  grid-template-columns: 34px 1fr auto;
+  align-items: center;
+  width: 100%;
+  min-height: 42px;
+  padding: 0 10px;
+  border-top: 1px solid #303a44;
+  color: #cbd3da;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+.language-menu button b { color: #ff6a50; font-family: "IBM Plex Mono", monospace; font-size: 10px; }
+.language-menu button span { font-size: 13px; }
+.language-menu button:hover,
+.language-menu button[aria-checked="true"] { color: #ffffff; background: #29313a; }
+@keyframes language-menu-enter {
+  from { opacity: 0; transform: translateY(8px); }
+}
+@media (max-width: 600px) {
+  .language-switcher { left: 12px; bottom: max(12px, env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .language-menu { animation: none; }
+}

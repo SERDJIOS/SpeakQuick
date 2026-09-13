@@ -9,6 +9,7 @@ import { authRouter } from './routes/auth.routes.js';
 import { errorMiddleware } from './middleware/error.middleware.js';
 import { notFoundMiddleware } from './middleware/notFound.middleware.js';
 import { healthRouter } from './routes/health.routes.js';
+import { workspaceRouter } from './routes/workspace.routes.js';
 
 export const app = express();
 
@@ -45,8 +46,13 @@ app.get('/', (_req, res) => {
   });
 });
 
+app.use('/api', (_req, res, next) => {
+  res.set('Cache-Control', 'no-store');
+  next();
+});
 app.use('/api/health', healthRouter);
 app.use('/api/auth', authRouter);
+app.use('/api/workspace', workspaceRouter);
 
 app.use(notFoundMiddleware);
 app.use(errorMiddleware);

@@ -4,3 +4,6 @@ node_modules/
 dist/
 build/
 .DS_Store
+
+# Загруженные материалы являются локальными данными и не попадают в Git.
+backend/uploads/

@@ -1,10 +1,17 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { useI18n } from '../i18n/I18nProvider.jsx';
 import { API_BASE_URL } from '../services/api.js';
+import { useAuth, workspacePath } from '../store/AuthProvider.jsx';
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams] = useSearchParams();
+  const { acceptSession } = useAuth();
+  // Форма, ошибки и роли используют один словарь локализации.
+  const { t } = useI18n();
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState('info');
   const {
@@ -27,15 +34,17 @@ export function LoginPage() {
 
       if (!response.ok) {
         setMessageType('error');
-        setMessage(data.message || 'Login failed');
+        setMessage(data.message || t('auth.loginFailed'));
         return;
       }
 
-      localStorage.setItem('speakquick_token', data.token);
-      navigate('/student', { replace: true });
+      acceptSession(data);
+      const destination = workspacePath(data.user);
+      const from = location.state?.from;
+      navigate(from === destination || from?.startsWith(`${destination}?`) ? from : destination, { replace: true });
     } catch {
       setMessageType('error');
-      setMessage('Backend is not reachable. Make sure npm run dev is running.');
+      setMessage(t('common.backendUnavailable'));
     }
   };
 
@@ -43,15 +52,19 @@ export function LoginPage() {
     <main className="page-shell auth-page">
       <form className="auth-card" onSubmit={handleSubmit(onSubmit)}>
         <Link className="back-link" to="/">SpeakQuick</Link>
-        <h1>Log in</h1>
-        <label>Email<input type="email" {...register('email', { required: 'Email is required.' })} /></label>
+        <h1>{t(searchParams.get('role') === 'teacher' ? 'auth.teacherLogin' : 'auth.studentLogin')}</h1>
+        <nav className="auth-role-tabs" aria-label={t('auth.accountType')}>
+          <Link to="/login?role=student" aria-current={searchParams.get('role') !== 'teacher' ? 'page' : undefined}>{t('header.student')}</Link>
+          <Link to="/login?role=teacher" aria-current={searchParams.get('role') === 'teacher' ? 'page' : undefined}>{t('header.teacher')}</Link>
+        </nav>
+        <label>{t('common.email')}<input type="email" {...register('email', { required: t('auth.emailRequired') })} /></label>
         {errors.email && <p className="field-error">{errors.email.message}</p>}
-        <label>Password<input type="password" {...register('password', { required: 'Password is required.' })} /></label>
+        <label>{t('common.password')}<input type="password" {...register('password', { required: t('auth.passwordRequired') })} /></label>
         {errors.password && <p className="field-error">{errors.password.message}</p>}
-        <button className="button primary" disabled={isSubmitting}>{isSubmitting ? 'Loading...' : 'Log in'}</button>
+        <button className="button primary" disabled={isSubmitting}>{isSubmitting ? t('common.loading') : t('header.login')}</button>
         {message && <p className={`form-message ${messageType}`}>{message}</p>}
-        <p><Link to="/forgot-password">Forgot password?</Link></p>
-        <p>No account? <Link to="/register">Register</Link></p>
+        <p><Link to="/forgot-password">{t('auth.forgot')}</Link></p>
+        <p>{t('auth.noAccount')} <Link to="/register">{t('auth.register')}</Link></p>
       </form>
     </main>
   );
