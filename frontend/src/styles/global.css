@@ -350,14 +350,43 @@ p { color: #5c6975; line-height: 1.55; }
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  width: min(390px, 88vw);
+  width: min(430px, 92vw);
   padding: 116px 48px 48px;
-  background: #fff;
+  /* Светлая карамель и приглушённый зелёный связывают меню с тёмной главной. */
+  background: #e9decd;
+  border-left: 1px solid #cdbda6;
+  box-shadow: -16px 0 50px #10292124;
+  isolation: isolate;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  gap: 48px;
 }
-.landing-menu-panel nav { display: grid; gap: 22px; }
-.landing-menu-panel nav a { color: #0b211a; font-size: 28px; font-weight: 750; }
-.landing-menu-panel nav a:hover { color: #0a7b55; }
-.landing-menu-panel p { margin: 0; font-size: 13px; text-transform: uppercase; }
+.landing-menu-panel nav { position: relative; z-index: 1; display: grid; gap: 24px; }
+.landing-menu-panel nav a { width: fit-content; max-width: 100%; padding-block: 4px; color: #163c32; font-size: 34px; line-height: 1.25; font-weight: 650; }
+.landing-menu-panel p { position: relative; z-index: 1; margin: 0; color: #5b665b; font-size: 12px; text-transform: uppercase; }
+/* Переиспользуем волну букв хедера; оттенок меняется по очереди вместе с подъёмом. */
+.landing-menu-panel .nav-label { display: inline-flex; }
+.landing-menu-panel .nav-letter { display: inline-block; transition: color 200ms ease; transition-delay: calc(var(--letter-index) * 34ms); }
+.landing-menu-panel nav a:focus-visible { outline: 2px solid #877257; outline-offset: 6px; }
+.landing-menu-panel nav a:focus-visible .nav-letter { color: #98633e; animation: nav-letter-wave 460ms ease both; animation-delay: calc(var(--letter-index) * 34ms); }
+@media (hover: hover) and (pointer: fine) {
+  .landing-menu-panel nav a:hover .nav-letter { color: #98633e; animation: nav-letter-wave 460ms ease both; animation-delay: calc(var(--letter-index) * 34ms); }
+}
+.landing-menu-close { position: absolute; top: 24px; right: 24px; z-index: 2; display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid #bcae97; border-radius: 6px; color: #163c32; background: #e9decd; cursor: pointer; }
+.landing-menu-close::before { display: none; }
+.landing-menu-close:hover { background: #ded0bb; }
+/* Колонки движутся только при открытом меню и остаются позади текста и кнопок. */
+.menu-character-rain { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; user-select: none; }
+.menu-rain-column { position: absolute; top: 0; bottom: 0; width: 20px; opacity: .14; }
+.menu-rain-column:nth-child(3n) { opacity: .09; }
+.menu-rain-track { width: 20px; animation: menu-character-fall 24s linear infinite; will-change: transform; }
+.menu-rain-track > span { display: block; writing-mode: vertical-rl; text-orientation: upright; padding-bottom: 28px; color: #4c6e5b; font: 18px/1.1 "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif; letter-spacing: 8px; }
+@keyframes menu-character-fall { from { transform: translateY(-50%); } to { transform: translateY(0); } }
+@media (prefers-reduced-motion: reduce) {
+  .menu-rain-track { animation: none; transform: translateY(-25%); }
+  .landing-menu-panel .nav-letter { animation: none !important; transition: none; }
+}
+@media (max-width: 380px) { .landing-menu-panel nav a { font-size: 30px; } }
 
 .hero-content { max-width: 760px; position: relative; z-index: 2; }
 .hero-kicker {
