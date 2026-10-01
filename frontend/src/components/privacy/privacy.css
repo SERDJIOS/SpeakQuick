@@ -1,7 +1,7 @@
 .privacy-banner, .privacy-dialog {
-  color: #f2fcf8;
-  background: #102822;
-  border: 1px solid #35584e;
+  color: #F2F3F2;
+  background: #252A2D;
+  border: 1px solid #4A5355;
   border-radius: 8px;
   box-shadow: 0 16px 48px #0419122e;
   letter-spacing: 0;
@@ -19,16 +19,16 @@
 }
 .privacy-heading { display: flex; align-items: center; gap: 10px; min-width: 0; }
 .privacy-mark { display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border: 1px solid #3e7060; border-radius: 50%; color: #86eed0; background: #183d31; }
-.privacy-heading h2 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 650; color: #f2fcf8; }
+.privacy-heading h2 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 650; color: #F2F3F2; }
 .privacy-banner p, .privacy-dialog p { margin: 14px 0 10px; color: #bfd4ca; font-size: 13px; line-height: 1.6; }
-.privacy-details { display: inline-block; color: #8ae8d5; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.privacy-details { display: inline-block; color: #E86B39; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
 .privacy-details:hover { color: #d0fff0; }
 .privacy-actions { display: grid; gap: 10px; margin-top: 20px; }
 .button.privacy-choice {
   --button-glow: #69dbbe38;
   --button-sheen: #ffffff80;
   min-height: 44px;
-  color: #102822;
+  color: #252A2D;
   border-color: #a3eed9;
   background-image: linear-gradient(110deg, #7de7ba, #96e5ed 45%, #b3f2d4 70%, #7de7ba);
   background-size: 260% 100%;
@@ -49,19 +49,19 @@
   padding: 0;
   border-radius: 50%;
   border: 1px solid #74c8aa;
-  background: #102822;
+  background: #252A2D;
   color: #a3f0d8;
   cursor: pointer;
-  box-shadow: 0 4px 16px #0b211a26;
+  box-shadow: 0 4px 16px #252A2D26;
 }
 .privacy-dialog { width: min(520px, calc(100% - 32px)); padding: 0; max-height: calc(100dvh - 32px); }
 .privacy-dialog::backdrop { background: #03150ecc; }
 .privacy-dialog-content { padding: 28px; }
 .privacy-dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .privacy-close { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; flex-shrink: 0; border: 1px solid #4b6e60; border-radius: 50%; background: transparent; color: #d1e6dc; cursor: pointer; }
-.privacy-category { padding: 18px 0; border-bottom: 1px solid #35584e; }
+.privacy-category { padding: 18px 0; border-bottom: 1px solid #4A5355; }
 .privacy-category-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
-.privacy-category h3 { margin: 0; color: #f2fcf8; font-size: 14px; font-weight: 650; }
+.privacy-category h3 { margin: 0; color: #F2F3F2; font-size: 14px; font-weight: 650; }
 .privacy-category-heading > span { display: inline-flex; align-items: center; gap: 5px; color: #98c9b5; font-size: 12px; }
 .privacy-category p { margin: 8px 0 0; }
 .privacy-dialog .privacy-current { font-size: 12px; }
@@ -69,7 +69,7 @@
 .privacy-banner :focus-visible, .privacy-dialog :focus-visible, .privacy-trigger:focus-visible { outline: 2px solid #abf3dc; outline-offset: 3px; }
 .privacy-storage-notice { position: fixed; z-index: 1101; bottom: 74px; right: 20px; width: min(300px, calc(100% - 40px)); padding: 12px 16px; border-radius: 8px; border: 1px solid #c8d6df; background: #fff; color: #243a34; font-size: 13px; }
 /* Страница конфиденциальности начинается ниже общего закреплённого хедера. */
-.privacy-page { min-height: 100vh; padding: 112px 24px 100px; background: #f8fafb; }
+.privacy-page { min-height: 100vh; padding: 112px 24px 100px; background: #F2F3F2; }
 .privacy-page-content { max-width: 760px; margin: 0 auto; }
 .privacy-page header { padding: 24px 0; border-bottom: 1px solid var(--line); }
 .privacy-page h1 { font-size: 36px; line-height: 1.2; margin: 24px 0 14px; }
