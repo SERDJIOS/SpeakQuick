@@ -11,6 +11,12 @@ services:
     startCommand: npm run start --workspace backend
     healthCheckPath: /api/health
     autoDeployTrigger: commit
+    # Правки только сайта (frontend/) не перезапускают сервер.
+    buildFilter:
+      paths:
+        - backend/**
+        - package.json
+        - package-lock.json
     envVars:
       - key: NODE_ENV
         value: production

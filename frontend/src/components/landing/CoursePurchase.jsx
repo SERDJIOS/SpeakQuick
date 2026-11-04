@@ -5,6 +5,8 @@ import { useNavigate } from 'react-router-dom';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { apiRequest } from '../../services/api.js';
 import { useAuth } from '../../store/AuthProvider.jsx';
+// Тот же файл каталога, что у сервера: цены видны сразу, даже пока сервер просыпается.
+import { getCatalog } from '../../../../backend/src/config/course-catalog.js';
 import './course-purchase.css';
 
 const INTENT_KEY = 'speakquick_purchase_intent';
@@ -20,6 +22,9 @@ function clearPurchaseIntent() {
   try { sessionStorage.removeItem(INTENT_KEY); } catch { /* приватный режим */ }
 }
 
+export const BUNDLED_CATALOG = getCatalog();
+
+// Ответ сервера заменяет встроенный каталог; при оформлении заказа цену всё равно считает сервер.
 export function loadCatalog(signal) {
   return apiRequest('/catalog', { signal });
 }
@@ -123,9 +128,9 @@ export function PendingPurchase({ onPurchased }) {
   useEffect(() => {
     if (!intent) return undefined;
     const controller = new AbortController();
-    loadCatalog(controller.signal)
-      .then(catalog => setCourse(catalog.courses.find(item => item.language === intent.language && item.level === intent.level) || null))
-      .catch(() => {});
+    const pick = catalog => setCourse(catalog.courses.find(item => item.language === intent.language && item.level === intent.level) || null);
+    pick(BUNDLED_CATALOG);
+    loadCatalog(controller.signal).then(pick).catch(() => {});
     return () => controller.abort();
   }, [intent]);
   if (!course || closed) return null;

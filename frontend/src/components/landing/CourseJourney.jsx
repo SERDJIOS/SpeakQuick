@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowLeft, ArrowRight, BookOpen } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
-import { CoursePurchase, loadCatalog } from './CoursePurchase.jsx';
+import { BUNDLED_CATALOG, CoursePurchase, loadCatalog } from './CoursePurchase.jsx';
 import './course-journey.css';
 
 const levels = ['A1', 'A2', 'B1', 'B2', 'C1'];
 const languages = ['english', 'german', 'spanish'];
-// Порядок карточек задаётся здесь, а тарифы и цены приходят из серверного каталога.
+// Порядок карточек задаётся здесь, тарифы и цены — общим с сервером каталогом.
 const courses = levels.flatMap(level => languages.map(language => ({ level, language })));
 const clamp = (value, max) => Math.max(0, Math.min(max, value));
 
@@ -18,12 +18,12 @@ export function CourseJourney() {
   const progress = useRef(null);
   const geometry = useRef({ pinned: false, distance: 0, top: 96 });
   const [bounds, setBounds] = useState({ start: true, end: false });
-  const [catalog, setCatalog] = useState(null);
+  const [catalog, setCatalog] = useState(BUNDLED_CATALOG);
   const [buying, setBuying] = useState(null);
   const offerFor = course => catalog?.courses.find(item => item.language === course.language && item.level === course.level);
   const money = (value, currency) => new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: 0 }).format(value);
 
-  // Без ответа сервера карточки остаются витриной без цен, как раньше.
+  // Свежий каталог с сервера подменяет встроенный, когда сервер ответит.
   useEffect(() => {
     const controller = new AbortController();
     loadCatalog(controller.signal).then(setCatalog).catch(() => {});
