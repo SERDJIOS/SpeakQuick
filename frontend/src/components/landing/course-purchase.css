@@ -1,0 +1,141 @@
+/* Окно абонемента: тёмная шапка курса, как hero главной, и три тарифа карточками. */
+.course-purchase-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 3200;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  overflow: auto;
+  background: rgba(2, 12, 14, 0.66);
+  backdrop-filter: blur(14px);
+  animation: course-purchase-fade 220ms ease both;
+}
+.course-purchase {
+  width: min(780px, 100%);
+  overflow: hidden;
+  border: 1px solid #1E4952;
+  border-radius: 8px;
+  color: #EAF6F7;
+  background: #061B20;
+  box-shadow: 0 36px 110px rgba(0, 0, 0, 0.36);
+  animation: course-purchase-enter 320ms cubic-bezier(.2, .8, .2, 1) both;
+}
+@keyframes course-purchase-fade { from { opacity: 0; } }
+@keyframes course-purchase-enter { from { opacity: 0; transform: translateY(16px) scale(.985); } }
+
+.course-purchase-hero {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 32px 32px 28px;
+  color: #EEF4F5;
+  background: radial-gradient(ellipse 50% 90% at 0% 100%, #19C2BA55, transparent 70%), #020C0E;
+}
+.course-purchase-hero--german { background: radial-gradient(ellipse 50% 90% at 0% 100%, #5BB8E03D, transparent 70%), #0A3339; }
+.course-purchase-hero--spanish { color: #05161A; background: radial-gradient(ellipse 50% 90% at 100% 0%, #EEF4F566, transparent 70%), #19C2BA; }
+.course-purchase-hero > div > span { color: #7DD3F0; font: 11px 'IBM Plex Mono', monospace; text-transform: uppercase; }
+.course-purchase-hero--spanish > div > span { color: #05161A; }
+.course-purchase-hero h2 { margin: 10px 0 8px; color: inherit; font-size: clamp(32px, 5vw, 48px); line-height: 1.05; }
+.course-purchase-hero p { margin: 0; color: inherit; font-size: 15px; opacity: .85; }
+.course-purchase-hero > svg { flex-shrink: 0; margin-right: 44px; opacity: .8; }
+.course-purchase-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #1E495233;
+  border-radius: 4px;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+  transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease, transform 180ms ease;
+}
+.course-purchase-hero--spanish .course-purchase-close { border-color: #05161A33; }
+.course-purchase-close:hover { color: #EAF6F7; border-color: #1E4952; background: #061B20; transform: rotate(90deg); }
+
+.course-purchase-plans { min-width: 0; margin: 0; padding: 26px 32px 6px; border: 0; }
+.course-purchase-plan-grid { clear: both; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.course-purchase-plans legend { float: left; width: 100%; margin-bottom: 14px; padding: 0; color: #2DD4CF; font: 11px 'IBM Plex Mono', monospace; text-transform: uppercase; }
+.course-purchase-plans label {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 20px;
+  border: 1px solid #1E4952;
+  border-radius: 8px;
+  background: #0B262C;
+  cursor: pointer;
+  transition: transform 260ms cubic-bezier(.2, .8, .2, 1), box-shadow 260ms ease, border-color 180ms ease, background-color 180ms ease, color 180ms ease;
+}
+.course-purchase-plans input { position: absolute; opacity: 0; pointer-events: none; }
+.course-purchase-plans strong { font: 650 44px/1 'Space Grotesk Variable', 'Space Grotesk', 'Manrope Variable', sans-serif; }
+.course-purchase-plans span { color: #8AA7B1; font: 11px 'IBM Plex Mono', monospace; text-transform: uppercase; }
+.course-purchase-plans b { margin-top: 14px; font-size: 22px; font-weight: 700; }
+.course-purchase-plans small { color: #8AA7B1; font-size: 12px; }
+.course-purchase-plans label:hover { border-color: #19C2BA; transform: translateY(-3px); box-shadow: 0 16px 30px #12A39C1F; }
+.course-purchase-plans label.active { border-color: #19C2BA; color: #05161A; background: #19C2BA; box-shadow: 0 18px 34px #00000033; }
+.course-purchase-plans label.active strong { color: #05161A; }
+.course-purchase-plans label.active :is(span, small) { color: #0A3339; }
+.course-purchase-plans label:has(input:focus-visible) { outline: 2px solid #2DD4CF; outline-offset: 3px; }
+
+.course-purchase-footer { display: grid; gap: 14px; padding: 20px 32px 28px; }
+.course-purchase-footer > p:first-child { margin: 0; color: #A9C3CB; font-size: 14px; line-height: 1.55; }
+.course-purchase-error { margin: 0; padding: 12px 16px; border-left: 3px solid #BA4034; color: #FCA5A5; background: #3A1715; font-size: 14px; overflow-wrap: anywhere; }
+.course-purchase-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.course-purchase-done { display: grid; justify-items: start; gap: 10px; padding: 28px 32px 32px; }
+.course-purchase-done > svg { color: #9CC4D4; }
+.course-purchase-done h3 { margin: 0; font-size: 26px; }
+.course-purchase-done p { margin: 0; color: #A9C3CB; font-size: 15px; line-height: 1.55; }
+.course-purchase-done .course-purchase-actions { justify-self: stretch; margin-top: 8px; }
+
+@media (max-width: 640px) {
+  .course-purchase-backdrop { padding: 0; place-items: stretch; }
+  .course-purchase { border: 0; border-radius: 0; }
+  .course-purchase-hero { padding: 28px 20px 22px; }
+  .course-purchase-hero > svg { display: none; }
+  .course-purchase-plans { padding: 20px 20px 4px; }
+  .course-purchase-plan-grid { grid-template-columns: 1fr; }
+  .course-purchase-plans label { grid-template-columns: auto 1fr auto; align-items: baseline; column-gap: 10px; padding: 16px; }
+  .course-purchase-plans strong { font-size: 32px; }
+  .course-purchase-plans b { margin-top: 0; font-size: 18px; }
+  .course-purchase-plans small { grid-column: 1 / -1; }
+  .course-purchase-footer, .course-purchase-done { padding-inline: 20px; }
+  .course-purchase-actions .button { flex: 1 1 100%; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .course-purchase-backdrop, .course-purchase { animation: none; }
+  .course-purchase-plans label:hover { transform: none; }
+}
+
+/* Карточки курсов на главной теперь открывают выбор абонемента. */
+.course-preview.is-buyable { cursor: pointer; transition: transform 380ms cubic-bezier(.2, .8, .2, 1), box-shadow 380ms ease, border-color 220ms ease; }
+.course-preview-buy {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+.course-preview-buy small { display: block; font: 11px 'IBM Plex Mono', monospace; text-transform: uppercase; opacity: .7; }
+.course-preview-buy strong { font-size: 18px; }
+.course-preview-buy svg { flex-shrink: 0; transition: transform 320ms cubic-bezier(.2, .8, .2, 1); }
+.course-preview-buy:focus-visible { outline: 2px solid #2DD4CF; outline-offset: 4px; }
+@media (hover: hover) {
+  .course-preview.is-buyable:hover { border-color: #12A39C; transform: translateY(-6px); box-shadow: 0 24px 46px #12A39C2B; }
+  .course-preview.is-buyable:hover .course-preview-buy svg { transform: translateX(5px); }
+}

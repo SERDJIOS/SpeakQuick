@@ -27,3 +27,9 @@ export function savePrivacyChoice(value) {
     return { choice, persisted: false };
   }
 }
+
+// Футер и юридические страницы открывают тот же диалог настроек, что и угловая кнопка.
+export const PRIVACY_SETTINGS_EVENT = 'speakquick:privacy-settings';
+export function openPrivacySettings() {
+  window.dispatchEvent(new Event(PRIVACY_SETTINGS_EVENT));
+}

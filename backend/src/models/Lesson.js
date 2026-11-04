@@ -11,6 +11,9 @@ const lessonSchema = new mongoose.Schema({
   zoomUrl: { type: String, default: null, maxlength: 2048 },
   notes: { type: String, default: null, maxlength: 2000 },
   status: { type: String, enum: LESSON_STATUSES, default: 'scheduled' },
+  // Проведённый урок помнит, с какого абонемента он списан; null — урок проведён без оплаты.
+  package: { type: mongoose.Schema.Types.ObjectId, ref: 'LessonPackage', default: null },
+  completedAt: { type: Date, default: null },
 }, { timestamps: true, autoCreate: false, autoIndex: false });
 
 lessonSchema.index({ teacher: 1, startsAt: 1 });

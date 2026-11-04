@@ -26,27 +26,41 @@ export async function apiRequest(path, { body, signal, method = 'GET' } = {}) {
   return data;
 }
 
-export async function downloadApiFile(path, filename) {
-  const token = getAccessToken();
-  let response;
-  try {
-    response = await fetch(`${API_BASE_URL}${path}`, {
-      credentials: 'omit',
-      headers: token ? { Authorization: `Bearer ${token}` } : {},
-    });
-  } catch {
-    throw new Error('Connection lost. Please try again.');
-  }
+// Сервер выдаёт короткую ссылку, и браузер сохраняет файл потоком прямо на диск.
+// Так скачиваются и многогигабайтные архивы, не занимая память вкладки.
+export async function createFileLink(path, purpose = 'download') {
+  const { url } = await apiRequest(`${path}/link`, { method: 'POST', body: { purpose } });
+  return new URL(url, API_BASE_URL).href;
+}
 
-  if (!response.ok) throw new Error('The file could not be downloaded.');
-
-  // Временная ссылка существует только во время скачивания и затем освобождается из памяти.
-  const objectUrl = URL.createObjectURL(await response.blob());
+export async function downloadApiFile(path) {
   const anchor = document.createElement('a');
-  anchor.href = objectUrl;
-  anchor.download = filename;
+  anchor.href = await createFileLink(path);
+  anchor.rel = 'noopener';
   document.body.append(anchor);
   anchor.click();
   anchor.remove();
-  URL.revokeObjectURL(objectUrl);
+}
+
+// fetch не сообщает прогресс отправки, поэтому большие материалы загружаются через XHR.
+export function uploadApiForm(path, body, onProgress) {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open('POST', `${API_BASE_URL}${path}`);
+    const token = getAccessToken();
+    if (token) request.setRequestHeader('Authorization', `Bearer ${token}`);
+    request.upload.onprogress = event => {
+      if (event.lengthComputable) onProgress?.(Math.round((event.loaded / event.total) * 100));
+    };
+    request.onload = () => {
+      let data = null;
+      try { data = request.responseText ? JSON.parse(request.responseText) : null; } catch { /* прокси может вернуть HTML */ }
+      if (request.status >= 200 && request.status < 300) return resolve(data);
+      const error = new Error(data?.message || (request.status === 413 ? 'The file is too large for the server.' : 'The request could not be completed.'));
+      error.status = request.status;
+      reject(error);
+    };
+    request.onerror = () => reject(new Error('Connection lost. Please try again.'));
+    request.send(body);
+  });
 }

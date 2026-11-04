@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { ArrowRight } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
+import { PasswordField } from '../components/auth/PasswordField.jsx';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { API_BASE_URL } from '../services/api.js';
 
@@ -45,28 +47,21 @@ export function ResetPasswordPage({ token }) {
 
   return (
     <main className="page-shell auth-page">
-      <form className="auth-card" onSubmit={handleSubmit(onSubmit)}>
+      <form className="auth-card" aria-labelledby="auth-title" aria-busy={isSubmitting} onSubmit={handleSubmit(onSubmit)}>
         <Link className="back-link" to="/">SpeakQuick</Link>
-        <h1>{t('auth.newPasswordTitle')}</h1>
-        <label>
-          {t('auth.newPassword')}
-          <input
-            type="password"
-            {...register('password', {
-              required: t('auth.passwordRequired'),
-              minLength: {
-                value: 8,
-                message: t('auth.passwordLength'),
-              },
-            })}
-          />
-        </label>
-        {errors.password && <p className="field-error">{errors.password.message}</p>}
+        <header className="auth-heading">
+          <h1 id="auth-title">{t('auth.newPasswordTitle')}</h1>
+        </header>
+        <PasswordField label={t('auth.newPassword')} autoComplete="new-password" hint={t('auth.passwordLength')} error={errors.password}
+          registration={register('password', {
+            required: t('auth.passwordRequired'),
+            minLength: { value: 8, message: t('auth.passwordLength') },
+          })} />
+        {message && <p role="alert" className={`form-message ${messageType}`}>{message}</p>}
         <button className="button primary" disabled={isSubmitting}>
-          {isSubmitting ? t('auth.saving') : t('auth.savePassword')}
+          {isSubmitting ? t('auth.saving') : t('auth.savePassword')}<ArrowRight size={18} aria-hidden="true" />
         </button>
-        {message && <p className={`form-message ${messageType}`}>{message}</p>}
-        <p><Link to="/login">{t('common.backLogin')}</Link></p>
+        <p className="auth-footer"><Link to="/login">{t('common.backLogin')}</Link></p>
       </form>
     </main>
   );

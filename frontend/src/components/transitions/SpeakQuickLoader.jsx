@@ -1,48 +1,48 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
+import { useI18n } from '../../i18n/I18nProvider.jsx';
 
-const LOADER_DURATION_MS = 3400;
-const LOADER_EVENT = 'speakquick:loading';
-const LOADER_LABEL = 'SpeakQuick';
+const BRAND = 'SpeakQuick';
+const INTRO_MS = 720;
+const EXIT_MS = 180;
 
 export function SpeakQuickLoader() {
-  const [visible, setVisible] = useState(true);
-  const [animationCycle, setAnimationCycle] = useState(0);
+  const { t } = useI18n();
+  const [phase, setPhase] = useState(() => window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'done' : 'enter');
+  const visible = phase !== 'done';
 
-  // Начальная загрузка и переходы из хедера используют один таймер и каждый раз перезапускают оборот.
+  useLayoutEffect(() => {
+    if (!visible) return undefined;
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previousOverflow; };
+  }, [visible]);
+
   useEffect(() => {
-    let timer;
-    const startLoading = () => {
-      window.clearTimeout(timer);
-      setVisible(true);
-      setAnimationCycle(cycle => cycle + 1);
-      timer = window.setTimeout(() => setVisible(false), LOADER_DURATION_MS);
-    };
+    const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (motionPreference.matches) return undefined;
 
-    startLoading();
-    window.addEventListener(LOADER_EVENT, startLoading);
+    const exitTimer = window.setTimeout(() => setPhase('exit'), INTRO_MS);
+    const finishTimer = window.setTimeout(() => setPhase('done'), INTRO_MS + EXIT_MS);
+    const skipAnimation = () => {
+      if (!motionPreference.matches) return;
+      window.clearTimeout(exitTimer);
+      window.clearTimeout(finishTimer);
+      setPhase('done');
+    };
+    motionPreference.addEventListener('change', skipAnimation);
 
     return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener(LOADER_EVENT, startLoading);
+      window.clearTimeout(exitTimer);
+      window.clearTimeout(finishTimer);
+      motionPreference.removeEventListener('change', skipAnimation);
     };
   }, []);
 
   if (!visible) return null;
 
-  return (
-    // Новая заставка намеренно состоит только из названия бренда без процентов и декораций.
-    <div className="speakquick-loader" role="status" aria-label="SpeakQuick loading">
-      <span className="speakquick-loader-word" key={animationCycle} aria-hidden="true">
-        {Array.from(LOADER_LABEL).map((letter, index) => (
-          <span
-            className="speakquick-loader-letter"
-            key={letter + index}
-            style={{ '--loader-letter-index': index, '--loader-letter-angle': `${-112 + index * 7}deg` }}
-          >
-            {letter}
-          </span>
-        ))}
-      </span>
-    </div>
-  );
+  return <div className={`speakquick-loader${phase === 'exit' ? ' is-exiting' : ''}`} role="status" aria-label={`SpeakQuick: ${t('common.loading')}`}>
+    <span className="speakquick-loader-word" aria-hidden="true">
+      {Array.from(BRAND).map((letter, index) => <span className="speakquick-loader-letter" key={index} style={{ '--loader-letter-index': index }}>{letter}</span>)}
+    </span>
+  </div>;
 }

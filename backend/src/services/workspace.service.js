@@ -4,34 +4,57 @@ import { HOMEWORK_UPLOAD_DIR } from '../config/uploads.js';
 import { Homework, HOMEWORK_TYPES } from '../models/Homework.js';
 import { HOMEWORK_GRADES } from '../models/HomeworkSubmission.js';
 import { Lesson, LESSON_STATUSES } from '../models/Lesson.js';
+import { LessonPackage } from '../models/LessonPackage.js';
 import { Notification } from '../models/Notification.js';
 import { StudentProfile } from '../models/StudentProfile.js';
 import { User } from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
 import { optionalHttpUrl, requireEmail, requireObjectId, requireText } from '../utils/validation.js';
+import { consumeLesson, getBalances } from './lesson-package.service.js';
 import { publishWorkspaceUpdate } from './realtime.service.js';
 
 const isTeacher = user => ['teacher', 'admin'].includes(user.role);
 const ownerFilter = user => ({ [isTeacher(user) ? 'teacher' : 'student']: user.id });
 const person = user => user ? ({ id: user._id.toString(), name: user.name, email: user.email }) : null;
+// Оба кабинета получают одинаковую запись занятия, меняется только отображаемый собеседник.
+const lessonView = item => ({
+  id: item._id.toString(), startsAt: item.startsAt, durationMinutes: item.durationMinutes,
+  zoomUrl: item.zoomUrl || null, notes: item.notes || null, status: item.status,
+  teacher: person(item.teacher), student: person(item.student),
+  paidFromPackage: item.status === 'completed' ? Boolean(item.package) : null,
+});
+// Урок, который уже идёт, остаётся в ленте до своего окончания.
+const LONGEST_LESSON_MS = 240 * 60000;
+const CALENDAR_MAX_DAYS = 62;
 
 export async function initializeWorkspace() {
   // Transactions need collections and unique indexes before the first write.
-  await Promise.all([Homework, Lesson, Notification, StudentProfile].map(async model => {
+  await Promise.all([Homework, Lesson, LessonPackage, Notification, StudentProfile].map(async model => {
     await model.createCollection();
     await model.createIndexes();
   }));
 }
 
 export async function getWorkspace(user) {
-  const [homework, lessons, notifications, unreadCount, profiles] = await Promise.all([
+  const now = new Date();
+  const [homework, lessons, awaitingClose, notifications, unreadCount, profiles] = await Promise.all([
     Homework.find(ownerFilter(user)).populate('teacher student', 'name email').sort({ createdAt: -1 }).lean(),
-    Lesson.find(ownerFilter(user)).populate('teacher student', 'name email').sort({ startsAt: 1 }).limit(100).lean(),
+    // Лента показывает только предстоящие и идущие уроки; вся история доступна в календаре.
+    Lesson.find({ ...ownerFilter(user), status: 'scheduled', startsAt: { $gte: new Date(now.getTime() - LONGEST_LESSON_MS) } })
+      .populate('teacher student', 'name email').sort({ startsAt: 1 }).limit(100).lean(),
+    // Прошедший, но не отмеченный урок ещё не списан с абонемента — учителю нужно его закрыть.
+    Lesson.countDocuments({
+      ...ownerFilter(user), status: 'scheduled',
+      $expr: { $lt: [{ $add: ['$startsAt', { $multiply: ['$durationMinutes', 60000] }] }, now] },
+    }),
     Notification.find({ recipient: user.id }).sort({ createdAt: -1 }).limit(30).lean(),
     Notification.countDocuments({ recipient: user.id, readAt: null }),
     StudentProfile.find(isTeacher(user) ? { teachers: user.id } : { student: user.id })
       .populate(isTeacher(user) ? 'student' : 'teachers', 'name email').lean(),
   ]);
+  const contacts = (isTeacher(user) ? profiles.map(profile => profile.student) : profiles.flatMap(profile => profile.teachers))
+    .filter(Boolean).map(person);
+  const balances = await getBalances(user, isTeacher(user), contacts);
   return {
     homework: homework.map(item => ({
       id: item._id.toString(), title: item.title, instructions: item.instructions,
@@ -43,15 +66,15 @@ export async function getWorkspace(user) {
         mimeType: item.attachment.mimeType, size: item.attachment.size,
       } : null,
     })),
-    contacts: (isTeacher(user) ? profiles.map(profile => profile.student) : profiles.flatMap(profile => profile.teachers))
-      .filter(Boolean).map(person),
-    // Оба кабинета получают одинаковую запись занятия, меняется только отображаемый собеседник.
-    lessons: lessons.map(item => ({
-      id: item._id.toString(), startsAt: item.startsAt, durationMinutes: item.durationMinutes,
-      zoomUrl: item.zoomUrl || null, notes: item.notes || null, status: item.status,
-      teacher: person(item.teacher), student: person(item.student),
-    })),
-    lessonsRemaining: lessons.filter(item => item.status === 'scheduled' && item.startsAt >= new Date()).length,
+    contacts,
+    lessons: lessons
+      .filter(item => item.startsAt.getTime() + item.durationMinutes * 60000 > now.getTime())
+      .map(lessonView),
+    balances,
+    // Остаток — оплаченные, но ещё не проведённые уроки по всем абонементам.
+    lessonsRemaining: balances.reduce((sum, balance) => sum + balance.remaining, 0),
+    lessonsScheduled: balances.reduce((sum, balance) => sum + balance.scheduled, 0),
+    lessonsAwaitingClose: awaitingClose,
     notifications: notifications.map(item => ({
       id: item._id.toString(), homeworkId: item.homework.toString(), title: item.title,
       message: item.message, readAt: item.readAt, createdAt: item.createdAt, emailStatus: item.emailStatus,
@@ -94,17 +117,36 @@ export async function createLesson(teacher, values) {
   return lesson.id;
 }
 
+export async function getLessonsInRange(user, from, to) {
+  const parse = value => (typeof value === 'string' && Number.isFinite(Date.parse(value)) ? new Date(value) : null);
+  const start = parse(from);
+  const end = parse(to);
+  if (!start || !end || end <= start) throw new ApiError(400, 'Select a valid calendar range.');
+  if (end - start > CALENDAR_MAX_DAYS * 86400000) throw new ApiError(400, `Calendar range is limited to ${CALENDAR_MAX_DAYS} days.`);
+  const lessons = await Lesson.find({ ...ownerFilter(user), startsAt: { $gte: start, $lt: end } })
+    .populate('teacher student', 'name email').sort({ startsAt: 1 }).limit(500).lean();
+  return lessons.map(lessonView);
+}
+
 export async function updateLessonStatus(teacher, lessonId, status) {
   requireObjectId(lessonId);
   if (!LESSON_STATUSES.includes(status) || status === 'scheduled') {
     throw new ApiError(400, 'Select completed or cancelled status.');
   }
-  const lesson = await Lesson.findOneAndUpdate(
-    { _id: lessonId, teacher: teacher.id, status: 'scheduled' },
-    { $set: { status } },
-    { new: true, runValidators: true },
-  );
-  if (!lesson) throw new ApiError(409, 'This lesson is unavailable or already closed.');
+  // Отметка урока и списание с абонемента сохраняются вместе или не сохраняются вовсе.
+  const lesson = await mongoose.connection.transaction(async session => {
+    const closed = await Lesson.findOneAndUpdate(
+      { _id: lessonId, teacher: teacher.id, status: 'scheduled' },
+      { $set: { status, completedAt: status === 'completed' ? new Date() : null } },
+      { new: true, runValidators: true, session },
+    );
+    if (!closed) throw new ApiError(409, 'This lesson is unavailable or already closed.');
+    if (status === 'completed') {
+      closed.package = await consumeLesson(closed.teacher, closed.student, session);
+      await closed.save({ session });
+    }
+    return closed;
+  });
   publishWorkspaceUpdate([teacher.id, lesson.student.toString()]);
 }
 

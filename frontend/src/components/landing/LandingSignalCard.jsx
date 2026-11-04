@@ -25,6 +25,8 @@ export function LandingSignalCard(props) {
   return (
     <motion.article
       className="signal-card"
+      data-reveal="up"
+      style={{ '--reveal-delay': `${Math.min(props.index, 3) * 130}ms` }}
       onHoverStart={() => setActive(true)}
       onHoverEnd={() => setActive(false)}
       onTap={(event) => {

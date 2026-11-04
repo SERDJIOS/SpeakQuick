@@ -1,8 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { CheckCheck, Download, ExternalLink, Link2, MonitorPlay, Send } from 'lucide-react';
+import { CheckCheck, Download, ExternalLink, Link2, MonitorPlay, PlayCircle, Send } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
-import { apiRequest, downloadApiFile } from '../../services/api.js';
+import { apiRequest, createFileLink, downloadApiFile } from '../../services/api.js';
 
 export function HomeworkDetail({ homework, teacher, onSaved }) {
   // Детали, оценки и дата задания синхронизированы с выбранным языком.
@@ -22,10 +22,26 @@ export function HomeworkDetail({ homework, teacher, onSaved }) {
       await onSaved();
     } catch (error) { setError(error.message); }
   };
+  const attachmentPath = homework.attachment && `/workspace/homework/${homework.id}/attachments/${homework.attachment.id}`;
+  const media = homework.attachment && mediaKind(homework.attachment);
+  const [mediaSrc, setMediaSrc] = useState('');
+  // true — браузер не смог воспроизвести файл; строка — причина от сервера (например, файл удалён).
+  const [playbackFailed, setPlaybackFailed] = useState(false);
+  useEffect(() => {
+    // Ссылка для плеера запрашивается сразу при открытии задания — видео готово к просмотру.
+    if (!media) return undefined;
+    let cancelled = false;
+    setMediaSrc('');
+    setPlaybackFailed(false);
+    createFileLink(attachmentPath, 'stream')
+      .then(url => { if (!cancelled) setMediaSrc(url); })
+      .catch(error => { if (!cancelled) setPlaybackFailed(error.message || true); });
+    return () => { cancelled = true; };
+  }, [attachmentPath, media]);
   const downloadAttachment = async () => {
     setError('');
     try {
-      await downloadApiFile(`/workspace/homework/${homework.id}/attachments/${homework.attachment.id}`, homework.attachment.name);
+      await downloadApiFile(attachmentPath);
     } catch (error) { setError(error.message); }
   };
 
@@ -37,11 +53,21 @@ export function HomeworkDetail({ homework, teacher, onSaved }) {
     <h2>{homework.title}</h2>
     <p className="workspace-meta">{teacher ? homework.student?.name : homework.teacher?.name} · {formatDate(homework.dueAt)}</p>
     <p className="workspace-content">{homework.instructions}</p>
+    {media && <figure className={`workspace-player workspace-player--${media}`}>
+      {playbackFailed
+        ? <p className="workspace-player-fallback"><PlayCircle size={28} aria-hidden="true" />{typeof playbackFailed === 'string' ? playbackFailed : t('detail.playbackFailed')}</p>
+        : mediaSrc
+          ? media === 'video'
+            ? <video src={mediaSrc} controls playsInline preload="metadata" onError={() => setPlaybackFailed(true)} aria-label={homework.attachment.name} />
+            : <audio src={mediaSrc} controls preload="metadata" onError={() => setPlaybackFailed(true)} aria-label={homework.attachment.name} />
+          : <div className="workspace-player-loading" role="status" aria-label={t('common.loading')} />}
+      <figcaption><span>{t(media === 'video' ? 'detail.video' : 'detail.audio')}</span>{homework.attachment.name}</figcaption>
+    </figure>}
     {/* Материалы показываются одинаково учителю и назначенному ученику. */}
     {(homework.attachment || homework.resourceUrl || homework.zoomUrl) && <div className="workspace-materials">
       <h3>{t('detail.lessonMaterials')}</h3>
       {homework.attachment && <button type="button" onClick={downloadAttachment}>
-        <Download size={18} /><span><strong>{homework.attachment.name}</strong><small>{Math.max(1, Math.round(homework.attachment.size / 1024))} KB</small></span>
+        <Download size={18} /><span><strong>{homework.attachment.name}</strong><small>{formatFileSize(homework.attachment.size)}</small></span>
       </button>}
       {homework.resourceUrl && <a href={homework.resourceUrl} target="_blank" rel="noreferrer">
         <Link2 size={18} /><span><strong>{t('detail.openMaterial')}</strong><small>{new URL(homework.resourceUrl).hostname}</small></span><ExternalLink size={16} />
@@ -68,4 +94,20 @@ export function HomeworkDetail({ homework, teacher, onSaved }) {
       <button className="button primary" disabled={isSubmitting}>{teacher ? <CheckCheck size={17} /> : <Send size={17} />}{t(isSubmitting ? 'auth.saving' : teacher ? 'detail.sendFeedback' : 'detail.submitAnswer')}</button>
     </form>}
   </section>;
+}
+
+// Видео и архивы весят гигабайты, поэтому размер подбирает подходящую единицу.
+function formatFileSize(bytes) {
+  const units = ['KB', 'MB', 'GB'];
+  let value = Math.max(1, bytes / 1024);
+  let unit = 0;
+  while (value >= 1024 && unit < units.length - 1) { value /= 1024; unit++; }
+  return `${value >= 10 || unit === 0 ? Math.round(value) : value.toFixed(1)} ${units[unit]}`;
+}
+
+// Встроенный плеер показывается для видео и аудио; тип берётся из MIME или расширения файла.
+function mediaKind({ mimeType = '', name = '' }) {
+  if (/^video\//i.test(mimeType) || /\.(mp4|m4v|mov|webm|ogv)$/i.test(name)) return 'video';
+  if (/^audio\//i.test(mimeType) || /\.(mp3|m4a|aac|wav|ogg|oga)$/i.test(name)) return 'audio';
+  return null;
 }

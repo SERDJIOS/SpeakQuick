@@ -1,0 +1,170 @@
+/* Лента уроков и мини-календарь учителя стоят в одну линию; на узких экранах календарь уходит вниз. */
+.schedule-layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; align-items: start; gap: 24px; }
+
+/* Мини-календарь — тёмная карточка, как ближайший урок и плитки разделов. */
+.calendar-card {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  min-height: 248px;
+  margin-top: 10px;
+  padding: 22px;
+  border: 1px solid #072E33;
+  border-radius: 8px;
+  color: #EEF4F5;
+  background:
+    radial-gradient(ellipse 70% 60% at 100% 0%, #19C2BA33, transparent 70%),
+    #020C0E;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 380ms cubic-bezier(.2, .8, .2, 1), box-shadow 380ms ease, border-color 220ms ease;
+}
+.calendar-card-head { display: grid; grid-template-columns: 1fr auto; align-items: start; gap: 6px 12px; }
+.calendar-card-head small { grid-column: 1; color: #7DD3F0; font: 11px 'IBM Plex Mono', monospace; text-transform: uppercase; }
+.calendar-card-head strong { grid-column: 1; font: 600 22px/1.15 'Space Grotesk Variable', 'Space Grotesk', 'Manrope Variable', sans-serif; }
+.calendar-card-head strong::first-letter { text-transform: uppercase; }
+.calendar-card-head svg { grid-column: 2; grid-row: 1 / 3; color: #7DD3F0; transition: transform 320ms cubic-bezier(.2, .8, .2, 1); }
+.calendar-card-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.calendar-card-weekday { padding-bottom: 4px; color: #5A7580; font: 10px 'IBM Plex Mono', monospace; text-align: center; text-transform: uppercase; }
+.calendar-card-day { display: grid; place-items: center; height: 26px; border-radius: 4px; color: #C3D4D9; font-size: 12px; font-variant-numeric: tabular-nums; }
+.calendar-card-day.outside { color: #3E5A66; }
+.calendar-card-day.busy { color: #05161A; background: #19C2BA; font-weight: 700; }
+.calendar-card-day.busy.outside { color: #05161A; background: #19C2BA66; }
+.calendar-card-day.today { box-shadow: inset 0 0 0 1px #8FD8F0; color: #A5E4F5; }
+.calendar-card-day.today.busy { color: #05161A; background: #8FD8F0; }
+.calendar-card-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px; padding-top: 14px; border-top: 1px solid #EEF4F533; color: #8CA5AE; font: 11px 'IBM Plex Mono', monospace; text-transform: uppercase; }
+.calendar-card-alert { display: inline-flex; align-items: center; gap: 5px; color: #FDE68A; }
+@media (hover: hover) {
+  .calendar-card:hover { border-color: #19C2BA; transform: translateY(-6px); box-shadow: 0 24px 46px #12A39C2B; }
+  .calendar-card:hover .calendar-card-head svg { transform: translate(3px, -3px); }
+}
+
+/* Полный календарь — то же окно, что и разделы кабинета, только выше и с сеткой месяца. */
+.calendar-window { height: min(860px, calc(100dvh - 130px)); }
+.calendar-window-header { gap: 16px; }
+.calendar-window .workspace-panel-index svg { display: block; width: 1em; height: 1em; }
+.learning-workspace .calendar-window h2::first-letter { text-transform: uppercase; }
+.calendar-nav { display: flex; align-items: center; gap: 8px; }
+.calendar-nav .workspace-panel-close { margin-left: 10px; }
+.calendar-today {
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid #1E4952;
+  border-radius: 4px;
+  color: #9CC4D4;
+  background: #0B262C;
+  font: 12px 'IBM Plex Mono', monospace;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease;
+}
+.calendar-today:hover { color: #05161A; border-color: #19C2BA; background: #19C2BA; }
+
+.calendar-body { display: grid; grid-template-columns: minmax(0, 1fr) 380px; min-height: 0; overflow: hidden; }
+.calendar-month { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 14px; min-height: 0; padding: 20px 24px 24px; overflow: auto; }
+.learning-workspace .calendar-summary { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; color: #8AA7B1; font: 11px 'IBM Plex Mono', monospace; text-transform: uppercase; }
+.calendar-summary span { display: inline-flex; align-items: center; gap: 7px; }
+.calendar-summary i { width: 8px; height: 8px; border-radius: 50%; }
+.calendar-summary i.scheduled { background: #19C2BA; }
+.calendar-summary i.completed { background: #5BB8E0; }
+.calendar-summary i.awaiting { background: #F59E0B; }
+
+.calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: auto repeat(6, minmax(84px, 1fr)); gap: 6px; transition: opacity 200ms ease; }
+.calendar-grid.loading { opacity: .55; }
+.calendar-weekday { padding: 0 8px 2px; color: #8AA7B1; font: 11px 'IBM Plex Mono', monospace; text-transform: uppercase; }
+.calendar-day {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+  padding: 7px;
+  overflow: hidden;
+  border: 1px solid #173C44;
+  border-radius: 6px;
+  color: #EAF6F7;
+  background: #0B262C;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 220ms cubic-bezier(.2, .8, .2, 1), box-shadow 220ms ease, border-color 180ms ease;
+}
+.calendar-day.outside { border-color: transparent; color: #8AA7B1; background: #0E2C33; }
+.calendar-day.past .calendar-day-number { color: #8AA7B1; }
+.calendar-day-number { display: inline-grid; place-items: center; flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; font: 600 15px/1 'Space Grotesk Variable', 'Space Grotesk', 'Manrope Variable', sans-serif; font-variant-numeric: tabular-nums; }
+.calendar-day.today .calendar-day-number { color: #05161A; background: #12A39C; }
+.calendar-day.selected { border-color: #0A3339; box-shadow: inset 0 0 0 1px #000000; }
+.calendar-day:hover { border-color: #19C2BA; transform: translateY(-2px); box-shadow: 0 12px 24px #12A39C1F; }
+.calendar-day-lessons { display: grid; gap: 3px; min-width: 0; }
+.calendar-chip { display: block; padding: 3px 6px; overflow: hidden; border-radius: 4px; font-size: 11px; line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
+.calendar-chip b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.calendar-chip.scheduled { color: #5EE6DF; background: #0F3E44; }
+.calendar-chip.completed { color: #9CC4D4; background: #123A4A; }
+.calendar-chip.cancelled { color: #8AA7B1; background: #061B20; text-decoration: line-through; }
+.calendar-chip.awaiting { color: #FCD34D; background: #3A2E10; }
+.calendar-chip.more { padding-block: 0; color: #8AA7B1; background: transparent; }
+
+/* Справа — повестка выбранного дня с действиями учителя. */
+.calendar-agenda { display: flex; flex-direction: column; gap: 16px; min-height: 0; padding: 24px; overflow: auto; border-left: 1px solid #1E4952; background: #0B262C; }
+.calendar-agenda > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.calendar-agenda > header small { display: block; color: #2DD4CF; font: 11px 'IBM Plex Mono', monospace; text-transform: uppercase; }
+.learning-workspace .calendar-agenda > header h3 { margin: 6px 0 0; font-size: 28px; line-height: 1.1; }
+.calendar-agenda .schedule-add { min-height: 40px; padding: 0 14px; font-size: 13px; white-space: nowrap; }
+.calendar-agenda-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.calendar-lesson { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; gap: 14px; padding: 16px; border: 1px solid #173C44; border-left: 4px solid #19C2BA; border-radius: 8px; background: #0E2C33; }
+.calendar-lesson.completed { border-left-color: #5BB8E0; }
+.calendar-lesson.cancelled { border-left-color: #1E4952; opacity: .75; }
+.calendar-lesson.awaiting { border-left-color: #F59E0B; }
+.calendar-lesson-time { display: grid; align-content: start; gap: 2px; }
+.calendar-lesson-time strong { font: 600 18px/1.1 'Space Grotesk Variable', 'Space Grotesk', 'Manrope Variable', sans-serif; font-variant-numeric: tabular-nums; }
+.calendar-lesson-time span { color: #8AA7B1; font-size: 12px; font-variant-numeric: tabular-nums; }
+.calendar-lesson-main { display: grid; align-content: start; gap: 5px; min-width: 0; }
+.calendar-lesson-main > strong { overflow: hidden; color: #EAF6F7; font-size: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.calendar-lesson-meta { display: flex; align-items: center; gap: 5px; color: #8AA7B1; font-size: 12px; }
+.learning-workspace .calendar-lesson-main p { margin: 2px 0 0; color: #A9C3CB; font-size: 13px; line-height: 1.45; overflow-wrap: anywhere; }
+.calendar-status { justify-self: start; padding: 3px 7px; border-radius: 4px; font: 10px 'IBM Plex Mono', monospace; text-transform: uppercase; }
+.calendar-status.scheduled { color: #5EE6DF; background: #0F3E44; }
+.calendar-status.completed { color: #9CC4D4; background: #123A4A; }
+.calendar-status.cancelled { color: #8AA7B1; background: #12363E; }
+.calendar-status.awaiting { color: #FCD34D; background: #3A2E10; }
+.calendar-lesson-balance { color: #9CC4D4; font-size: 12px; font-weight: 600; }
+.calendar-lesson-balance.empty { color: #FBBF24; }
+.calendar-lesson-actions { display: flex; flex-direction: column; gap: 6px; }
+.calendar-lesson-actions .workspace-icon { width: 34px; height: 34px; }
+.calendar-lesson-actions .workspace-icon:hover:not(:disabled) { border-color: #19C2BA; color: #05161A; background: #19C2BA; }
+.calendar-lesson-actions .danger:hover:not(:disabled) { border-color: #B3261E; color: #FFFFFF; background: #B3261E; }
+.calendar-agenda-empty { display: grid; justify-items: center; gap: 10px; padding: 40px 16px; border: 1px dashed #1E4952; border-radius: 8px; color: #8AA7B1; text-align: center; }
+.learning-workspace .calendar-agenda-empty p { margin: 0; font-size: 14px; }
+
+@media (max-width: 1100px) {
+  .calendar-body { grid-template-columns: 1fr; overflow: auto; }
+  .calendar-month { overflow: visible; }
+  .calendar-agenda { overflow: visible; border-top: 1px solid #1E4952; border-left: 0; }
+}
+@media (max-width: 960px) {
+  .schedule-layout { grid-template-columns: 1fr; }
+  .calendar-card { margin-top: 0; }
+}
+/* На телефоне в ячейке остаются только цветные точки, подробности — в повестке дня ниже. */
+@media (max-width: 720px) {
+  .calendar-window-header { flex-wrap: wrap; }
+  .calendar-window .workspace-panel-heading > .workspace-panel-index { display: none; }
+  .calendar-window .workspace-panel-heading > div { padding-left: 0; border-left: 0; }
+  .calendar-month { padding: 14px 12px; }
+  .calendar-grid { grid-template-rows: auto repeat(6, 54px); gap: 4px; }
+  .calendar-weekday { padding: 0 2px; font-size: 10px; text-align: center; }
+  .calendar-day { align-items: center; padding: 4px 2px; }
+  .calendar-day-number { width: 24px; height: 24px; font-size: 13px; }
+  .calendar-day-lessons { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; }
+  .calendar-chip { width: 6px; height: 6px; padding: 0; border-radius: 50%; font-size: 0; }
+  .calendar-chip.scheduled { background: #19C2BA; }
+  .calendar-chip.completed { background: #5BB8E0; }
+  .calendar-chip.cancelled { background: #1A434C; }
+  .calendar-chip.awaiting { background: #F59E0B; }
+  .calendar-chip.more { display: none; }
+  .calendar-agenda { padding: 18px 14px; }
+  .calendar-lesson { grid-template-columns: 50px minmax(0, 1fr); }
+  .calendar-lesson-actions { grid-column: 1 / -1; flex-direction: row; justify-content: flex-end; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .calendar-card, .calendar-day { transition: none; }
+  .calendar-card:hover, .calendar-day:hover { transform: none; }
+}

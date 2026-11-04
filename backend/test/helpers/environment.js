@@ -1,11 +1,17 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
 import mongoose from 'mongoose';
 import bcrypt from 'bcryptjs';
 
 export async function createTestEnvironment({ clientUrl = 'http://localhost:5173' } = {}) {
   const replica = await MongoMemoryReplSet.create({ replSet: { count: 1, storageEngine: 'wiredTiger' } });
+  // Тестовые загрузки живут во временной папке и никогда не попадают в backend/uploads.
+  const uploadDir = mkdtempSync(join(tmpdir(), 'speakquick-uploads-'));
   try {
     Object.assign(process.env, {
+      UPLOAD_DIR: uploadDir,
       NODE_ENV: 'test', MONGODB_URI: replica.getUri('speakquick_test'),
       JWT_SECRET: 'speakquick-isolated-test-signing-key', RATE_LIMIT_MAX: '10000',
       CLIENT_URL: clientUrl, SMTP_USER: 'test@example.test', SMTP_PASS: 'not-a-real-password',
@@ -33,11 +39,13 @@ export async function createTestEnvironment({ clientUrl = 'http://localhost:5173
         await new Promise(resolve => realtime.close(resolve));
         await mongoose.disconnect();
         await replica.stop();
+        rmSync(uploadDir, { recursive: true, force: true });
       },
     };
   } catch (error) {
     await mongoose.disconnect();
     await replica.stop();
+    rmSync(uploadDir, { recursive: true, force: true });
     throw error;
   }
 }

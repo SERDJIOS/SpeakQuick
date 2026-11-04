@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import multer from 'multer';
+import { env } from '../config/env.js';
 import { HOMEWORK_UPLOAD_DIR } from '../config/uploads.js';
-import { ApiError } from '../utils/ApiError.js';
 
 const storage = multer.diskStorage({
   destination: (_req, _file, callback) => callback(null, HOMEWORK_UPLOAD_DIR),
@@ -9,11 +9,11 @@ const storage = multer.diskStorage({
   filename: (_req, _file, callback) => callback(null, randomUUID()),
 });
 
+// Принимается любой тип файла: видео, архивы, документы. Отдаётся он только как скачивание,
+// поэтому браузер не исполняет содержимое. Ограничен лишь размер.
 export const homeworkUpload = multer({
   storage,
-  limits: { fileSize: 25 * 1024 * 1024, files: 1 },
-  fileFilter: (_req, file, callback) => {
-    const allowed = /^(application|audio|image|text|video)\//.test(file.mimetype);
-    callback(allowed ? null : new ApiError(400, 'This file type is not supported.'), allowed);
-  },
+  // Браузеры отправляют имя файла в UTF-8; без этого «Урок 1.mp4» сохранялся кракозябрами.
+  defParamCharset: 'utf8',
+  limits: { fileSize: env.uploadMaxMb * 1024 * 1024, files: 1 },
 });

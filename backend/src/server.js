@@ -22,6 +22,8 @@ async function startServer() {
     console.log(`Frontend: ${env.clientUrl}`);
     console.log('');
   });
+  // Большие видео и архивы на обычном соединении грузятся дольше стандартных 5 минут Node.
+  server.requestTimeout = 2 * 60 * 60 * 1000;
   realtime = attachRealtime(server);
   stopNotifications = startNotificationWorker();
 }

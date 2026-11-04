@@ -6,6 +6,7 @@ import {
   resetPassword,
 } from '../services/auth.service.js';
 import { sendPasswordResetEmail } from '../services/email.service.js';
+import { env } from '../config/env.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 import { ApiError } from '../utils/ApiError.js';
 
@@ -42,6 +43,9 @@ export const forgotPassword = asyncHandler(async (req, res) => {
 
   if (resetData) {
     await sendPasswordResetEmail(resetData);
+  } else if (!env.isProduction) {
+    // Клиенту ответ одинаковый, чтобы не раскрывать, какие адреса зарегистрированы; разработчику причина видна в логе.
+    console.info(`Password reset skipped: no account for ${email}`);
   }
 
   res.json({

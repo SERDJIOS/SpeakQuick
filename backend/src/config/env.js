@@ -24,6 +24,11 @@ export const env = {
   clientUrl: optionalEnv('CLIENT_URL', 'http://localhost:5173'),
   jwtSecret: isProduction ? requiredEnv('JWT_SECRET') : optionalEnv('JWT_SECRET', 'dev_only_change_me'),
   jsonLimit: optionalEnv('JSON_LIMIT', '1mb'),
+  // Материалы уроков — видео и архивы, поэтому лимит большой и настраивается без правки кода.
+  uploadMaxMb: Number(optionalEnv('UPLOAD_MAX_MB', 5120)),
+  uploadDir: optionalEnv('UPLOAD_DIR', ''),
+  // Все заказы абонементов с главной получает этот учитель; без настройки — самый первый аккаунт учителя.
+  defaultTeacherEmail: optionalEnv('DEFAULT_TEACHER_EMAIL', '').toLowerCase(),
   rateLimitWindowMs: Number(optionalEnv('RATE_LIMIT_WINDOW_MS', 15 * 60 * 1000)),
   rateLimitMax: Number(optionalEnv('RATE_LIMIT_MAX', 300)),
   smtpHost: optionalEnv('SMTP_HOST', 'smtp.gmail.com'),

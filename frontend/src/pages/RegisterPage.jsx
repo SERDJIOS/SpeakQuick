@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { ArrowRight } from 'lucide-react';
+import { PasswordField } from '../components/auth/PasswordField.jsx';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
 import { useI18n } from '../i18n/I18nProvider.jsx';
@@ -46,27 +48,34 @@ export function RegisterPage() {
 
   return (
     <main className="page-shell auth-page">
-      <form className="auth-card" onSubmit={handleSubmit(onSubmit)}>
+      <form className="auth-card" aria-labelledby="auth-title" aria-busy={isSubmitting} onSubmit={handleSubmit(onSubmit)}>
         <Link className="back-link" to="/">SpeakQuick</Link>
-        <h1>{t('auth.registerStudent')}</h1>
-        <label>{t('common.name')}<input {...register('name', { required: t('auth.nameRequired') })} /></label>
-        {errors.name && <p className="field-error">{errors.name.message}</p>}
-        <label>{t('common.email')}<input type="email" {...register('email', { required: t('auth.emailRequired') })} /></label>
-        {errors.email && <p className="field-error">{errors.email.message}</p>}
-        <label>
-          {t('common.password')}
-          <input
-            type="password"
-            {...register('password', {
-              required: t('auth.passwordRequired'),
-              minLength: { value: 8, message: t('auth.passwordLength') },
-            })}
-          />
-        </label>
-        {errors.password && <p className="field-error">{errors.password.message}</p>}
-        <button className="button primary" disabled={isSubmitting}>{isSubmitting ? t('auth.creating') : t('auth.createAccount')}</button>
-        {message && <p className={`form-message ${messageType}`}>{message}</p>}
-        <p>{t('auth.haveAccount')} <Link to="/login">{t('header.login')}</Link></p>
+        <header className="auth-heading">
+          <h1 id="auth-title">{t('auth.createAccount')}</h1>
+          <p>{t('auth.registerIntro')}</p>
+        </header>
+        <div className="auth-field">
+          <label htmlFor="auth-name">{t('common.name')}</label>
+          <input id="auth-name" autoComplete="name" aria-invalid={Boolean(errors.name)}
+            aria-describedby={errors.name ? 'name-error' : undefined}
+            {...register('name', { required: t('auth.nameRequired') })} />
+          {errors.name && <p id="name-error" className="field-error" role="alert">{errors.name.message}</p>}
+        </div>
+        <div className="auth-field">
+          <label htmlFor="auth-email">{t('common.email')}</label>
+          <input id="auth-email" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false}
+            aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? 'email-error' : undefined}
+            {...register('email', { required: t('auth.emailRequired') })} />
+          {errors.email && <p id="email-error" className="field-error" role="alert">{errors.email.message}</p>}
+        </div>
+        <PasswordField autoComplete="new-password" hint={t('auth.passwordLength')} error={errors.password}
+          registration={register('password', {
+            required: t('auth.passwordRequired'),
+            minLength: { value: 8, message: t('auth.passwordLength') },
+          })} />
+        {message && <p role="alert" className={`form-message ${messageType}`}>{message}</p>}
+        <button className="button primary" disabled={isSubmitting}>{isSubmitting ? t('auth.creating') : t('auth.createAccount')}<ArrowRight size={18} aria-hidden="true" /></button>
+        <p className="auth-footer">{t('auth.haveAccount')} <Link to="/login">{t('header.login')}</Link></p>
       </form>
     </main>
   );

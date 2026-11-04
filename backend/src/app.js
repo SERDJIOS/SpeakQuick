@@ -10,6 +10,8 @@ import { errorMiddleware } from './middleware/error.middleware.js';
 import { notFoundMiddleware } from './middleware/notFound.middleware.js';
 import { healthRouter } from './routes/health.routes.js';
 import { workspaceRouter } from './routes/workspace.routes.js';
+import { catalogRouter } from './routes/catalog.routes.js';
+import { filesRouter } from './routes/files.routes.js';
 
 export const app = express();
 
@@ -29,6 +31,8 @@ app.use(
     limit: env.rateLimitMax,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
+    // Плеер делает отдельный запрос на каждую перемотку; ссылки и так подписаны и ограничены по времени.
+    skip: req => req.path.startsWith('/api/files/'),
   })
 );
 app.use(express.json({ limit: env.jsonLimit }));
@@ -52,7 +56,9 @@ app.use('/api', (_req, res, next) => {
 });
 app.use('/api/health', healthRouter);
 app.use('/api/auth', authRouter);
+app.use('/api/catalog', catalogRouter);
 app.use('/api/workspace', workspaceRouter);
+app.use('/api/files', filesRouter);
 
 app.use(notFoundMiddleware);
 app.use(errorMiddleware);

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { BookOpen, CalendarDays, Link2, MonitorPlay, Paperclip, Send, UserPlus } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
-import { apiRequest } from '../../services/api.js';
+import { apiRequest, uploadApiForm } from '../../services/api.js';
 
 export function AddStudentForm({ onSaved }) {
   // Короткая форма подключения ученика использует общий язык кабинета.
@@ -28,6 +28,8 @@ export function AssignHomeworkForm({ contacts, onSaved, onCancel }) {
   // Вся студия задания переводится одним словарём без дублирования разметки.
   const { t } = useI18n();
   const [error, setError] = useState('');
+  // Процент загрузки файла; null — пока ничего не отправляется.
+  const [progress, setProgress] = useState(null);
   const { register, handleSubmit, formState: { isSubmitting } } = useForm({
     defaultValues: { workType: 'homework' },
   });
@@ -44,12 +46,10 @@ export function AssignHomeworkForm({ contacts, onSaved, onCancel }) {
       body.append('zoomUrl', values.zoomUrl || '');
       if (values.attachment?.[0]) body.append('attachment', values.attachment[0]);
 
-      const result = await apiRequest('/workspace/homework', {
-        method: 'POST',
-        body,
-      });
+      const result = await uploadApiForm('/workspace/homework', body, setProgress);
       await onSaved(result.id);
     } catch (error) { setError(error.message); }
+    finally { setProgress(null); }
   };
   // Вся старая длинная форма заменена компактной студией: бриф слева, доставка справа.
   return <form className="workspace-form assignment-studio" onSubmit={handleSubmit(submit)}>
@@ -84,7 +84,7 @@ export function AssignHomeworkForm({ contacts, onSaved, onCancel }) {
         {/* Материалы занимают три коротких канала вместо длинного вертикального списка. */}
         <section className="workspace-material-fields assignment-materials" aria-labelledby="materials-title">
           <div className="workspace-material-title"><Paperclip size={17} aria-hidden="true" /><h3 id="materials-title">{t('assignment.attachMaterial')}</h3><span>{t('assignment.optional')}</span></div>
-          <label><span><Paperclip size={16} aria-hidden="true" /><strong>{t('assignment.file')}</strong><small>25 MB</small></span><input type="file" accept="application/*,audio/*,image/*,text/*,video/*" {...register('attachment')} /></label>
+          <label><span><Paperclip size={16} aria-hidden="true" /><strong>{t('assignment.file')}</strong><small>≤ 5 GB</small></span><input type="file" {...register('attachment')} /></label>
           <label><span><Link2 size={16} aria-hidden="true" /><strong>{t('assignment.resource')}</strong></span><input type="url" maxLength={2048} placeholder={t('assignment.pasteLink')} {...register('resourceUrl')} /></label>
           <label><span><MonitorPlay size={16} aria-hidden="true" /><strong>{t('assignment.zoom')}</strong></span><input type="url" maxLength={2048} placeholder={t('assignment.pasteRecording')} {...register('zoomUrl')} /></label>
         </section>
@@ -95,7 +95,7 @@ export function AssignHomeworkForm({ contacts, onSaved, onCancel }) {
     {/* Нижняя панель завершает сценарий одним сильным действием. */}
     <footer className="assignment-studio-footer">
       <p><span>04</span> {t('assignment.ready')}</p>
-      <div className="workspace-actions"><button type="button" className="button secondary" disabled={isSubmitting} onClick={onCancel}>{t('common.cancel')}</button><button className="button primary assignment-send" disabled={isSubmitting}><span>{t(isSubmitting ? 'assignment.assigning' : 'assignment.send')}</span><Send size={18} /></button></div>
+      <div className="workspace-actions"><button type="button" className="button secondary" disabled={isSubmitting} onClick={onCancel}>{t('common.cancel')}</button><button className="button primary assignment-send" disabled={isSubmitting}><span>{t(isSubmitting ? 'assignment.assigning' : 'assignment.send')}{progress !== null && progress < 100 ? ` · ${progress}%` : ''}</span><Send size={18} /></button></div>
     </footer>
   </form>;
 }

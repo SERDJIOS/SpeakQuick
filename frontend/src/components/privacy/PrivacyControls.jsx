@@ -2,7 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { Check, Cookie, LockKeyhole, Settings2, ShieldCheck, X } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
-import { PRIVACY_STORAGE_KEY, readPrivacyChoice, savePrivacyChoice } from './privacyPreferences.js';
+import { PRIVACY_SETTINGS_EVENT, PRIVACY_STORAGE_KEY, readPrivacyChoice, savePrivacyChoice } from './privacyPreferences.js';
 import './privacy.css';
 
 export function PrivacyControls() {
@@ -20,8 +20,13 @@ export function PrivacyControls() {
     const syncChoice = event => {
       if (event.key === PRIVACY_STORAGE_KEY || event.key === null) setChoice(readPrivacyChoice());
     };
+    const openSettings = () => setSettingsOpen(true);
     window.addEventListener('storage', syncChoice);
-    return () => window.removeEventListener('storage', syncChoice);
+    window.addEventListener(PRIVACY_SETTINGS_EVENT, openSettings);
+    return () => {
+      window.removeEventListener('storage', syncChoice);
+      window.removeEventListener(PRIVACY_SETTINGS_EVENT, openSettings);
+    };
   }, []);
 
   useEffect(() => {
@@ -43,7 +48,7 @@ export function PrivacyControls() {
         <section className="privacy-banner" aria-label={t('privacy.preferences')}>
           <div className="privacy-heading"><span className="privacy-mark"><Cookie size={21} aria-hidden="true" /></span><h2>{t('privacy.title')}</h2></div>
           <p>{t('privacy.bannerCopy')}</p>
-          <Link className="privacy-details" to="/privacy">{t('privacy.details')}</Link>
+          <Link className="privacy-details" to="/cookies">{t('privacy.details')}</Link>
           <div className="privacy-actions">
             <button className="button privacy-choice" type="button" onClick={() => save('accepted')}><Check size={17} aria-hidden="true" />{t('privacy.accept')}</button>
             <button className="button privacy-choice" type="button" onClick={() => save('essential')}><ShieldCheck size={17} aria-hidden="true" />{t('privacy.rejectOptional')}</button>
@@ -83,7 +88,7 @@ export function PrivacyControls() {
             <p>{t('privacy.optionalCopy')}</p>
           </section>
           <p className="privacy-current">{t(choice ? choice.choice === 'accepted' ? 'privacy.savedAccepted' : 'privacy.savedEssential' : 'privacy.notSaved')}</p>
-          <Link className="privacy-details" to="/privacy" onClick={() => setSettingsOpen(false)}>{t('privacy.readDetails')}</Link>
+          <Link className="privacy-details" to="/cookies" onClick={() => setSettingsOpen(false)}>{t('privacy.readDetails')}</Link>
           <div className="privacy-dialog-actions">
             <button className="button privacy-choice" type="button" onClick={() => save('essential')}><Check size={17} aria-hidden="true" />{t('privacy.saveEssential')}</button>
           </div>

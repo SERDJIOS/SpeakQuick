@@ -22,28 +22,35 @@ function AnimatedNavLabel({ children }) {
   );
 }
 
-// Любая основная ссылка хедера запускает общий экран загрузки перед открытием раздела.
-function startPageLoading() {
-  window.dispatchEvent(new Event('speakquick:loading'));
-}
-
 export function MainHeader() {
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   const { user } = useAuth();
   // Все подписи хедера меняются синхронно с общим языком сайта.
   const { t } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [currentHash, setCurrentHash] = useState(() => window.location.hash);
   const menuPanel = useRef(null);
   const menuButton = useRef(null);
   const platformHref = pathname === '/' ? '#platform' : '/#platform';
   // Чужая роль сначала открывает нужную форму входа, а не возвращает пользователя назад.
   const studentHref = user?.role === 'student' ? '/student' : '/login?role=student';
   const teacherHref = user && user.role !== 'student' ? '/teacher' : '/login?role=teacher';
+  const loginRole = pathname === '/login' ? new URLSearchParams(search).get('role') : null;
+  const activeSection = pathname === '/' && currentHash === '#platform' ? 'platform'
+    : pathname === '/student' || loginRole === 'student' ? 'student'
+      : pathname === '/teacher' || loginRole === 'teacher' ? 'teacher'
+        : pathname === '/login' ? 'login' : null;
 
-  // В мобильном меню одновременно закрываем панель и запускаем фирменную загрузку.
+  useEffect(() => {
+    const updateHash = () => setCurrentHash(window.location.hash);
+    updateHash();
+    window.addEventListener('hashchange', updateHash);
+    return () => window.removeEventListener('hashchange', updateHash);
+  }, [pathname]);
+
+  // При переходе из мобильного меню закрываем панель без задержки маршрута.
   const handleMobileNavigation = () => {
     setMenuOpen(false);
-    startPageLoading();
   };
 
   useEffect(() => {
@@ -78,17 +85,15 @@ export function MainHeader() {
     <>
       {/* Один закреплённый хедер используется на главной, у студента и у учителя. */}
       <header className="landing-header">
-        <Link className="landing-brand" to="/" onClick={startPageLoading}>SpeakQuick</Link>
+        <Link className="landing-brand" to="/">SpeakQuick</Link>
         <nav aria-label={t('header.navigation')}>
-          <a href={platformHref} onClick={startPageLoading}><AnimatedNavLabel>{t('header.platform')}</AnimatedNavLabel></a>
-          <Link to={studentHref} onClick={startPageLoading}><AnimatedNavLabel>{t('header.student')}</AnimatedNavLabel></Link>
-          <Link to={teacherHref} onClick={startPageLoading}><AnimatedNavLabel>{t('header.teacher')}</AnimatedNavLabel></Link>
-          <Link className="nav-login" to="/login" onClick={startPageLoading}><AnimatedNavLabel>{t('header.login')}</AnimatedNavLabel></Link>
+          <a href={platformHref} aria-current={activeSection === 'platform' ? 'location' : undefined}><AnimatedNavLabel>{t('header.platform')}</AnimatedNavLabel></a>
+          <Link to={studentHref} aria-current={activeSection === 'student' ? 'page' : undefined}><AnimatedNavLabel>{t('header.student')}</AnimatedNavLabel></Link>
+          <Link to={teacherHref} aria-current={activeSection === 'teacher' ? 'page' : undefined}><AnimatedNavLabel>{t('header.teacher')}</AnimatedNavLabel></Link>
+          <Link className="nav-login" to="/login" aria-current={activeSection === 'login' ? 'page' : undefined}><AnimatedNavLabel>{t('header.login')}</AnimatedNavLabel></Link>
         </nav>
         <button ref={menuButton} className="landing-menu-button" type="button" aria-label={t(menuOpen ? 'header.menuClose' : 'header.menuOpen')} aria-expanded={menuOpen} aria-controls="landing-menu" onClick={() => setMenuOpen(value => !value)}>
-          {menuOpen ? <X size={30} aria-hidden="true" /> : <Menu size={32} aria-hidden="true" />}
-          {/* Точка проходит по ступеням и связывает анимацию кнопки с цветом меню. */}
-          <span className="landing-menu-dot" aria-hidden="true" />
+          <span className="landing-menu-glyph" aria-hidden="true"><Menu /><X /></span>
         </button>
       </header>
 
@@ -101,11 +106,10 @@ export function MainHeader() {
               <MenuCharacterRain />
               <button className="landing-menu-close" type="button" aria-label={t('header.menuClose')} onClick={() => setMenuOpen(false)}><X size={24} /></button>
               <nav>
-                <Link to="/" onClick={handleMobileNavigation}><AnimatedNavLabel>{t('header.home')}</AnimatedNavLabel></Link>
-                <a href={platformHref} onClick={handleMobileNavigation}><AnimatedNavLabel>{t('header.platform')}</AnimatedNavLabel></a>
-                <Link to={studentHref} onClick={handleMobileNavigation}><AnimatedNavLabel>{t('header.student')}</AnimatedNavLabel></Link>
-                <Link to={teacherHref} onClick={handleMobileNavigation}><AnimatedNavLabel>{t('header.teacher')}</AnimatedNavLabel></Link>
-                <Link to="/login" onClick={handleMobileNavigation}><AnimatedNavLabel>{t('header.login')}</AnimatedNavLabel></Link>
+                <a href={platformHref} aria-current={activeSection === 'platform' ? 'location' : undefined} onClick={handleMobileNavigation}><AnimatedNavLabel>{t('header.platform')}</AnimatedNavLabel></a>
+                <Link to={studentHref} aria-current={activeSection === 'student' ? 'page' : undefined} onClick={handleMobileNavigation}><AnimatedNavLabel>{t('header.student')}</AnimatedNavLabel></Link>
+                <Link to={teacherHref} aria-current={activeSection === 'teacher' ? 'page' : undefined} onClick={handleMobileNavigation}><AnimatedNavLabel>{t('header.teacher')}</AnimatedNavLabel></Link>
+                <Link to="/login" aria-current={activeSection === 'login' ? 'page' : undefined} onClick={handleMobileNavigation}><AnimatedNavLabel>{t('header.login')}</AnimatedNavLabel></Link>
               </nav>
               <p>{t('header.slogan')}</p>
             </motion.aside>

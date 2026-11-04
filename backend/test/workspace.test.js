@@ -90,8 +90,10 @@ test('one scheduled lesson is shared by teacher and student without time conflic
   const teacherWorkspace = await api.get('/api/workspace').set(auth(users.teacher)).expect(200);
   const studentWorkspace = await api.get('/api/workspace').set(auth(users.student)).expect(200);
   const unrelatedWorkspace = await api.get('/api/workspace').set(auth(users.otherStudent)).expect(200);
-  assert.equal(teacherWorkspace.body.lessonsRemaining, 1);
-  assert.equal(studentWorkspace.body.lessonsRemaining, 1);
+  // Без абонемента запланированный урок есть в расписании, но оплаченных уроков ноль.
+  assert.equal(teacherWorkspace.body.lessonsScheduled, 1);
+  assert.equal(studentWorkspace.body.lessonsScheduled, 1);
+  assert.equal(studentWorkspace.body.lessonsRemaining, 0);
   assert.equal(studentWorkspace.body.lessons[0].teacher.id, users.teacher.id);
   assert.equal(teacherWorkspace.body.lessons[0].student.id, users.student.id);
   assert.equal(unrelatedWorkspace.body.lessons.length, 0);
@@ -99,9 +101,124 @@ test('one scheduled lesson is shared by teacher and student without time conflic
   await api.patch(`/api/workspace/lessons/${created.body.id}/status`).set(auth(users.student)).send({ status: 'completed' }).expect(403);
   await api.patch(`/api/workspace/lessons/${created.body.id}/status`).set(auth(users.otherTeacher)).send({ status: 'completed' }).expect(409);
   await api.patch(`/api/workspace/lessons/${created.body.id}/status`).set(auth(users.teacher)).send({ status: 'completed' }).expect(204);
+  await api.patch(`/api/workspace/lessons/${created.body.id}/status`).set(auth(users.teacher)).send({ status: 'cancelled' }).expect(409);
   const completed = await api.get('/api/workspace').set(auth(users.student)).expect(200);
-  assert.equal(completed.body.lessonsRemaining, 0);
-  assert.equal(completed.body.lessons[0].status, 'completed');
+  assert.equal(completed.body.lessonsScheduled, 0);
+  assert.equal(completed.body.lessons.length, 0);
+  assert.equal(completed.body.balances[0].unpaidLessons, 1);
+
+  // Календарь отдаёт и закрытые уроки, но только участникам и в ограниченном диапазоне.
+  const range = { from: new Date(Date.now() - 86400000).toISOString(), to: new Date(Date.now() + 7 * 86400000).toISOString() };
+  const calendar = await api.get('/api/workspace/lessons').query(range).set(auth(users.student)).expect(200);
+  assert.equal(calendar.body.lessons.length, 1);
+  assert.equal(calendar.body.lessons[0].status, 'completed');
+  assert.equal(calendar.body.lessons[0].paidFromPackage, false);
+  const unrelatedCalendar = await api.get('/api/workspace/lessons').query(range).set(auth(users.otherTeacher)).expect(200);
+  assert.equal(unrelatedCalendar.body.lessons.length, 0);
+  await api.get('/api/workspace/lessons').query({ from: range.from, to: new Date(Date.now() + 90 * 86400000).toISOString() }).set(auth(users.teacher)).expect(400);
+  await api.get('/api/workspace/lessons').query({ from: 'soon', to: range.to }).set(auth(users.teacher)).expect(400);
+  await api.get('/api/workspace/lessons').query(range).expect(401);
+});
+
+test('lesson packages: paid lessons are counted, consumed on completion and visible to both sides', async () => {
+  const balanceOf = async user => (await api.get('/api/workspace').set(auth(user)).expect(200)).body;
+  const pack = { studentId: users.student.id, lessonsTotal: 3, price: 120, currency: 'EUR' };
+
+  await api.post('/api/workspace/packages').set(auth(users.student)).send(pack).expect(403);
+  await api.post('/api/workspace/packages').set(auth(users.otherTeacher)).send(pack).expect(403);
+  await api.post('/api/workspace/packages').set(auth(users.teacher)).send({ ...pack, lessonsTotal: 0 }).expect(400);
+  await api.post('/api/workspace/packages').set(auth(users.teacher)).send({ ...pack, currency: 'BTC' }).expect(400);
+  await api.post('/api/workspace/packages').set(auth(users.teacher)).send({ ...pack, price: -5 }).expect(400);
+
+  // Неоплаченный абонемент виден обоим, но уроков на баланс не добавляет.
+  const created = await api.post('/api/workspace/packages').set(auth(users.teacher)).send(pack).expect(201);
+  let student = await balanceOf(users.student);
+  assert.equal(student.lessonsRemaining, 0);
+  assert.equal(student.balances[0].awaitingPayment, 3);
+  assert.equal(student.balances[0].packages[0].status, 'pending');
+  assert.equal(student.balances[0].counterpart.id, users.teacher.id);
+
+  await api.patch(`/api/workspace/packages/${created.body.id}/paid`).set(auth(users.student)).expect(403);
+  await api.patch(`/api/workspace/packages/${created.body.id}/paid`).set(auth(users.otherTeacher)).expect(409);
+  await api.patch(`/api/workspace/packages/${created.body.id}/paid`).set(auth(users.teacher)).expect(204);
+  await api.patch(`/api/workspace/packages/${created.body.id}/paid`).set(auth(users.teacher)).expect(409);
+
+  // Урок, проведённый до оплаты, закрывается этим абонементом: 3 − 1 = 2.
+  const teacher = await balanceOf(users.teacher);
+  const row = teacher.balances.find(item => item.counterpart.id === users.student.id);
+  assert.equal(row.remaining, 2);
+  assert.equal(row.unpaidLessons, 0);
+  assert.equal(row.awaitingPayment, 0);
+  assert.equal(row.packages[0].lessonsUsed, 1);
+  assert.ok(row.packages[0].paidAt);
+
+  const lesson = await api.post('/api/workspace/lessons').set(auth(users.teacher)).send({
+    studentId: users.student.id, startsAt: new Date(Date.now() + 3 * 86400000).toISOString(), durationMinutes: 45,
+  }).expect(201);
+  await api.patch(`/api/workspace/lessons/${lesson.body.id}/status`).set(auth(users.teacher)).send({ status: 'completed' }).expect(204);
+  student = await balanceOf(users.student);
+  assert.equal(student.lessonsRemaining, 1);
+  assert.equal(student.balances[0].packages[0].lessonsUsed, 2);
+
+  // Отменённый урок с абонемента не списывается.
+  const cancelled = await api.post('/api/workspace/lessons').set(auth(users.teacher)).send({
+    studentId: users.student.id, startsAt: new Date(Date.now() + 4 * 86400000).toISOString(), durationMinutes: 45,
+  }).expect(201);
+  await api.patch(`/api/workspace/lessons/${cancelled.body.id}/status`).set(auth(users.teacher)).send({ status: 'cancelled' }).expect(204);
+  assert.equal((await balanceOf(users.student)).lessonsRemaining, 1);
+
+  // Использованный абонемент удалить нельзя, пустой неоплаченный — можно.
+  await api.delete(`/api/workspace/packages/${created.body.id}`).set(auth(users.teacher)).expect(409);
+  const spare = await api.post('/api/workspace/packages').set(auth(users.teacher)).send({ ...pack, lessonsTotal: 5 }).expect(201);
+  await api.delete(`/api/workspace/packages/${spare.body.id}`).set(auth(users.otherTeacher)).expect(409);
+  await api.delete(`/api/workspace/packages/${spare.body.id}`).set(auth(users.teacher)).expect(204);
+
+  const unrelated = await balanceOf(users.otherStudent);
+  assert.equal(unrelated.balances.length, 0);
+  assert.equal(unrelated.lessonsRemaining, 0);
+});
+
+test('course purchases: server prices, pending order is linked to the default teacher and visible to both', async () => {
+  const catalog = await api.get('/api/catalog').expect(200);
+  const b1 = catalog.body.courses.find(course => course.language === 'german' && course.level === 'B1');
+  assert.deepEqual(b1.plans.map(plan => plan.lessons), [10, 20, 30]);
+  assert.equal(catalog.body.courses.find(course => course.level === 'A1').plans[0].price, 300);
+
+  // Новый ученик без преподавателя: покупка сама связывает его с учителем по умолчанию.
+  const buyer = (await api.post('/api/auth/register').send({ name: 'Course buyer', email: 'buyer@example.test', password: 'Buyer-password-123!' }).expect(201)).body;
+  const buyerAuth = { Authorization: `Bearer ${buyer.token}` };
+  await api.post('/api/workspace/purchases').send({ language: 'german', level: 'B1', lessons: 10 }).expect(401);
+  await api.post('/api/workspace/purchases').set(auth(users.teacher)).send({ language: 'german', level: 'B1', lessons: 10 }).expect(403);
+  await api.post('/api/workspace/purchases').set(buyerAuth).send({ language: 'german', level: 'B1', lessons: 15 }).expect(400);
+  await api.post('/api/workspace/purchases').set(buyerAuth).send({ language: 'latin', level: 'B1', lessons: 10 }).expect(400);
+
+  // Цена из запроса игнорируется — её задаёт каталог.
+  await api.post('/api/workspace/purchases').set(buyerAuth).send({ language: 'german', level: 'B1', lessons: 20, price: 1 }).expect(201);
+  const own = (await api.get('/api/workspace').set(buyerAuth).expect(200)).body;
+  assert.equal(own.contacts[0].id, users.teacher.id);
+  assert.equal(own.lessonsRemaining, 0);
+  const order = own.balances[0].packages[0];
+  assert.equal(order.status, 'pending');
+  assert.equal(order.source, 'purchase');
+  assert.deepEqual(order.course, { language: 'german', level: 'B1' });
+  assert.equal(order.price, b1.plans[1].price);
+  assert.equal(order.lessonsTotal, 20);
+
+  const teacher = (await api.get('/api/workspace').set(auth(users.teacher)).expect(200)).body;
+  const row = teacher.balances.find(item => item.counterpart.id === buyer.user.id);
+  assert.equal(row.awaitingPayment, 20);
+  const otherTeacher = (await api.get('/api/workspace').set(auth(users.otherTeacher)).expect(200)).body;
+  assert.ok(!otherTeacher.balances.some(item => item.counterpart.id === buyer.user.id));
+
+  // После оплаты учитель отмечает заказ, и уроки появляются на балансе ученика.
+  await api.patch(`/api/workspace/packages/${order.id}/paid`).set(auth(users.teacher)).expect(204);
+  assert.equal((await api.get('/api/workspace').set(buyerAuth).expect(200)).body.lessonsRemaining, 20);
+
+  // Не больше трёх неоплаченных заказов подряд.
+  for (let index = 0; index < 3; index++) {
+    await api.post('/api/workspace/purchases').set(buyerAuth).send({ language: 'english', level: 'A1', lessons: 10 }).expect(201);
+  }
+  await api.post('/api/workspace/purchases').set(buyerAuth).send({ language: 'english', level: 'A1', lessons: 10 }).expect(409);
 });
 
 test('assignment and notification are committed together, with private live updates', async () => {
@@ -206,4 +323,59 @@ test('unauthenticated realtime connections are rejected', async () => {
   sockets.push(socket);
   const [error] = await once(socket, 'connect_error');
   assert.equal(error.message, 'Authentication required.');
+});
+
+test('any file type uploads; download links are scoped, short-lived and not login tokens', async () => {
+  // Тип, который раньше отклонялся фильтром, теперь принимается.
+  const content = Buffer.from('lesson archive bytes');
+  const created = await api.post('/api/workspace/homework').set(auth(users.teacher))
+    .field('studentId', users.student.id).field('title', 'Recordings archive').field('instructions', 'Watch all recordings.')
+    .attach('attachment', content, { filename: 'Lessons week 1.7z', contentType: 'chemical/x-unknown' })
+    .expect(201);
+  const stored = await Homework.findById(created.body.id).lean();
+  attachmentStorageName = stored.attachment.storageName;
+  const linkPath = `/api/workspace/homework/${created.body.id}/attachments/${stored.attachment._id}/link`;
+
+  await api.post(linkPath).set(auth(users.otherStudent)).expect(404);
+  const { body } = await api.post(linkPath).set(auth(users.student)).expect(200);
+  assert.match(body.url, /^\/api\/files\/[\w-]+\.[\w-]+\.[\w-]+$/);
+
+  const file = await api.get(body.url).buffer(true).parse((res, done) => {
+    const chunks = [];
+    res.on('data', chunk => chunks.push(chunk));
+    res.on('end', () => done(null, Buffer.concat(chunks)));
+  }).expect(200);
+  assert.match(file.headers['content-disposition'], /^attachment;.*Lessons week 1\.7z/);
+  assert.equal(file.headers['content-type'], 'application/octet-stream');
+  assert.deepEqual(file.body, content);
+
+  // Ссылка подписана другим ключом и не открывает кабинет.
+  await api.get('/api/workspace').set('Authorization', `Bearer ${body.url.split('/').pop()}`).expect(401);
+  await api.get('/api/files/not-a-real-token').expect(410);
+});
+
+test('video attachments stream inline with range support; other files stay download-only', async () => {
+  const video = Buffer.from('0123456789'.repeat(100));
+  const created = await api.post('/api/workspace/homework').set(auth(users.teacher))
+    .field('studentId', users.student.id).field('title', 'Lesson video').field('instructions', 'Watch it.')
+    // Браузеры нередко отправляют .mov без MIME: тип определяется по расширению.
+    .attach('attachment', video, { filename: 'Урок 1 — Übung.mov', contentType: 'application/octet-stream' })
+    .expect(201);
+  const stored = await Homework.findById(created.body.id).lean();
+  assert.equal(stored.attachment.originalName, 'Урок 1 — Übung.mov');
+  const linkPath = `/api/workspace/homework/${created.body.id}/attachments/${stored.attachment._id}/link`;
+  const { body } = await api.post(linkPath).set(auth(users.student)).send({ purpose: 'stream' }).expect(200);
+
+  const partial = await api.get(body.url).set('Range', 'bytes=10-19').expect(206);
+  assert.equal(partial.headers['content-type'], 'video/mp4');
+  assert.equal(partial.headers['content-range'], `bytes 10-19/${video.length}`);
+  assert.match(partial.headers['content-disposition'], /^inline;/);
+  assert.equal(partial.headers['cross-origin-resource-policy'], 'cross-origin');
+  assert.equal(partial.text ?? partial.body.toString(), '0123456789');
+  await unlink(join(homeworkUploadDir, stored.attachment.storageName));
+
+  // Архив из предыдущего сценария нельзя открыть как встроенный ресурс.
+  const archive = await Homework.findOne({ title: 'Recordings archive' }).lean();
+  await api.post(`/api/workspace/homework/${archive._id}/attachments/${archive.attachment._id}/link`)
+    .set(auth(users.student)).send({ purpose: 'stream' }).expect(400);
 });

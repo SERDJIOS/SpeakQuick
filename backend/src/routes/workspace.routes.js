@@ -10,11 +10,18 @@ workspaceRouter.use(requireDatabase, authMiddleware);
 workspaceRouter.get('/', controller.getWorkspace);
 workspaceRouter.post('/students', roleMiddleware('teacher', 'admin'), controller.linkStudent);
 // Расписание изменяет только учитель; ученик получает его через общий workspace.
+workspaceRouter.get('/lessons', controller.getLessons);
 workspaceRouter.post('/lessons', roleMiddleware('teacher', 'admin'), controller.createLesson);
 workspaceRouter.patch('/lessons/:id/status', roleMiddleware('teacher', 'admin'), controller.updateLessonStatus);
+// Абонементы заводит и отмечает оплаченными учитель; ученик видит свой баланс в workspace.
+workspaceRouter.post('/packages', roleMiddleware('teacher', 'admin'), controller.createPackage);
+workspaceRouter.post('/purchases', roleMiddleware('student'), controller.purchasePackage);
+workspaceRouter.patch('/packages/:id/paid', roleMiddleware('teacher', 'admin'), controller.markPackagePaid);
+workspaceRouter.delete('/packages/:id', roleMiddleware('teacher', 'admin'), controller.deletePackage);
 // Авторизация выполняется до разбора multipart, чтобы посторонние не могли загружать файлы.
 workspaceRouter.post('/homework', roleMiddleware('teacher', 'admin'), homeworkUpload.single('attachment'), controller.assignHomework);
 workspaceRouter.get('/homework/:id/attachments/:attachmentId', controller.downloadHomeworkAttachment);
+workspaceRouter.post('/homework/:id/attachments/:attachmentId/link', controller.createAttachmentLink);
 workspaceRouter.post('/homework/:id/submit', roleMiddleware('student'), controller.submitHomework);
 workspaceRouter.post('/homework/:id/review', roleMiddleware('teacher', 'admin'), controller.reviewHomework);
 workspaceRouter.patch('/notifications/:id/read', controller.readNotification);

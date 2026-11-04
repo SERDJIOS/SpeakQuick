@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
+import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { API_BASE_URL } from '../services/api.js';
@@ -43,20 +44,24 @@ export function ForgotPasswordPage() {
 
   return (
     <main className="page-shell auth-page">
-      <form className="auth-card" onSubmit={handleSubmit(onSubmit)}>
+      <form className="auth-card" aria-labelledby="auth-title" aria-busy={isSubmitting} onSubmit={handleSubmit(onSubmit)}>
         <Link className="back-link" to="/">SpeakQuick</Link>
-        <h1>{t('auth.resetTitle')}</h1>
-        <p>{t('auth.resetIntro')}</p>
-        <label>
-          {t('common.email')}
-          <input type="email" {...register('email', { required: t('auth.emailRequired') })} />
-        </label>
-        {errors.email && <p className="field-error">{errors.email.message}</p>}
+        <header className="auth-heading">
+          <h1 id="auth-title">{t('auth.resetTitle')}</h1>
+          <p>{t('auth.resetIntro')}</p>
+        </header>
+        <div className="auth-field">
+          <label htmlFor="auth-email">{t('common.email')}</label>
+          <input id="auth-email" type="email" autoComplete="email" autoCapitalize="none" spellCheck={false}
+            aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? 'email-error' : undefined}
+            {...register('email', { required: t('auth.emailRequired') })} />
+          {errors.email && <p id="email-error" className="field-error" role="alert">{errors.email.message}</p>}
+        </div>
+        {message && <p role="alert" className={`form-message ${messageType}`}>{message}</p>}
         <button className="button primary" disabled={isSubmitting}>
-          {isSubmitting ? t('auth.sending') : t('auth.sendReset')}
+          {isSubmitting ? t('auth.sending') : t('auth.sendReset')}<ArrowRight size={18} aria-hidden="true" />
         </button>
-        {message && <p className={`form-message ${messageType}`}>{message}</p>}
-        <p><Link to="/login">{t('common.backLogin')}</Link></p>
+        <p className="auth-footer"><Link to="/login">{t('common.backLogin')}</Link></p>
       </form>
     </main>
   );

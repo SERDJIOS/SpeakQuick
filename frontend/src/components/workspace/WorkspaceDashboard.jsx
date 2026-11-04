@@ -1,13 +1,16 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft, Eye, Plus, RefreshCw, Radio, UserPlus, X } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { useAuth } from '../../store/AuthProvider.jsx';
 import { apiRequest } from '../../services/api.js';
 import { useWorkspace } from '../../hooks/useWorkspace.js';
+import { usePointerGlow } from '../../hooks/usePointerGlow.js';
 import { DataTable } from '../ui/DataTable.jsx';
 import { AddStudentForm, AssignHomeworkForm } from './HomeworkForms.jsx';
 import { HomeworkDetail } from './HomeworkDetail.jsx';
+import { PendingPurchase } from '../landing/CoursePurchase.jsx';
+import { LessonBalance } from './LessonBalance.jsx';
 import { ScheduleOverview } from './ScheduleOverview.jsx';
 import './workspace.css';
 
@@ -21,6 +24,9 @@ export function WorkspaceDashboard() {
   const [activeSection, setActiveSection] = useState(search.get('homework') ? 'homework' : null);
   const [form, setForm] = useState(null);
   const [actionError, setActionError] = useState('');
+  const panelBody = useRef(null);
+  const homeworkListScroll = useRef(0);
+  const introRef = usePointerGlow();
   const { data, error, connected, refreshing, refresh } = useWorkspace();
   const items = data?.homework || [];
   const selected = items.find(item => item.id === search.get('homework'));
@@ -41,14 +47,22 @@ export function WorkspaceDashboard() {
     : t('workspace.noDueDate');
   // Ссылка из email сразу открывает нужное задание, а закрытие очищает URL.
   const selectHomework = id => {
+    if (id && activeSection === 'homework' && !search.get('homework')) {
+      homeworkListScroll.current = panelBody.current?.scrollTop ?? 0;
+    }
     setSearch(id ? { homework: id } : {}, { replace: true });
     if (id) setActiveSection('homework');
   };
   const closeSection = () => {
+    homeworkListScroll.current = 0;
     setActiveSection(null);
     setForm(null);
     selectHomework(null);
   };
+  useLayoutEffect(() => {
+    if (!panelBody.current) return;
+    panelBody.current.scrollTop = activeSection === 'homework' && !selected ? homeworkListScroll.current : 0;
+  }, [activeSection, selected?.id]);
   useEffect(() => {
     if (!activeSection && !form) return undefined;
     const previousOverflow = document.body.style.overflow;
@@ -95,32 +109,42 @@ export function WorkspaceDashboard() {
 
   // Отдельный класс позволяет улучшать teacher-интерфейс, не меняя кабинет ученика.
   return <main className={`learning-workspace ${teacher ? 'teacher-workspace' : 'student-workspace'}`}>
-    {/* Компактная шапка кабинета оставляет внимание трём основным разделам. */}
-    <section className="workspace-intro">
-      <div><p className="workspace-eyebrow">{t(teacher ? 'workspace.teacher' : 'workspace.student')}</p><h1>{t('workspace.hello', { name: user.name.split(' ')[0] })}</h1></div>
+    {/* Тёмная шапка повторяет hero главной страницы: моно-подпись, крупное приветствие и дата. */}
+    <section ref={introRef} className="workspace-intro pointer-glow">
+      <div>
+        <p className="workspace-eyebrow">SpeakQuick / {t(teacher ? 'workspace.teacher' : 'workspace.student')}</p>
+        <h1>{t('workspace.hello', { name: user.name.split(' ')[0] })}</h1>
+        <p className="workspace-intro-date">{new Intl.DateTimeFormat(language, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}</p>
+      </div>
       <div className="workspace-intro-status">
         <span className={`workspace-connection ${connected ? 'connected' : ''}`} role="status"><Radio size={15} />{t(connected ? 'workspace.live' : 'workspace.reconnecting')}</span>
         <button className="workspace-icon" title={t('workspace.refresh')} aria-label={t('workspace.refresh')} disabled={refreshing} onClick={refresh}><RefreshCw size={18} /></button>
       </div>
     </section>
-    {error && <p className="workspace-error" role="alert">{error}</p>}
+    {error && data && <p className="workspace-error" role="alert">{error}</p>}
     {actionError && <p className="workspace-error" role="alert">{actionError}</p>}
-    {!data && !error && <p role="status">{t('workspace.loading')}</p>}
     {/* Расписание всегда видно в обоих кабинетах до перехода в рабочие разделы. */}
-    {data && <ScheduleOverview lessons={data.lessons} lessonsRemaining={data.lessonsRemaining} contacts={data.contacts} teacher={teacher} onSaved={refresh} />}
+    {data
+      ? <>
+        <ScheduleOverview lessons={data.lessons} lessonsScheduled={data.lessonsScheduled} lessonsAwaitingClose={data.lessonsAwaitingClose}
+          balances={data.balances} contacts={data.contacts} teacher={teacher} version={data} onSaved={refresh} />
+        {/* Абонементы и остаток уроков видны сразу, без перехода в разделы. */}
+        <LessonBalance balances={data.balances} contacts={data.contacts} teacher={teacher} onSaved={refresh} />
+      </>
+      : <section className="schedule-overview schedule-overview-loading" role={error ? 'alert' : 'status'}>{error || t('workspace.loading')}</section>}
     {/* Три объёмные плитки открывают только выбранную часть кабинета. */}
     <nav className="workspace-portals" aria-label={t('workspace.sections')}>
       <button className={activeSection === 'homework' ? 'active' : ''} onClick={() => setActiveSection('homework')}>
         {/* Обложка раздела остаётся декоративной, название доступно отдельно в подписи. */}
-        <img src="/images/workspace/homework.png" alt="" />
+        <img src="/images/workspace/homework.webp" alt="" width="1448" height="1086" />
         <span className="workspace-portal-meta"><small>01</small><strong>{t('workspace.homework')}</strong><em>{t('workspace.tasks', { count: items.length })}</em></span>
       </button>
       <button className={activeSection === 'notifications' ? 'active' : ''} onClick={() => setActiveSection('notifications')}>
-        <img src="/images/workspace/notifications.png" alt="" />
+        <img src="/images/workspace/notifications.webp" alt="" width="1448" height="1086" />
         <span className="workspace-portal-meta"><small>02</small><strong>{t('workspace.notifications')}</strong><em>{t('workspace.newCount', { count: data?.unreadCount ?? 0 })}</em></span>
       </button>
       <button className={activeSection === 'contacts' ? 'active' : ''} onClick={() => setActiveSection('contacts')}>
-        <img src="/images/workspace/people.png" alt="" />
+        <img src="/images/workspace/people.webp" alt="" width="1448" height="1086" />
         <span className="workspace-portal-meta"><small>03</small><strong>{t(teacher ? 'workspace.students' : 'workspace.teachers')}</strong><em>{t('workspace.connected', { count: data?.contacts.length ?? 0 })}</em></span>
       </button>
     </nav>
@@ -130,8 +154,10 @@ export function WorkspaceDashboard() {
       <section className="workspace-panel" role="dialog" aria-modal="true" aria-labelledby="workspace-panel-title">
         <header className="workspace-panel-header">
           <div className="workspace-panel-heading">
-            {activeSection === 'homework' && selected && <button className="workspace-panel-back" onClick={() => selectHomework(null)} aria-label={t('workspace.backAssignments')}><ArrowLeft size={19} /></button>}
-            <span>0{activeSection === 'homework' ? 1 : activeSection === 'notifications' ? 2 : 3}</span>
+            {activeSection === 'homework' && <span className="workspace-panel-back-slot">
+              {selected && <button className="workspace-panel-back" onClick={() => selectHomework(null)} aria-label={t('workspace.backAssignments')}><ArrowLeft size={19} /></button>}
+            </span>}
+            <span className="workspace-panel-index">0{activeSection === 'homework' ? 1 : activeSection === 'notifications' ? 2 : 3}</span>
             <div>
               <small>{t('workspace.workspace')}</small>
               <h2 id="workspace-panel-title">{activeSection === 'homework' ? t(selected ? 'workspace.assignment' : 'workspace.homework') : activeSection === 'notifications' ? t('workspace.notifications') : t(teacher ? 'workspace.students' : 'workspace.teachers')}</h2>
@@ -140,7 +166,7 @@ export function WorkspaceDashboard() {
           <button className="workspace-panel-close" onClick={closeSection} aria-label={t('workspace.closeSection')}><X size={22} /></button>
         </header>
 
-        <div className="workspace-panel-body">
+        <div className="workspace-panel-body" ref={panelBody}>
           {activeSection === 'homework' && (selected
             ? <HomeworkDetail key={selected.id} homework={selected} teacher={teacher} onSaved={refresh} />
             : <>
@@ -170,6 +196,9 @@ export function WorkspaceDashboard() {
         </div>
       </section>
     </div>}
+
+    {/* Абонемент, выбранный на главной до входа, оформляется сразу после попадания в кабинет. */}
+    {!teacher && <PendingPurchase onPurchased={refresh} />}
 
     {/* Редактор задания остаётся отдельной сценой поверх окна Homework. */}
     {teacher && form === 'homework' && <div className="assignment-studio-backdrop" role="dialog" aria-modal="true" aria-label={t('workspace.createAssignment')} onMouseDown={event => { if (event.target === event.currentTarget) setForm(null); }}><AssignHomeworkForm contacts={data.contacts} onCancel={() => setForm(null)} onSaved={async id => { await refresh(); setForm(null); selectHomework(id); }} /></div>}
