@@ -15,13 +15,16 @@ const requiredEnv = (key) => {
 
 const nodeEnv = optionalEnv('NODE_ENV', 'development');
 const isProduction = nodeEnv === 'production';
+const clientOrigins = optionalEnv('CLIENT_URL', 'http://localhost:5173').split(',').map(url => url.trim().replace(/\/$/, '')).filter(Boolean);
 
 export const env = {
   nodeEnv,
   isProduction,
   port: Number(optionalEnv('PORT', 5050)),
   mongoUri: isProduction ? requiredEnv('MONGODB_URI') : optionalEnv('MONGODB_URI', ''),
-  clientUrl: optionalEnv('CLIENT_URL', 'http://localhost:5173'),
+  // CLIENT_URL может перечислять адреса через запятую: первый идёт в письма, все — в CORS.
+  clientOrigins,
+  clientUrl: clientOrigins[0],
   jwtSecret: isProduction ? requiredEnv('JWT_SECRET') : optionalEnv('JWT_SECRET', 'dev_only_change_me'),
   jsonLimit: optionalEnv('JSON_LIMIT', '1mb'),
   // Материалы уроков — видео и архивы, поэтому лимит большой и настраивается без правки кода.

@@ -7,3 +7,5 @@ build/
 
 # Загруженные материалы являются локальными данными и не попадают в Git.
 backend/uploads/
+.firebase/
+firebase-debug.log

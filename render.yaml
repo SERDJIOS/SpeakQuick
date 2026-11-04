@@ -1,0 +1,34 @@
+# Сервер SpeakQuick на Render: бесплатный тариф, регион Франкфурт (ближе всего к Молдове).
+# Секреты (sync: false) Render спросит при первом создании сервиса из этого файла.
+services:
+  - type: web
+    name: speakquick-api
+    runtime: node
+    plan: free
+    region: frankfurt
+    branch: main
+    buildCommand: npm ci --workspace backend --omit=dev --no-audit --no-fund
+    startCommand: npm run start --workspace backend
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "20"
+      # Первый адрес идёт в ссылки из писем, остальные только разрешены в CORS.
+      - key: CLIENT_URL
+        value: https://speakquick.web.app,https://speakquick-77d46.web.app,https://speakquick-77d46.firebaseapp.com
+      - key: JWT_SECRET
+        generateValue: true
+      - key: MONGODB_URI
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      # Диск бесплатного Render очищается при перезапуске, поэтому крупные файлы пока ограничены.
+      - key: UPLOAD_MAX_MB
+        value: "500"

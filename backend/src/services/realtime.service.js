@@ -5,7 +5,7 @@ import { authenticateToken } from '../middleware/auth.middleware.js';
 let realtime;
 
 export function attachRealtime(server) {
-  realtime = new Server(server, { cors: { origin: env.clientUrl } });
+  realtime = new Server(server, { cors: { origin: env.clientOrigins } });
   realtime.use(async (socket, next) => {
     try {
       socket.data.user = await authenticateToken(socket.handshake.auth?.token);

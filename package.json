@@ -11,7 +11,8 @@
     "dev:frontend": "npm run dev --workspace frontend",
     "dev:backend": "npm run dev --workspace backend",
     "build": "npm run build --workspace frontend",
-    "start": "npm run start --workspace backend"
+    "start": "npm run start --workspace backend",
+    "deploy:hosting": "npm run build && npx -y firebase-tools@13 --account katetemnikova.ka@gmail.com deploy --only hosting"
   },
   "devDependencies": {
     "concurrently": "^9.2.1"
