@@ -1,4 +1,4 @@
-import { ArrowRight, ArrowUp } from 'lucide-react';
+import { ArrowUp } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import { siteOperator } from '../../config/site.js';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
@@ -66,7 +66,7 @@ export function SiteFooter() {
               {siteOperator.email && <div><dt>{t('footer.email')}</dt><dd><a href={`mailto:${siteOperator.email}`}>{siteOperator.email}</a></dd></div>}
               <div><dt>{t('footer.format')}</dt><dd>{t('footer.formatValue')}</dd></div>
             </dl>
-            <Link className="site-footer-cta" to={workspaceHref}>{t(user ? 'footer.openWorkspace' : 'footer.start')}<ArrowRight size={17} /></Link>
+            <Link className="site-footer-cta" to={workspaceHref}>{t(user ? 'footer.openWorkspace' : 'footer.start')}</Link>
           </div>
         </section>
       </div>

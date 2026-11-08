@@ -1,4 +1,4 @@
-import { ArrowLeft, Cookie } from 'lucide-react';
+import { Cookie } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { openPrivacySettings } from '../components/privacy/privacyPreferences.js';
 import { legalUpdatedAt, siteOperator } from '../config/site.js';
@@ -66,7 +66,7 @@ export function LegalPage({ kind }) {
         ))}
 
         <footer>
-          <Link className="button secondary" to="/"><ArrowLeft size={17} aria-hidden="true" />{t('route.backHome')}</Link>
+          <Link className="button secondary" to="/">{t('route.backHome')}</Link>
           <button className="button secondary" type="button" onClick={openPrivacySettings}><Cookie size={17} aria-hidden="true" />{t('footer.cookieSettings')}</button>
         </footer>
       </article>

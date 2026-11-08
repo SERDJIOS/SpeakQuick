@@ -41,7 +41,7 @@ export function AuthProvider({ children }) {
     setError('');
   };
   return (
-    <AuthContext.Provider value={{ user, token, loading, error, acceptSession, logout, retry: () => setRetry(value => value + 1) }}>
+    <AuthContext.Provider value={{ user, token, loading, error, acceptSession, logout, setUser, retry: () => setRetry(value => value + 1) }}>
       {children}
     </AuthContext.Provider>
   );

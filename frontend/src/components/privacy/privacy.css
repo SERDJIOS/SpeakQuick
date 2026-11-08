@@ -1,9 +1,9 @@
 .privacy-banner, .privacy-dialog {
-  color: #EEF4F5;
-  background: #0A3339;
-  border: 1px solid #3E5A66;
+  color: #F5F5F5;
+  background: #1A1A1A;
+  border: 1px solid #4D4D4D;
   border-radius: 8px;
-  box-shadow: 0 16px 48px #05161A2E;
+  box-shadow: 0 16px 48px #0B0B0B2E;
   letter-spacing: 0;
 }
 .privacy-banner {
@@ -18,25 +18,25 @@
   animation: privacy-arrive 240ms ease-out both;
 }
 .privacy-heading { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.privacy-mark { display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border: 1px solid #5A7580; border-radius: 50%; color: #C3D4D9; background: #24576B; }
-.privacy-heading h2 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 650; color: #EEF4F5; }
-.privacy-banner p, .privacy-dialog p { margin: 14px 0 10px; color: #C3D4D9; font-size: 13px; line-height: 1.6; }
-.privacy-details { display: inline-block; color: #2DD4CF; font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
-.privacy-details:hover { color: #EEF4F5; }
+.privacy-mark { display: grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border: 1px solid #6B6B6B; border-radius: 50%; color: #C9C9C9; background: #EDEDED; }
+.privacy-heading h2 { margin: 0; font-size: 18px; line-height: 1.3; font-weight: 650; color: #1A1A1A; }
+.privacy-banner p, .privacy-dialog p { margin: 14px 0 10px; color: #C9C9C9; font-size: 13px; line-height: 1.6; }
+.privacy-details { display: inline-block; color: #333333; font-size: 13px; text-decoration: none; text-underline-offset: 3px; }
+.privacy-details:hover { color: #0FD680; }
 .privacy-actions { display: grid; gap: 10px; margin-top: 20px; }
 .button.privacy-choice {
-  --button-glow: #5BB8E038;
-  --button-sheen: #ffffff80;
+  --button-glow: #EDEDED38;
+  --button-sheen: #FFFFFF80;
   min-height: 44px;
-  color: #072E33;
-  border-color: #DCE7EA;
-  background-image: linear-gradient(110deg, #C3D4D9, #C3D4D9 45%, #DCE7EA 70%, #C3D4D9);
+  color: #1A1A1A;
+  border-color: #E5E5E5;
+  background-image: linear-gradient(110deg, #C9C9C9, #C9C9C9 45%, #E0E0E0 70%, #C9C9C9);
   background-size: 260% 100%;
-  background-color: #C3D4D9;
+  background-color: #C9C9C9;
   font-size: 13px;
   font-weight: 750;
 }
-.button.privacy-manage { min-height: 44px; font-size: 13px; font-weight: 650; color: #EEF4F5; border-color: #5A7580; background: #0A3339; }
+.button.privacy-manage { min-height: 44px; font-size: 13px; font-weight: 650; color: #F5F5F5; border-color: #6B6B6B; background: #1A1A1A; }
 .privacy-trigger {
   position: fixed;
   z-index: 1100;
@@ -48,72 +48,72 @@
   height: 44px;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid #8CA5AE;
-  background: #0A3339;
-  color: #DCE7EA;
+  border: 1px solid #8F8F8F;
+  background: #1A1A1A;
+  color: #E0E0E0;
   cursor: pointer;
-  box-shadow: 0 4px 16px #072E3326;
+  box-shadow: 0 4px 16px #1A1A1A26;
 }
 .privacy-dialog { width: min(520px, calc(100% - 32px)); padding: 0; max-height: calc(100dvh - 32px); }
-.privacy-dialog::backdrop { background: #020C0ECC; }
+.privacy-dialog::backdrop { background: #1A1A1ACC; }
 .privacy-dialog-content { padding: 28px; }
 .privacy-dialog-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-.privacy-close { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; flex-shrink: 0; border: 1px solid #3D6A75; border-radius: 50%; background: transparent; color: #DCE7EA; cursor: pointer; }
-.privacy-category { padding: 18px 0; border-bottom: 1px solid #4A7A85; }
+.privacy-close { display: grid; place-items: center; width: 36px; height: 36px; padding: 0; flex-shrink: 0; border: 1px solid #CCCCCC; border-radius: 50%; background: transparent; color: #333333; cursor: pointer; }
+.privacy-category { padding: 18px 0; border-bottom: 1px solid #C7C7C7; }
 .privacy-category-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
-.privacy-category h3 { margin: 0; color: #EEF4F5; font-size: 14px; font-weight: 650; }
-.privacy-category-heading > span { display: inline-flex; align-items: center; gap: 5px; color: #C3D4D9; font-size: 12px; }
+.privacy-category h3 { margin: 0; color: #1A1A1A; font-size: 14px; font-weight: 650; }
+.privacy-category-heading > span { display: inline-flex; align-items: center; gap: 5px; color: #4D4D4D; font-size: 12px; }
 .privacy-category p { margin: 8px 0 0; }
 .privacy-dialog .privacy-current { font-size: 12px; }
 .privacy-dialog-actions { display: grid; margin-top: 24px; }
-.privacy-banner :focus-visible, .privacy-dialog :focus-visible, .privacy-trigger:focus-visible { outline: 2px solid #DCE7EA; outline-offset: 3px; }
-.privacy-storage-notice { position: fixed; z-index: 1101; bottom: 74px; right: 20px; width: min(300px, calc(100% - 40px)); padding: 12px 16px; border-radius: 8px; border: 1px solid #1E4952; background: #0B262C; color: #9CC4D4; font-size: 13px; }
+.privacy-banner :focus-visible, .privacy-dialog :focus-visible, .privacy-trigger:focus-visible { outline: 2px solid #E5E5E5; outline-offset: 3px; }
+.privacy-storage-notice { position: fixed; z-index: 1101; bottom: 74px; right: 20px; width: min(300px, calc(100% - 40px)); padding: 12px 16px; border-radius: 8px; border: 1px solid #E5E5E5; background: #FFFFFF; color: #555555; font-size: 13px; }
 /* Страница конфиденциальности начинается ниже общего закреплённого хедера. */
 /* Страница политики использует карточку страниц входа, только шире — под длинный текст. */
 .privacy-page {
   min-height: 100vh;
   padding: 130px 24px 96px;
   background:
-    radial-gradient(ellipse 50% 40% at 100% 0%, #19C2BA1F, transparent 70%),
-    radial-gradient(ellipse 45% 40% at 0% 100%, #5BB8E014, transparent 70%),
-    #061B20;
+    radial-gradient(ellipse 50% 40% at 100% 0%, #0B0B0B1F, transparent 70%),
+    radial-gradient(ellipse 45% 40% at 0% 100%, #33333314, transparent 70%),
+    #F4F4F4;
 }
-.privacy-page-content { width: min(100%, 760px); margin: 0 auto; padding: 48px; border: 1px solid #1E4952; border-top: 3px solid #19C2BA; border-radius: 8px; background: #0B262C; box-shadow: 0 24px 60px #0000000F; }
-.privacy-page header { display: grid; gap: 8px; padding-bottom: 32px; border-bottom: 1px solid #173C44; }
+.privacy-page-content { width: min(100%, 760px); margin: 0 auto; padding: 48px; border: 1px solid #E5E5E5; border-top: 3px solid #111111; border-radius: 8px; background: #FFFFFF; box-shadow: 0 24px 60px #0000000F; }
+.privacy-page header { display: grid; gap: 8px; padding-bottom: 32px; border-bottom: 1px solid #E5E5E5; }
 .privacy-page header .back-link { margin-bottom: 8px; }
-.privacy-page h1 { margin: 0; color: #EAF6F7; font-size: 36px; font-weight: 650; line-height: 1.15; }
+.privacy-page h1 { margin: 0; color: #111111; font-size: 36px; font-weight: 650; line-height: 1.15; }
 .privacy-page header p { margin: 0; }
-.privacy-page h2 { margin: 0 0 16px; color: #EAF6F7; font-size: 22px; line-height: 1.3; }
-.privacy-page section { padding: 32px 0; border-bottom: 1px solid #173C44; }
+.privacy-page h2 { margin: 0 0 16px; color: #111111; font-size: 22px; line-height: 1.3; }
+.privacy-page section { padding: 32px 0; border-bottom: 1px solid #E5E5E5; }
 .privacy-page section p { margin: 0 0 12px; }
 .privacy-page section p:last-child { margin-bottom: 0; }
-.privacy-page p, .privacy-page dd { color: #A9C3CB; font-size: 15px; line-height: 1.7; }
+.privacy-page p, .privacy-page dd { color: #4D4D4D; font-size: 15px; line-height: 1.7; }
 .privacy-page dl { display: grid; gap: 4px; margin: 0; }
-.privacy-page dt { margin-top: 16px; color: #EAF6F7; font-weight: 650; }
+.privacy-page dt { margin-top: 16px; color: #111111; font-weight: 650; }
 .privacy-page dt:first-child { margin-top: 0; }
 .privacy-page dd { margin: 0; }
 .privacy-page footer { padding-top: 32px; }
 /* Политики: переключатель между документами, нумерация разделов, реквизиты и таблица хранилища. */
 .legal-switch { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-.legal-switch a { padding: 7px 14px; border: 1px solid #1E4952; border-radius: 999px; color: #A9C3CB; font-size: 13px; font-weight: 650; transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease; }
-.legal-switch a:hover { border-color: #19C2BA; color: #2DD4CF; }
-.legal-switch a[aria-current="page"] { border-color: #19C2BA; color: #05161A; background: #19C2BA; }
-.legal-updated { color: #8AA7B1; font: 12px 'IBM Plex Mono', monospace; text-transform: uppercase; }
+.legal-switch a { padding: 7px 14px; border: 1px solid #E5E5E5; border-radius: 999px; color: #4D4D4D; font-size: 13px; font-weight: 650; transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease; }
+.legal-switch a:hover { border-color: #111111; color: #333333; }
+.legal-switch a[aria-current="page"] { border-color: #0FD680; color: #111111; background: #0FD680; }
+.legal-updated { color: #595959; font: 12px 'IBM Plex Mono', monospace; text-transform: uppercase; }
 .legal-page h2 { display: flex; align-items: baseline; gap: 14px; }
-.legal-page h2 > span { color: #2DD4CF; font: 13px 'IBM Plex Mono', monospace; }
+.legal-page h2 > span { color: #333333; font: 13px 'IBM Plex Mono', monospace; }
 .legal-page section ul { display: grid; gap: 10px; margin: 0; padding-left: 20px; }
-.legal-page section li { color: #A9C3CB; font-size: 15px; line-height: 1.65; }
-.legal-page section li::marker { color: #2DD4CF; }
+.legal-page section li { color: #4D4D4D; font-size: 15px; line-height: 1.65; }
+.legal-page section li::marker { color: #333333; }
 .legal-page .legal-operator { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-top: 18px; }
-.legal-operator > div { padding: 14px 16px; border: 1px solid #173C44; border-radius: 6px; background: #0E2C33; }
-.legal-page .legal-operator dt { margin: 0 0 4px; color: #8AA7B1; font: 11px 'IBM Plex Mono', monospace; font-weight: 400; text-transform: uppercase; }
-.legal-page .legal-operator dd { color: #EAF6F7; font-weight: 650; }
-.legal-operator a { color: #2DD4CF; }
-.legal-table { margin-top: 18px; overflow-x: auto; border: 1px solid #173C44; border-radius: 6px; }
+.legal-operator > div { padding: 14px 16px; border: 1px solid #E5E5E5; border-radius: 6px; background: #F3F3F3; }
+.legal-page .legal-operator dt { margin: 0 0 4px; color: #595959; font: 11px 'IBM Plex Mono', monospace; font-weight: 400; text-transform: uppercase; }
+.legal-page .legal-operator dd { color: #111111; font-weight: 650; }
+.legal-operator a { color: #333333; }
+.legal-table { margin-top: 18px; overflow-x: auto; border: 1px solid #E5E5E5; border-radius: 6px; }
 .legal-table table { width: 100%; min-width: 560px; border-collapse: collapse; font-size: 14px; }
-.legal-table th { padding: 12px 14px; color: #8AA7B1; background: #0E2C33; font: 11px 'IBM Plex Mono', monospace; text-align: left; text-transform: uppercase; }
-.legal-table td { padding: 12px 14px; border-top: 1px solid #173C44; color: #A9C3CB; line-height: 1.5; vertical-align: top; }
-.legal-table code { color: #EAF6F7; font: 12px 'IBM Plex Mono', monospace; white-space: nowrap; }
+.legal-table th { padding: 12px 14px; color: #595959; background: #F3F3F3; font: 11px 'IBM Plex Mono', monospace; text-align: left; text-transform: uppercase; }
+.legal-table td { padding: 12px 14px; border-top: 1px solid #E5E5E5; color: #4D4D4D; line-height: 1.5; vertical-align: top; }
+.legal-table code { color: #111111; font: 12px 'IBM Plex Mono', monospace; white-space: nowrap; }
 .legal-page footer { display: flex; flex-wrap: wrap; gap: 10px; }
 @keyframes privacy-arrive { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
 @media (max-width: 600px) {

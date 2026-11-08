@@ -12,6 +12,7 @@ import { healthRouter } from './routes/health.routes.js';
 import { workspaceRouter } from './routes/workspace.routes.js';
 import { catalogRouter } from './routes/catalog.routes.js';
 import { filesRouter } from './routes/files.routes.js';
+import { usersRouter } from './routes/users.routes.js';
 
 export const app = express();
 
@@ -59,6 +60,7 @@ app.use('/api/auth', authRouter);
 app.use('/api/catalog', catalogRouter);
 app.use('/api/workspace', workspaceRouter);
 app.use('/api/files', filesRouter);
+app.use('/api/users', usersRouter);
 
 app.use(notFoundMiddleware);
 app.use(errorMiddleware);

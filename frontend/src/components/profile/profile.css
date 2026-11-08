@@ -1,0 +1,102 @@
+/* Круглое фото пользователя; без фото — инициалы на фирменном зелёном. */
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: var(--avatar-size, 40px);
+  height: var(--avatar-size, 40px);
+  overflow: hidden;
+  border-radius: 50%;
+  color: #111111;
+  background: #0FD680;
+  font: 650 calc(var(--avatar-size, 40px) * .38)/1 'Space Grotesk Variable', 'Space Grotesk', sans-serif;
+  letter-spacing: -0.02em;
+  user-select: none;
+}
+.avatar.has-photo { background: #E5E5E5; }
+.avatar img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* Шапка кабинета: своё фото рядом с приветствием, по клику — редактор профиля. */
+.workspace-intro-person { display: flex; align-items: center; gap: 28px; min-width: 0; }
+.workspace-intro-avatar {
+  position: relative;
+  flex: none;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  overflow: visible;
+}
+.workspace-intro-avatar .avatar { box-shadow: 0 0 0 3px #1A1A1A, 0 0 0 4.5px #0FD68000; transition: box-shadow 260ms ease, transform 320ms cubic-bezier(.2, .8, .2, 1); }
+.workspace-intro-avatar-edit {
+  position: absolute;
+  right: 2px;
+  bottom: 2px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 3px solid #1A1A1A;
+  border-radius: 50%;
+  color: #111111;
+  background: #0FD680;
+  transition: transform 260ms cubic-bezier(.2, .8, .2, 1);
+}
+@media (hover: hover) {
+  .workspace-intro-avatar:hover .avatar { box-shadow: 0 0 0 3px #1A1A1A, 0 0 0 5px #0FD680; transform: scale(1.03); }
+  .workspace-intro-avatar:hover .workspace-intro-avatar-edit { transform: scale(1.12) rotate(-12deg); }
+}
+.workspace-intro-avatar:focus-visible { outline: 2px solid #0FD680; outline-offset: 6px; }
+.workspace-intro-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 16px;
+  border: 1px solid #4D4D4D;
+  border-radius: 999px;
+  color: #F5F5F5;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease;
+}
+.workspace-intro-edit:hover { border-color: #0FD680; color: #111111; background: #0FD680; }
+
+/* Имя собеседника всегда идёт вместе с его фото. */
+.schedule-slot-person { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.schedule-slot-person strong { overflow: hidden; font-size: 19px; text-overflow: ellipsis; white-space: nowrap; }
+.schedule-slot:first-child .schedule-slot-person .avatar { box-shadow: 0 0 0 2px #333333; }
+.balance-card-person { display: flex; align-items: center; gap: 14px; min-width: 0; }
+.balance-card-person > div { min-width: 0; }
+.workspace-person { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
+
+/* Редактор профиля использует окно планировщика, добавляя блок фото. */
+.profile-editor { width: min(520px, 100%); }
+.profile-photo { display: flex; align-items: center; gap: 24px; }
+.profile-photo-pick { position: relative; flex: none; padding: 0; border: 0; border-radius: 50%; background: transparent; cursor: pointer; overflow: visible; }
+.profile-photo-pick .avatar { transition: box-shadow 220ms ease; }
+.profile-photo-pick:hover .avatar { box-shadow: 0 0 0 3px #FFFFFF, 0 0 0 5px #0FD680; }
+.profile-photo-badge { position: absolute; right: 4px; bottom: 4px; display: grid; place-items: center; width: 36px; height: 36px; border: 3px solid #FFFFFF; border-radius: 50%; color: #111111; background: #0FD680; }
+.profile-photo > div { display: grid; justify-items: start; gap: 10px; }
+.profile-photo small { color: #595959; font-size: 12px; }
+.profile-photo-remove { display: inline-flex; align-items: center; gap: 6px; padding: 4px 0; border: 0; color: #595959; background: transparent; font-size: 13px; font-weight: 600; cursor: pointer; }
+.profile-photo-remove:hover { color: #B3261E; }
+.profile-editor input:focus { border-color: #0FD680; }
+
+@media (max-width: 720px) {
+  .workspace-intro-person { gap: 18px; }
+  .workspace-intro-avatar .avatar { --avatar-size: 72px !important; width: 72px; height: 72px; }
+  .workspace-intro-avatar-edit { width: 26px; height: 26px; right: 0; bottom: 0; }
+  .workspace-intro-edit { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-intro-avatar .avatar, .workspace-intro-avatar-edit { transition: none; }
+}
+
+/* Глобальный блик кнопок не нужен круглым фото: он выходил за их границы. */
+.workspace-intro-avatar::before, .profile-photo-pick::before, .profile-photo-remove::before, .workspace-intro-edit::before { display: none !important; }
+.learning-workspace .profile-editor input { padding: 0 12px; color: #111111; font: 500 16px/1.4 'Manrope Variable', sans-serif; text-transform: none; }
+.learning-workspace .profile-editor input:focus { box-shadow: inset 0 -2px #0FD680; }

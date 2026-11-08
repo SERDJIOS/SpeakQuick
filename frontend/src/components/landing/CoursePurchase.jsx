@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowRight, BadgeCheck, BookOpen, LogIn, X } from 'lucide-react';
+import { BadgeCheck, BookOpen, LogIn, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { apiRequest } from '../../services/api.js';
@@ -84,8 +84,8 @@ export function CoursePurchase({ course, initialLessons, onClose, onPurchased })
         <p>{t('purchase.doneText', { count: plan.lessons, price: money(plan.price, plan.currency) })}</p>
         <div className="course-purchase-actions">
           {onPurchased
-            ? <button type="button" className="button primary" onClick={onClose}>{t('purchase.toBalance')}<ArrowRight size={17} /></button>
-            : <button type="button" className="button primary" onClick={() => navigate('/student')}>{t('purchase.toWorkspace')}<ArrowRight size={17} /></button>}
+            ? <button type="button" className="button primary" onClick={onClose}>{t('purchase.toBalance')}</button>
+            : <button type="button" className="button primary" onClick={() => navigate('/student')}>{t('purchase.toWorkspace')}</button>}
         </div>
       </div> : <>
         <fieldset className="course-purchase-plans">
@@ -107,10 +107,10 @@ export function CoursePurchase({ course, initialLessons, onClose, onPurchased })
           <div className="course-purchase-actions">
             {!user && <>
               <button type="button" className="button secondary" onClick={() => continueAsGuest('/login?role=student')}><LogIn size={17} />{t('purchase.haveAccount')}</button>
-              <button type="button" className="button primary" onClick={() => continueAsGuest('/register')}>{t('purchase.registerAndOrder')}<ArrowRight size={17} /></button>
+              <button type="button" className="button primary" onClick={() => continueAsGuest('/register')}>{t('purchase.registerAndOrder')}</button>
             </>}
             {user?.role === 'student' && <button type="button" className="button primary" disabled={state.status === 'sending'} onClick={order}>
-              {t(state.status === 'sending' ? 'purchase.sending' : 'purchase.order', { price: money(plan.price, plan.currency) })}<ArrowRight size={17} />
+              {t(state.status === 'sending' ? 'purchase.sending' : 'purchase.order', { price: money(plan.price, plan.currency) })}
             </button>}
           </div>
         </footer>

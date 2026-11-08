@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import {
-  ArrowRight,
   BookOpenCheck,
   GraduationCap,
   MessageSquareText,
@@ -14,33 +13,6 @@ import { LandingSignalCard } from '../components/landing/LandingSignalCard.jsx';
 import { LandingQuoteMarquee } from '../components/landing/LandingQuoteMarquee.jsx';
 import { CourseJourney } from '../components/landing/CourseJourney.jsx';
 import { usePointerGlow } from '../hooks/usePointerGlow.js';
-
-const learningPhotos = {
-  de: {
-    src: '/images/sq-stuttgart.jpg',
-    source: 'https://commons.wikimedia.org/wiki/File:Innen_Stadtbibliothek_Stuttgart_02.jpg',
-    author: 'Pablodbds',
-    license: 'CC0 1.0',
-    licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
-    position: '50% 65%',
-  },
-  es: {
-    src: '/images/sq-valencia.jpg',
-    source: 'https://commons.wikimedia.org/wiki/File:Hemisf%C3%A8ric,_Valencia.jpg',
-    author: 'Bene Riobó',
-    license: 'CC BY-SA 4.0',
-    licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
-    position: '50% 55%',
-  },
-  en: {
-    src: '/images/sq-oxford.jpg',
-    source: 'https://commons.wikimedia.org/wiki/File:Radcliffe_Camera,_Oxford.jpg',
-    author: 'Mike Peel (www.mikepeel.net)',
-    license: 'CC BY-SA 4.0',
-    licenseUrl: 'https://creativecommons.org/licenses/by-sa/4.0/',
-    position: '50% 0%',
-  },
-};
 
 const pillarKeys = [
   ['landing.pillarStudentTitle', 'landing.pillarStudentCopy'],
@@ -59,8 +31,7 @@ const signalKeys = [
 
 export function LandingPage() {
   // Контентные блоки используют ключи, поэтому вся главная меняет язык одновременно.
-  const { t, language } = useI18n();
-  const photo = learningPhotos[language] || learningPhotos.en;
+  const { t } = useI18n();
   const pageRef = useRef(null);
   const heroRef = usePointerGlow();
 
@@ -93,10 +64,10 @@ export function LandingPage() {
           <p>{t('landing.heroCopy')}</p>
           <div className="landing-hero-actions">
             <Link className="button button-light" to="/register">
-              {t('landing.learnWithTeacher')} <ArrowRight size={18} aria-hidden="true" />
+              {t('landing.learnWithTeacher')}
             </Link>
-            <a className="landing-hero-secondary" href="#courses">
-              {t('landing.exploreCourses')} <ArrowRight size={17} aria-hidden="true" />
+            <a className="button landing-hero-secondary" href="#courses">
+              {t('landing.exploreCourses')}
             </a>
           </div>
         </div>
@@ -105,28 +76,6 @@ export function LandingPage() {
       <CourseJourney />
 
       <section className="learning-overview" aria-label={t('landing.pathsLabel')}>
-      <figure className="learning-photo">
-        <img
-          key={photo.src}
-          src={photo.src}
-          alt={t('landing.photoAlt')}
-          width="1280"
-          height="720"
-          loading="lazy"
-          decoding="async"
-          style={{ objectPosition: photo.position }}
-        />
-        <figcaption>
-          <span>{t('landing.photoPlace')}</span>
-          <span className="learning-photo-credit">
-            <a href={photo.source} target="_blank" rel="noreferrer">{photo.author}</a>
-            {' · '}
-            <a href={photo.licenseUrl} target="_blank" rel="noreferrer">{photo.license}</a>
-            {' · '}{t('landing.photoCrop')}
-          </span>
-        </figcaption>
-      </figure>
-
       <div className="learning-paths">
         <article className="learning-path learning-path--teacher" data-reveal="right">
           <div className="learning-path-topline">
@@ -197,7 +146,7 @@ export function LandingPage() {
           <span>{t('landing.studentFirst')}</span>
           <h2>{t('landing.previewTitle')}</h2>
           <p>{t('landing.previewCopy')}</p>
-          <Link className="inline-action" to="/student">{t('landing.openStudent')} <ArrowRight size={17} /></Link>
+          <Link className="inline-action" to="/student">{t('landing.openStudent')}</Link>
         </div>
       </section>
 
@@ -207,7 +156,7 @@ export function LandingPage() {
           <span><ShieldCheck size={18} /> {t('workspace.teacher')}</span>
           <h2>{t('landing.teacherTitle')}</h2>
         </div>
-        <Link className="button button-dark" to="/teacher" data-reveal="right">{t('landing.openTeacher')} <ArrowRight size={18} /></Link>
+        <Link className="button button-dark" to="/teacher" data-reveal="right">{t('landing.openTeacher')}</Link>
       </section>
     </main>
   );

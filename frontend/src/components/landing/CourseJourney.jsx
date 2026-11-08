@@ -159,7 +159,7 @@ export function CourseJourney() {
                     ? <button type="button" className="course-preview-buy" onClick={event => { event.stopPropagation(); setBuying(offer); }}
                       aria-label={t('courses.buyFor', { course: `${t('landing.' + course.language)} ${course.level}` })}>
                       <span><small>{t('courses.from')}</small><strong>{money(offer.plans[0].price, offer.plans[0].currency)}</strong></span>
-                      <span>{t('courses.choosePackage')}</span><ArrowRight size={18} aria-hidden="true" />
+                      <span>{t('courses.choosePackage')}</span>
                     </button>
                     : t('courses.pending')}
                 </div>

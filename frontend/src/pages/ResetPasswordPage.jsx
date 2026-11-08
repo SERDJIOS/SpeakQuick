@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { ArrowRight } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { PasswordField } from '../components/auth/PasswordField.jsx';
 import { useI18n } from '../i18n/I18nProvider.jsx';
@@ -59,7 +58,7 @@ export function ResetPasswordPage({ token }) {
           })} />
         {message && <p role="alert" className={`form-message ${messageType}`}>{message}</p>}
         <button className="button primary" disabled={isSubmitting}>
-          {isSubmitting ? t('auth.saving') : t('auth.savePassword')}<ArrowRight size={18} aria-hidden="true" />
+          {isSubmitting ? t('auth.saving') : t('auth.savePassword')}
         </button>
         <p className="auth-footer"><Link to="/login">{t('common.backLogin')}</Link></p>
       </form>

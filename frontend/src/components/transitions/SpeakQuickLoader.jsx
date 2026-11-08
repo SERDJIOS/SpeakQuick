@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useState } from 'react';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 
 const BRAND = 'SpeakQuick';
-const INTRO_MS = 720;
+const INTRO_MS = 820;
 const EXIT_MS = 180;
 
 export function SpeakQuickLoader() {
@@ -43,6 +43,7 @@ export function SpeakQuickLoader() {
   return <div className={`speakquick-loader${phase === 'exit' ? ' is-exiting' : ''}`} role="status" aria-label={`SpeakQuick: ${t('common.loading')}`}>
     <span className="speakquick-loader-word" aria-hidden="true">
       {Array.from(BRAND).map((letter, index) => <span className="speakquick-loader-letter" key={index} style={{ '--loader-letter-index': index }}>{letter}</span>)}
+      <span className="speakquick-loader-dot" />
     </span>
   </div>;
 }

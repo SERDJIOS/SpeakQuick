@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowLeft, Eye, Plus, RefreshCw, Radio, UserPlus, X } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { ArrowLeft, Eye, Pencil, Plus, RefreshCw, Radio, UserPlus, X } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { useAuth } from '../../store/AuthProvider.jsx';
@@ -12,6 +12,8 @@ import { HomeworkDetail } from './HomeworkDetail.jsx';
 import { PendingPurchase } from '../landing/CoursePurchase.jsx';
 import { LessonBalance } from './LessonBalance.jsx';
 import { ScheduleOverview } from './ScheduleOverview.jsx';
+import { Avatar } from '../profile/Avatar.jsx';
+import { ProfileEditor } from '../profile/ProfileEditor.jsx';
 import './workspace.css';
 
 export function WorkspaceDashboard() {
@@ -24,6 +26,8 @@ export function WorkspaceDashboard() {
   const [activeSection, setActiveSection] = useState(search.get('homework') ? 'homework' : null);
   const [form, setForm] = useState(null);
   const [actionError, setActionError] = useState('');
+  const [profileOpen, setProfileOpen] = useState(false);
+  const closeProfile = useCallback(() => setProfileOpen(false), []);
   const panelBody = useRef(null);
   const homeworkListScroll = useRef(0);
   const introRef = usePointerGlow();
@@ -92,7 +96,10 @@ export function WorkspaceDashboard() {
       },
     },
     { accessorKey: 'workType', header: t('workspace.typeColumn'), cell: ({ getValue }) => <span className={`work-type-badge ${getValue() || 'homework'}`}>{workTypeLabels[getValue()] || workTypeLabels.homework}</span> },
-    { accessorKey: 'person', header: t(teacher ? 'header.student' : 'header.teacher'), cell: ({ row }) => (teacher ? row.original.student?.name : row.original.teacher?.name) || t('common.accountUnavailable') },
+    { accessorKey: 'person', header: t(teacher ? 'header.student' : 'header.teacher'), cell: ({ row }) => {
+      const person = teacher ? row.original.student : row.original.teacher;
+      return <span className="workspace-person"><Avatar person={person} size={28} />{person?.name || t('common.accountUnavailable')}</span>;
+    } },
     { accessorKey: 'dueAt', header: t('workspace.dueColumn'), cell: ({ getValue }) => formatDate(getValue()) },
     { accessorKey: 'status', header: t('workspace.status'), cell: ({ getValue }) => <span className={`homework-status ${getValue()}`}>{statusLabels[getValue()]}</span> },
     { accessorKey: 'open', header: '', cell: ({ row }) => <button className="workspace-icon workspace-open-eye" title={t('workspace.homework')} aria-label={t('workspace.openHomework', { title: row.original.title })} onClick={() => selectHomework(row.original.id)}><Eye size={19} /></button> },
@@ -111,13 +118,21 @@ export function WorkspaceDashboard() {
   return <main className={`learning-workspace ${teacher ? 'teacher-workspace' : 'student-workspace'}`}>
     {/* Тёмная шапка повторяет hero главной страницы: моно-подпись, крупное приветствие и дата. */}
     <section ref={introRef} className="workspace-intro pointer-glow">
-      <div>
-        <p className="workspace-eyebrow">SpeakQuick / {t(teacher ? 'workspace.teacher' : 'workspace.student')}</p>
-        <h1>{t('workspace.hello', { name: user.name.split(' ')[0] })}</h1>
-        <p className="workspace-intro-date">{new Intl.DateTimeFormat(language, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}</p>
+      <div className="workspace-intro-person">
+        {/* Своё фото открывает редактор профиля: его же видит собеседник в расписании и абонементах. */}
+        <button type="button" className="workspace-intro-avatar" onClick={() => setProfileOpen(true)} title={t('profile.edit')} aria-label={t('profile.edit')}>
+          <Avatar person={user} size={104} />
+          <span className="workspace-intro-avatar-edit" aria-hidden="true"><Pencil size={16} /></span>
+        </button>
+        <div>
+          <p className="workspace-eyebrow">SpeakQuick / {t(teacher ? 'workspace.teacher' : 'workspace.student')}</p>
+          <h1>{t('workspace.hello', { name: user.name.split(' ')[0] })}</h1>
+          <p className="workspace-intro-date">{new Intl.DateTimeFormat(language, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}</p>
+        </div>
       </div>
       <div className="workspace-intro-status">
         <span className={`workspace-connection ${connected ? 'connected' : ''}`} role="status"><Radio size={15} />{t(connected ? 'workspace.live' : 'workspace.reconnecting')}</span>
+        <button className="workspace-intro-edit" type="button" onClick={() => setProfileOpen(true)}><Pencil size={15} />{t('profile.edit')}</button>
         <button className="workspace-icon" title={t('workspace.refresh')} aria-label={t('workspace.refresh')} disabled={refreshing} onClick={refresh}><RefreshCw size={18} /></button>
       </div>
     </section>
@@ -202,5 +217,6 @@ export function WorkspaceDashboard() {
 
     {/* Редактор задания остаётся отдельной сценой поверх окна Homework. */}
     {teacher && form === 'homework' && <div className="assignment-studio-backdrop" role="dialog" aria-modal="true" aria-label={t('workspace.createAssignment')} onMouseDown={event => { if (event.target === event.currentTarget) setForm(null); }}><AssignHomeworkForm contacts={data.contacts} onCancel={() => setForm(null)} onSaved={async id => { await refresh(); setForm(null); selectHomework(id); }} /></div>}
+    {profileOpen && <ProfileEditor onClose={closeProfile} />}
   </main>;
 }

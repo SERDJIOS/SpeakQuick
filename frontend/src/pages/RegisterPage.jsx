@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { ArrowRight } from 'lucide-react';
 import { PasswordField } from '../components/auth/PasswordField.jsx';
 import { useForm } from 'react-hook-form';
 import { Link, useNavigate } from 'react-router-dom';
@@ -74,7 +73,7 @@ export function RegisterPage() {
             minLength: { value: 8, message: t('auth.passwordLength') },
           })} />
         {message && <p role="alert" className={`form-message ${messageType}`}>{message}</p>}
-        <button className="button primary" disabled={isSubmitting}>{isSubmitting ? t('auth.creating') : t('auth.createAccount')}<ArrowRight size={18} aria-hidden="true" /></button>
+        <button className="button primary" disabled={isSubmitting}>{isSubmitting ? t('auth.creating') : t('auth.createAccount')}</button>
         <p className="auth-footer">{t('auth.haveAccount')} <Link to="/login">{t('header.login')}</Link></p>
       </form>
     </main>

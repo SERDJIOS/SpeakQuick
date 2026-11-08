@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRight, GraduationCap, BookOpen } from 'lucide-react';
+import { GraduationCap, BookOpen } from 'lucide-react';
 import { PasswordField } from '../components/auth/PasswordField.jsx';
 import { useForm } from 'react-hook-form';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
@@ -73,7 +73,7 @@ export function LoginPage() {
           registration={register('password', { required: t('auth.passwordRequired') })} />
         <Link className="auth-recovery" to="/forgot-password">{t('auth.forgot')}</Link>
         {message && <p role="alert" className={`form-message ${messageType}`}>{message}</p>}
-        <button className="button primary" disabled={isSubmitting}>{isSubmitting ? t('common.loading') : t('header.login')}<ArrowRight size={18} aria-hidden="true" /></button>
+        <button className="button primary" disabled={isSubmitting}>{isSubmitting ? t('common.loading') : t('header.login')}</button>
         <p className="auth-footer">{t('auth.noAccount')} <Link to="/register">{t('auth.register')}</Link></p>
       </form>
     </main>

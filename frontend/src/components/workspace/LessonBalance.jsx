@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import { AlertCircle, BadgeCheck, Plus, Ticket, Trash2, X } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { apiRequest } from '../../services/api.js';
+import { Avatar } from '../profile/Avatar.jsx';
 import './lesson-balance.css';
 
 const CURRENCIES = ['EUR', 'USD', 'GBP', 'RUB'];
@@ -88,7 +89,7 @@ function BalanceCard({ balance, teacher, onAddPackage, onSaved }) {
 
   return <article className="balance-card">
     <header className="balance-card-header">
-      <div><small>{t(teacher ? 'header.student' : 'header.teacher')}</small><strong>{balance.counterpart.name}</strong></div>
+      <div className="balance-card-person"><Avatar person={balance.counterpart} size={52} /><div><small>{t(teacher ? 'header.student' : 'header.teacher')}</small><strong>{balance.counterpart.name}</strong></div></div>
       {teacher && <button type="button" className="workspace-icon" title={t('balance.newPackage')} aria-label={t('balance.newPackageFor', { name: balance.counterpart.name })} onClick={() => onAddPackage(balance.counterpart.id)}><Plus size={18} /></button>}
     </header>
 

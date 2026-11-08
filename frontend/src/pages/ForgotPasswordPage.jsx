@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { API_BASE_URL } from '../services/api.js';
@@ -59,7 +58,7 @@ export function ForgotPasswordPage() {
         </div>
         {message && <p role="alert" className={`form-message ${messageType}`}>{message}</p>}
         <button className="button primary" disabled={isSubmitting}>
-          {isSubmitting ? t('auth.sending') : t('auth.sendReset')}<ArrowRight size={18} aria-hidden="true" />
+          {isSubmitting ? t('auth.sending') : t('auth.sendReset')}
         </button>
         <p className="auth-footer"><Link to="/login">{t('common.backLogin')}</Link></p>
       </form>

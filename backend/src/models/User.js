@@ -49,6 +49,17 @@ const userSchema = new mongoose.Schema(
     lastLoginAt: {
       type: Date,
     },
+    // Фото профиля хранится в базе: диск сервера на хостинге не переживает перезапуск.
+    // Клиент заранее ужимает его до небольшого квадрата, поэтому документ остаётся лёгким.
+    avatar: {
+      data: { type: Buffer, select: false },
+      mimeType: { type: String, select: false },
+    },
+    // Номер версии фото попадает в ссылку: новое фото сразу обходит кэш браузера.
+    avatarVersion: {
+      type: Number,
+      default: null,
+    },
   },
   {
     timestamps: true,
@@ -62,6 +73,7 @@ userSchema.methods.toSafeJSON = function toSafeJSON() {
     email: this.email,
     role: this.role,
     emailVerified: this.emailVerified,
+    avatarVersion: this.avatarVersion ?? null,
     lastLoginAt: this.lastLoginAt,
     createdAt: this.createdAt,
     updatedAt: this.updatedAt,

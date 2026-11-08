@@ -15,7 +15,7 @@ import { publishWorkspaceUpdate } from './realtime.service.js';
 
 const isTeacher = user => ['teacher', 'admin'].includes(user.role);
 const ownerFilter = user => ({ [isTeacher(user) ? 'teacher' : 'student']: user.id });
-const person = user => user ? ({ id: user._id.toString(), name: user.name, email: user.email }) : null;
+const person = user => user ? ({ id: user._id.toString(), name: user.name, email: user.email, avatarVersion: user.avatarVersion ?? null }) : null;
 // Оба кабинета получают одинаковую запись занятия, меняется только отображаемый собеседник.
 const lessonView = item => ({
   id: item._id.toString(), startsAt: item.startsAt, durationMinutes: item.durationMinutes,
@@ -38,10 +38,10 @@ export async function initializeWorkspace() {
 export async function getWorkspace(user) {
   const now = new Date();
   const [homework, lessons, awaitingClose, notifications, unreadCount, profiles] = await Promise.all([
-    Homework.find(ownerFilter(user)).populate('teacher student', 'name email').sort({ createdAt: -1 }).lean(),
+    Homework.find(ownerFilter(user)).populate('teacher student', 'name email avatarVersion').sort({ createdAt: -1 }).lean(),
     // Лента показывает только предстоящие и идущие уроки; вся история доступна в календаре.
     Lesson.find({ ...ownerFilter(user), status: 'scheduled', startsAt: { $gte: new Date(now.getTime() - LONGEST_LESSON_MS) } })
-      .populate('teacher student', 'name email').sort({ startsAt: 1 }).limit(100).lean(),
+      .populate('teacher student', 'name email avatarVersion').sort({ startsAt: 1 }).limit(100).lean(),
     // Прошедший, но не отмеченный урок ещё не списан с абонемента — учителю нужно его закрыть.
     Lesson.countDocuments({
       ...ownerFilter(user), status: 'scheduled',
@@ -50,7 +50,7 @@ export async function getWorkspace(user) {
     Notification.find({ recipient: user.id }).sort({ createdAt: -1 }).limit(30).lean(),
     Notification.countDocuments({ recipient: user.id, readAt: null }),
     StudentProfile.find(isTeacher(user) ? { teachers: user.id } : { student: user.id })
-      .populate(isTeacher(user) ? 'student' : 'teachers', 'name email').lean(),
+      .populate(isTeacher(user) ? 'student' : 'teachers', 'name email avatarVersion').lean(),
   ]);
   const contacts = (isTeacher(user) ? profiles.map(profile => profile.student) : profiles.flatMap(profile => profile.teachers))
     .filter(Boolean).map(person);
@@ -124,7 +124,7 @@ export async function getLessonsInRange(user, from, to) {
   if (!start || !end || end <= start) throw new ApiError(400, 'Select a valid calendar range.');
   if (end - start > CALENDAR_MAX_DAYS * 86400000) throw new ApiError(400, `Calendar range is limited to ${CALENDAR_MAX_DAYS} days.`);
   const lessons = await Lesson.find({ ...ownerFilter(user), startsAt: { $gte: start, $lt: end } })
-    .populate('teacher student', 'name email').sort({ startsAt: 1 }).limit(500).lean();
+    .populate('teacher student', 'name email avatarVersion').sort({ startsAt: 1 }).limit(500).lean();
   return lessons.map(lessonView);
 }
 

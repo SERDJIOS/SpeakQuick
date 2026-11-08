@@ -4,6 +4,7 @@ import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { apiRequest } from '../../services/api.js';
 import { CalendarCard, CalendarWindow } from './LessonCalendar.jsx';
 import { LessonForm } from './LessonForm.jsx';
+import { Avatar } from '../profile/Avatar.jsx';
 
 export function ScheduleOverview({ lessons = [], lessonsScheduled = 0, lessonsAwaitingClose = 0, balances = [], contacts = [], teacher, version, onSaved }) {
   // Дни, месяцы и время форматируются по выбранному языку, а не по системе компьютера.
@@ -48,7 +49,7 @@ export function ScheduleOverview({ lessons = [], lessonsScheduled = 0, lessonsAw
         return <article className="schedule-slot" key={lesson.id}>
           <span className="schedule-slot-index">0{index + 1}</span>
           <time dateTime={lesson.startsAt}><small>{dayFormatter.format(startsAt)}</small><strong>{dateFormatter.format(startsAt)}</strong></time>
-          <div className="schedule-slot-main"><strong>{counterpart?.name || t('common.accountUnavailable')}</strong><span><Clock3 size={14} />{timeFormatter.format(startsAt)} · {t('schedule.minutes', { count: lesson.durationMinutes })}</span></div>
+          <div className="schedule-slot-main"><span className="schedule-slot-person"><Avatar person={counterpart} size={34} /><strong>{counterpart?.name || t('common.accountUnavailable')}</strong></span><span><Clock3 size={14} />{timeFormatter.format(startsAt)} · {t('schedule.minutes', { count: lesson.durationMinutes })}</span></div>
           <div className="schedule-slot-actions">
             {lesson.zoomUrl && <a href={lesson.zoomUrl} target="_blank" rel="noreferrer" className="workspace-icon" title={t('schedule.openZoom')} aria-label={t('schedule.openZoom')}><Video size={17} /></a>}
             {teacher && <button className="workspace-icon" title={t('schedule.complete')} aria-label={t('schedule.complete')} onClick={() => closeLesson(lesson.id, 'completed')}><Check size={17} /></button>}

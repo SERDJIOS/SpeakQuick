@@ -1,5 +1,5 @@
 /* Кабинет собран из тех же блоков, что и главная: тёмный hero, светлые секции и общая сетка 1280px. */
-.learning-workspace { --gutter: max(32px, calc((100% - 1280px) / 2)); min-height: 100vh; padding: 82px 0 72px; background: #061B20; color: #EAF6F7; }
+.learning-workspace { --gutter: max(32px, calc((100% - 1280px) / 2)); min-height: 100vh; padding: 82px 0 72px; background: #F4F4F4; color: #111111; }
 /* Проценты в --gutter считаются от полной ширины кабинета, поэтому отступы задаются самим секциям. */
 .learning-workspace > :is(.workspace-error, .schedule-overview, .balance-overview, .workspace-portals) { margin-inline: var(--gutter); }
 .workspace-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
@@ -11,42 +11,42 @@
   margin: 0 0 56px;
   padding: 72px var(--gutter) 64px;
   background:
-    radial-gradient(ellipse 38% 70% at 0% 50%, #19C2BA55, transparent 70%),
-    radial-gradient(ellipse 34% 60% at 100% 35%, #5BB8E03D, transparent 70%),
-    #020C0E;
+    radial-gradient(ellipse 38% 70% at 0% 50%, #FFFFFF55, transparent 70%),
+    radial-gradient(ellipse 34% 60% at 100% 35%, #EDEDED3D, transparent 70%),
+    #1A1A1A;
 }
-.learning-workspace .workspace-intro h1 { margin: 0; color: #EEF4F5; font-size: clamp(40px, 6vw, 64px); font-weight: 650; line-height: 1.03; }
-.workspace-eyebrow { margin: 0 0 18px; color: #7DD3F0; font-size: 12px; line-height: 1.4; text-transform: uppercase; }
-.learning-workspace .workspace-intro-date { margin: 18px 0 0; color: #C3D4D9; font-size: 18px; }
+.learning-workspace .workspace-intro h1 { margin: 0; color: #F5F5F5; font-size: clamp(40px, 6vw, 64px); font-weight: 650; line-height: 1.03; }
+.workspace-eyebrow { margin: 0 0 18px; color: #FFFFFF; font-size: 12px; line-height: 1.4; text-transform: uppercase; }
+.learning-workspace .workspace-intro-date { margin: 18px 0 0; color: #C9C9C9; font-size: 18px; }
 .learning-workspace .workspace-intro-date::first-letter { text-transform: uppercase; }
 .workspace-intro-status { display: flex; align-items: center; gap: 12px; }
-.workspace-connection { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 14px; border: 1px solid #24576B; border-radius: 999px; color: #7DD3F0; font: 12px 'IBM Plex Mono', monospace; }
-.workspace-connection.connected { color: #A5E4F5; border-color: #24576B; }
+.workspace-connection { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 14px; border: 1px solid #EDEDED; border-radius: 999px; color: #FFFFFF; font: 12px 'IBM Plex Mono', monospace; }
+.workspace-connection.connected { color: #D9D9D9; border-color: #EDEDED; }
 .workspace-connection.connected svg { animation: workspace-live-pulse 2.4s ease-in-out infinite; }
 @keyframes workspace-live-pulse { 50% { opacity: .35; } }
-.workspace-intro .workspace-icon { border-color: #294D61; color: #EEF4F5; background: #0A3339; }
-.workspace-intro .workspace-icon:hover:not(:disabled) { border-color: #19C2BA; color: #05161A; background: #19C2BA; }
+.workspace-intro .workspace-icon { border-color: #262626; color: #F5F5F5; background: #1A1A1A; }
+.workspace-intro .workspace-icon:hover:not(:disabled) { border-color: #FFFFFF; color: #111111; background: #FFFFFF; }
 .workspace-intro .workspace-icon:hover:not(:disabled) svg { transform: rotate(180deg); }
 .workspace-intro .workspace-icon svg { transition: transform 500ms cubic-bezier(.2, .8, .2, 1); }
-.workspace-icon { display: inline-grid; place-items: center; flex-shrink: 0; width: 38px; height: 38px; border-radius: 6px; border: 1px solid #173C44; color: #A9C3CB; background: #0B262C; cursor: pointer; }
-.workspace-icon:hover { color: #2DD4CF; border-color: #5BB8E0; background: #0E2C33; }
+.workspace-icon { display: inline-grid; place-items: center; flex-shrink: 0; width: 38px; height: 38px; border-radius: 6px; border: 1px solid #E5E5E5; color: #4D4D4D; background: #FFFFFF; cursor: pointer; }
+.workspace-icon:hover { color: #333333; border-color: #EDEDED; background: #F3F3F3; }
 .workspace-icon:disabled { opacity: .5; cursor: wait; }
-.learning-workspace :focus-visible { outline: 2px solid #2DD4CF; outline-offset: 3px; }
+.learning-workspace :focus-visible { outline: 2px solid #111111; outline-offset: 3px; }
 
 /* Плитки разделов — тёмные карточки с моно-индексом, как карточки курсов на главной. */
 .workspace-portals { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; margin-bottom: 56px; }
-.workspace-portals button { display: block; min-width: 0; padding: 0; overflow: hidden; border: 1px solid #072E33; border-radius: 8px; color: #EEF4F5; background: #020C0E; text-align: left; cursor: pointer; transition: transform 380ms cubic-bezier(.2, .8, .2, 1), box-shadow 380ms ease, border-color 220ms ease; }
+.workspace-portals button { display: block; min-width: 0; padding: 0; overflow: hidden; border: 1px solid #1A1A1A; border-radius: 8px; color: #F5F5F5; background: #1A1A1A; text-align: left; cursor: pointer; transition: transform 380ms cubic-bezier(.2, .8, .2, 1), box-shadow 380ms ease, border-color 220ms ease; }
 .workspace-portals button::before { display: none; }
 .workspace-portals img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; object-position: center; transition: transform 700ms cubic-bezier(.2, .8, .2, 1), filter 300ms ease; }
-.workspace-portal-meta { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 12px; padding: 18px 20px; border-top: 1px solid #24576B; }
-.workspace-portal-meta small { color: #7DD3F0; font: 11px 'IBM Plex Mono', monospace; }
+.workspace-portal-meta { display: grid; grid-template-columns: auto 1fr auto; align-items: baseline; gap: 12px; padding: 18px 20px; border-top: 1px solid #EDEDED; }
+.workspace-portal-meta small { color: #111111; font: 11px 'IBM Plex Mono', monospace; }
 .workspace-portal-meta strong { font: 600 clamp(18px, 1.7vw, 23px)/1.2 'Space Grotesk Variable', 'Space Grotesk', 'Manrope Variable', sans-serif; transition: color 220ms ease; }
-.workspace-portal-meta em { color: #8AA7B1; font: 11px 'IBM Plex Mono', monospace; white-space: nowrap; }
-.workspace-portals button.active { border-color: #19C2BA; transform: translateY(-4px); }
+.workspace-portal-meta em { color: #595959; font: 11px 'IBM Plex Mono', monospace; white-space: nowrap; }
+.workspace-portals button.active { border-color: #FFFFFF; transform: translateY(-4px); }
 @media (hover: hover) {
-  .workspace-portals button:hover { border-color: #19C2BA; transform: translateY(-8px); box-shadow: 0 26px 50px #12A39C33; }
+  .workspace-portals button:hover { border-color: #FFFFFF; transform: translateY(-8px); box-shadow: 0 26px 50px #33333333; }
   .workspace-portals button:hover img { transform: scale(1.06); filter: brightness(1.08); }
-  .workspace-portals button:hover .workspace-portal-meta strong { color: #7DD3F0; }
+  .workspace-portals button:hover .workspace-portal-meta strong { color: #FFFFFF; }
 }
 .workspace-view { min-height: 320px; }
 .workspace-main { min-width: 0; }
@@ -55,48 +55,48 @@
 .learning-workspace h3 { font-size: 16px; margin: 0 0 10px; }
 .workspace-section-heading h2 { display: flex; align-items: center; gap: 8px; }
 .workspace-filter { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 12px; }
-.learning-workspace select, .learning-workspace textarea { width: 100%; background: #0B262C; border: 1px solid #1E4952; border-radius: 6px; color: var(--ink); padding: 10px 12px; }
+.learning-workspace select, .learning-workspace textarea { width: 100%; background: #FFFFFF; border: 1px solid #E5E5E5; border-radius: 6px; color: var(--ink); padding: 10px 12px; }
 .learning-workspace textarea { resize: vertical; min-height: 100px; line-height: 1.5; }
 .learning-workspace input { min-height: 44px; }
 .workspace-filter select { width: auto; min-height: 36px; }
-.workspace-title-link { display: block; text-align: left; padding: 0; background: transparent; color: #A9C3CB; font-weight: 650; cursor: pointer; overflow-wrap: anywhere; max-width: 260px; }
+.workspace-title-link { display: block; text-align: left; padding: 0; background: transparent; color: #4D4D4D; font-weight: 650; cursor: pointer; overflow-wrap: anywhere; max-width: 260px; }
 .workspace-title-link:hover { text-decoration: underline; }
 .homework-status { display: inline-block; border-radius: 4px; padding: 5px 8px; font-size: 12px; font-weight: 650; white-space: nowrap; }
-.homework-status.assigned { background: #061B20; color: #A9C3CB; }
-.homework-status.submitted { background: #0E2C33; color: #2DD4CF; }
-.homework-status.reviewed { background: #123A4A; color: #9CC4D4; }
+.homework-status.assigned { background: #F4F4F4; color: #4D4D4D; }
+.homework-status.submitted { background: #F3F3F3; color: #333333; }
+.homework-status.reviewed { background: #E5E5E5; color: #555555; }
 .workspace-detail { padding: 24px 0; border-bottom: 1px solid var(--line); }
 .workspace-detail > h2 { margin: 14px 0 8px; font-size: 24px; }
 .workspace-meta { color: var(--muted); font-size: 12px; }
-.workspace-content { white-space: pre-wrap; overflow-wrap: anywhere; color: #9CC4D4; }
+.workspace-content { white-space: pre-wrap; overflow-wrap: anywhere; color: #555555; }
 .workspace-detail form { max-width: 760px; }
 .workspace-detail form .button { margin-top: 16px; }
-.workspace-submission, .workspace-feedback { border-left: 3px solid #1E4952; padding: 0 0 0 16px; margin-top: 24px; }
-.workspace-feedback { border-left-color: #5BB8E0; }
+.workspace-submission, .workspace-feedback { border-left: 3px solid #E5E5E5; padding: 0 0 0 16px; margin-top: 24px; }
+.workspace-feedback { border-left-color: #EDEDED; }
 .workspace-feedback h3 { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .workspace-inbox { max-width: 760px; min-width: 0; }
 .workspace-inbox ol { list-style: none; margin: 0; padding: 0; }
-.workspace-inbox li { border-bottom: 1px solid #173C44; }
+.workspace-inbox li { border-bottom: 1px solid #E5E5E5; }
 .workspace-inbox li.unread { background: transparent; }
 .workspace-inbox button { display: grid; gap: 8px; padding: 14px 10px; width: 100%; background: transparent; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
-.workspace-inbox button:hover { background: #061B20; }
-.workspace-inbox strong { color: #9CC4D4; font-size: 14px; }
-.workspace-inbox span, .workspace-inbox p { color: #8AA7B1; font-size: 13px; }
-.workspace-inbox time, .workspace-inbox small { font-size: 11px; color: #8AA7B1; }
-.workspace-unread { display: grid; place-items: center; min-width: 26px; height: 26px; border-radius: 50%; background: #061B20; font-size: 12px; }
-.workspace-form { padding: 24px; margin-bottom: 28px; border: 1px solid var(--line); border-radius: 8px; background: #0B262C; }
+.workspace-inbox button:hover { background: #F4F4F4; }
+.workspace-inbox strong { color: #555555; font-size: 14px; }
+.workspace-inbox span, .workspace-inbox p { color: #595959; font-size: 13px; }
+.workspace-inbox time, .workspace-inbox small { font-size: 11px; color: #595959; }
+.workspace-unread { display: grid; place-items: center; min-width: 26px; height: 26px; border-radius: 50%; background: #F4F4F4; font-size: 12px; }
+.workspace-form { padding: 24px; margin-bottom: 28px; border: 1px solid var(--line); border-radius: 8px; background: #FFFFFF; }
 .workspace-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
 .workspace-form .workspace-actions { margin-top: 20px; }
 .workspace-link-form { display: flex; flex-wrap: wrap; align-items: end; gap: 14px; margin: 0 0 24px; }
 .workspace-link-form label { flex: 1; min-width: 200px; max-width: 440px; }
-.workspace-error { padding: 12px 16px; border-left: 3px solid #BA4034; color: #FCA5A5; background: #3A1715; overflow-wrap: anywhere; }
+.workspace-error { padding: 12px 16px; border-left: 3px solid #BA4034; color: #B42318; background: #FFECEA; overflow-wrap: anywhere; }
 .workspace-contacts { max-width: 860px; }
 .workspace-contacts ul { list-style: none; margin: 16px 0 0; padding: 0; }
 .workspace-contacts li { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 12px 0; border-bottom: 1px solid var(--line); font-size: 14px; overflow-wrap: anywhere; }
 .workspace-contacts li span { color: var(--muted); }
 /* Teacher-кабинет получает спокойный светлый фон и более собранные рабочие элементы. */
 .teacher-workspace {
-  background: linear-gradient(145deg, #0E2C33 0%, #061B20 55%, #0E2C33 100%);
+  background: linear-gradient(145deg, #F3F3F3 0%, #F4F4F4 55%, #F3F3F3 100%);
 }
 .teacher-workspace .workspace-view { padding-bottom: 32px; }
 .teacher-workspace .workspace-section-heading { margin-bottom: 22px; }
@@ -105,17 +105,17 @@
 
 /* Таблица читается как цельный рабочий список с устойчивыми отступами. */
 .learning-workspace .data-table-shell {
-  border: 1px solid #173C44;
+  border: 1px solid #E5E5E5;
   border-radius: 8px;
-  background: #0B262C;
+  background: #FFFFFF;
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.08);
 }
 .learning-workspace .data-table { min-width: 860px; }
 .learning-workspace .data-table th {
   padding: 16px 20px;
   border-bottom: 0;
-  color: #DCE7EA;
-  background: #0A3339;
+  color: #E0E0E0;
+  background: #1A1A1A;
   font-size: 11px;
   font-weight: 800;
   text-transform: uppercase;
@@ -123,18 +123,18 @@
 }
 .learning-workspace .data-table td {
   padding: 20px;
-  border-bottom: 1px solid #173C44;
-  color: #9CC4D4;
+  border-bottom: 1px solid #E5E5E5;
+  color: #555555;
   vertical-align: middle;
 }
-.learning-workspace .data-table tbody tr:nth-child(even) { background: #061B20; }
+.learning-workspace .data-table tbody tr:nth-child(even) { background: #F4F4F4; }
 .learning-workspace .data-table tbody tr { transition: background-color 180ms ease; }
-.learning-workspace .data-table tbody tr:hover { background: #061B20; }
+.learning-workspace .data-table tbody tr:hover { background: #F4F4F4; }
 .learning-workspace .data-table td:nth-last-child(2) { white-space: nowrap; }
 .workspace-title-cell { display: grid; gap: 7px; min-width: 220px; }
-.workspace-title-cell small { color: #8AA7B1; font-size: 11px; }
-.workspace-title-link { max-width: 340px; color: #A9C3CB; font-size: 15px; font-weight: 800; }
-.workspace-title-link:hover { color: #A9C3CB; text-decoration: none; }
+.workspace-title-cell small { color: #595959; font-size: 11px; }
+.workspace-title-link { max-width: 340px; color: #4D4D4D; font-size: 15px; font-weight: 800; }
+.workspace-title-link:hover { color: #4D4D4D; text-decoration: none; }
 
 .work-type-badge {
   display: inline-flex;
@@ -146,8 +146,8 @@
   font-weight: 800;
   white-space: nowrap;
 }
-.work-type-badge.homework { color: #A9C3CB; background: #061B20; }
-.work-type-badge.classwork { color: #5EE6DF; background: #0F3E44; }
+.work-type-badge.homework { color: #4D4D4D; background: #F4F4F4; }
+.work-type-badge.classwork { color: #333333; background: #E5E5E5; }
 .workspace-detail-badges { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 
 /* Редактор задания отделяет содержание от материалов, сохраняя одну плоскую форму. */
@@ -156,54 +156,54 @@
   gap: 20px;
   max-width: 980px;
   padding: clamp(24px, 4vw, 40px);
-  border: 1px solid #1E4952;
-  border-top: 4px solid #4A7A85;
-  background: #0B262C;
+  border: 1px solid #E5E5E5;
+  border-top: 4px solid #C7C7C7;
+  background: #FFFFFF;
   box-shadow: 0 18px 44px rgba(0, 0, 0, 0.08);
 }
 .workspace-form-header { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-.workspace-form-header p { margin: 0 0 5px; color: #A9C3CB; font-size: 11px; font-weight: 850; text-transform: uppercase; }
+.workspace-form-header p { margin: 0 0 5px; color: #4D4D4D; font-size: 11px; font-weight: 850; text-transform: uppercase; }
 .workspace-form-header h2 { font-size: clamp(24px, 3vw, 34px); }
-.workspace-form-header > svg { color: #A9C3CB; }
+.workspace-form-header > svg { color: #4D4D4D; }
 .workspace-form label { margin: 0; }
-.workspace-form input, .workspace-form select, .workspace-form textarea { border-color: #1E4952; border-radius: 8px; }
-.workspace-form input:focus, .workspace-form select:focus, .workspace-form textarea:focus { outline: 3px solid rgba(125, 211, 240, 0.15); border-color: #4A7A85; }
+.workspace-form input, .workspace-form select, .workspace-form textarea { border-color: #E5E5E5; border-radius: 8px; }
+.workspace-form input:focus, .workspace-form select:focus, .workspace-form textarea:focus { outline: 3px solid rgba(17, 17, 17, 0.15); border-color: #C7C7C7; }
 
 .work-type-picker { display: none; }
-.work-type-picker + span { display: grid; gap: 4px; min-height: 70px; padding: 14px 16px; border: 1px solid #173C44; border-radius: 8px; background: #061B20; cursor: pointer; }
-.work-type-picker + span small { color: #8AA7B1; font-weight: 500; }
-.work-type-picker:checked + span { border-color: #4A7A85; background: #061B20; box-shadow: inset 0 0 0 1px #3E5A66; }
+.work-type-picker + span { display: grid; gap: 4px; min-height: 70px; padding: 14px 16px; border: 1px solid #E5E5E5; border-radius: 8px; background: #F4F4F4; cursor: pointer; }
+.work-type-picker + span small { color: #595959; font-weight: 500; }
+.work-type-picker:checked + span { border-color: #C7C7C7; background: #F4F4F4; box-shadow: inset 0 0 0 1px #4D4D4D; }
 .work-type-options { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 0; padding: 0; border: 0; }
-.work-type-options legend { margin-bottom: 10px; color: #9CC4D4; font-size: 13px; font-weight: 800; }
+.work-type-options legend { margin-bottom: 10px; color: #555555; font-size: 13px; font-weight: 800; }
 
-.workspace-material-fields { display: grid; gap: 14px; padding-top: 20px; border-top: 1px solid #173C44; }
+.workspace-material-fields { display: grid; gap: 14px; padding-top: 20px; border-top: 1px solid #E5E5E5; }
 .workspace-material-fields h3 { margin: 0; }
-.workspace-material-title { display: flex; align-items: center; gap: 9px; color: #9CC4D4; }
-.workspace-material-title span { margin-left: auto; color: #8AA7B1; font-size: 11px; }
-.workspace-material-fields label { padding: 14px 0; border-bottom: 1px solid #173C44; }
+.workspace-material-title { display: flex; align-items: center; gap: 9px; color: #555555; }
+.workspace-material-title span { margin-left: auto; color: #595959; font-size: 11px; }
+.workspace-material-fields label { padding: 14px 0; border-bottom: 1px solid #E5E5E5; }
 .workspace-material-fields label > span { display: flex; align-items: center; gap: 8px; }
-.workspace-material-fields label > span small { margin-left: auto; color: #8AA7B1; font-weight: 500; }
-.workspace-material-fields input[type="file"] { padding: 8px; background: #061B20; }
-.workspace-material-fields input::file-selector-button { margin-right: 12px; padding: 9px 12px; border: 0; border-radius: 6px; color: #05161A; background: #19C2BA; cursor: pointer; }
+.workspace-material-fields label > span small { margin-left: auto; color: #595959; font-weight: 500; }
+.workspace-material-fields input[type="file"] { padding: 8px; background: #F4F4F4; }
+.workspace-material-fields input::file-selector-button { margin-right: 12px; padding: 9px 12px; border: 0; border-radius: 6px; color: #111111; background: #0FD680; cursor: pointer; }
 
 /* Видео из задания открывается сразу в плеере — тёмная рамка в стиле hero главной. */
-.workspace-player { display: grid; gap: 0; max-width: 980px; margin: 24px 0; overflow: hidden; border: 1px solid #072E33; border-radius: 8px; background: #020C0E; }
-.workspace-player video { display: block; width: 100%; max-height: 62vh; aspect-ratio: 16 / 9; background: #020C0E; }
+.workspace-player { display: grid; gap: 0; max-width: 980px; margin: 24px 0; overflow: hidden; border: 1px solid #1A1A1A; border-radius: 8px; background: #1A1A1A; }
+.workspace-player video { display: block; width: 100%; max-height: 62vh; aspect-ratio: 16 / 9; background: #1A1A1A; }
 .workspace-player audio { display: block; width: calc(100% - 32px); margin: 20px 16px 4px; }
-.workspace-player-loading { aspect-ratio: 16 / 9; max-height: 62vh; background: linear-gradient(110deg, #020C0E 30%, #0A3339 50%, #020C0E 70%) 0 0 / 250% 100%; animation: workspace-player-shimmer 1.6s linear infinite; }
+.workspace-player-loading { aspect-ratio: 16 / 9; max-height: 62vh; background: linear-gradient(110deg, #1A1A1A 30%, #1A1A1A 50%, #1A1A1A 70%) 0 0 / 250% 100%; animation: workspace-player-shimmer 1.6s linear infinite; }
 .workspace-player--audio .workspace-player-loading { aspect-ratio: auto; height: 76px; }
 @keyframes workspace-player-shimmer { to { background-position: -250% 0; } }
-.learning-workspace .workspace-player-fallback { display: flex; align-items: center; gap: 14px; margin: 0; padding: 28px 24px; color: #C3D4D9; font-size: 15px; }
-.workspace-player-fallback svg { flex-shrink: 0; color: #7DD3F0; }
-.workspace-player figcaption { display: flex; align-items: baseline; gap: 12px; min-width: 0; padding: 14px 18px; border-top: 1px solid #294D61; overflow: hidden; color: #EEF4F5; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.workspace-player figcaption span { flex-shrink: 0; color: #7DD3F0; font: 11px 'IBM Plex Mono', monospace; text-transform: uppercase; }
+.learning-workspace .workspace-player-fallback { display: flex; align-items: center; gap: 14px; margin: 0; padding: 28px 24px; color: #C9C9C9; font-size: 15px; }
+.workspace-player-fallback svg { flex-shrink: 0; color: #FFFFFF; }
+.workspace-player figcaption { display: flex; align-items: baseline; gap: 12px; min-width: 0; padding: 14px 18px; border-top: 1px solid #262626; overflow: hidden; color: #F5F5F5; font-size: 14px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.workspace-player figcaption span { flex-shrink: 0; color: #FFFFFF; font: 11px 'IBM Plex Mono', monospace; text-transform: uppercase; }
 @media (prefers-reduced-motion: reduce) { .workspace-player-loading { animation: none; } }
 .workspace-materials { display: grid; gap: 8px; max-width: 720px; margin: 24px 0; }
-.workspace-materials > :is(a, button) { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; width: 100%; padding: 13px 14px; border: 1px solid #173C44; border-radius: 8px; color: #9CC4D4; background: #0B262C; text-align: left; cursor: pointer; }
-.workspace-materials > :is(a, button):hover { border-color: #2F5F69; background: #0E2C33; }
+.workspace-materials > :is(a, button) { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; width: 100%; padding: 13px 14px; border: 1px solid #E5E5E5; border-radius: 8px; color: #555555; background: #FFFFFF; text-align: left; cursor: pointer; }
+.workspace-materials > :is(a, button):hover { border-color: #BDBDBD; background: #F3F3F3; }
 .workspace-materials span { display: grid; gap: 3px; min-width: 0; }
 .workspace-materials strong, .workspace-materials small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.workspace-materials small { color: #8AA7B1; font-size: 11px; font-weight: 500; }
+.workspace-materials small { color: #595959; font-size: 11px; font-weight: 500; }
 @media (max-width: 1050px) {
   .workspace-inbox { padding-left: 0; }
 }
@@ -223,11 +223,11 @@
 }
 /* Реальные классы переключателя совпадают с разметкой формы. */
 .work-type-selector { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 0; padding: 0; border: 0; }
-.work-type-selector legend { margin-bottom: 10px; color: #9CC4D4; font-size: 13px; font-weight: 800; }
+.work-type-selector legend { margin-bottom: 10px; color: #555555; font-size: 13px; font-weight: 800; }
 .work-type-selector input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-.work-type-selector input + span { display: grid; gap: 4px; min-height: 70px; padding: 14px 16px; border: 1px solid #173C44; border-radius: 8px; background: #061B20; cursor: pointer; }
-.work-type-selector input + span small { color: #8AA7B1; font-weight: 500; }
-.work-type-selector input:checked + span { border-color: #4A7A85; background: #061B20; box-shadow: inset 0 0 0 1px #3E5A66; }
+.work-type-selector input + span { display: grid; gap: 4px; min-height: 70px; padding: 14px 16px; border: 1px solid #E5E5E5; border-radius: 8px; background: #F4F4F4; cursor: pointer; }
+.work-type-selector input + span small { color: #595959; font-weight: 500; }
+.work-type-selector input:checked + span { border-color: #C7C7C7; background: #F4F4F4; box-shadow: inset 0 0 0 1px #4D4D4D; }
 
 @keyframes workspace-eye-blink {
   0%, 34%, 66%, 100% { transform: scaleY(1); }
@@ -260,7 +260,7 @@
 .learning-workspace .data-table thead { background: transparent; }
 .learning-workspace .data-table th {
   padding: 0 20px 8px;
-  color: #5A7580;
+  color: #8F8F8F;
   background: transparent;
   font-size: 11px;
 }
@@ -271,85 +271,85 @@
 .learning-workspace .data-table td,
 .learning-workspace .data-table tbody tr:nth-child(even) td {
   padding: 21px 20px;
-  border-top: 1px solid #173C44;
-  border-bottom: 1px solid #173C44;
-  color: #9CC4D4;
-  background: #0B262C;
+  border-top: 1px solid #E5E5E5;
+  border-bottom: 1px solid #E5E5E5;
+  color: #555555;
+  background: #FFFFFF;
 }
 .learning-workspace .data-table td:first-child {
-  border-left: 4px solid #19C2BA;
+  border-left: 4px solid #111111;
   border-radius: 8px 0 0 8px;
 }
 .learning-workspace .data-table td:last-child {
-  border-right: 1px solid #173C44;
+  border-right: 1px solid #E5E5E5;
   border-radius: 0 8px 8px 0;
 }
 .learning-workspace .data-table tbody tr:hover {
-  filter: drop-shadow(0 16px 22px rgba(18, 163, 156, 0.14));
+  filter: drop-shadow(0 16px 22px rgba(51, 51, 51, 0.14));
   transform: translateY(-2px);
 }
 .learning-workspace .data-table tbody tr:hover td {
-  border-color: #1E4952;
-  background: #0E2C33;
+  border-color: #E5E5E5;
+  background: #F3F3F3;
 }
-.learning-workspace .data-table tbody tr:hover td:first-child { border-left-color: #12A39C; }
-.learning-workspace .workspace-title-link { color: #EAF6F7; font-size: 16px; transition: color 220ms ease; }
-.learning-workspace .workspace-title-link:hover { color: #2DD4CF; }
-.learning-workspace .workspace-title-cell small { color: #8AA7B1; }
-.learning-workspace .work-type-badge.homework { color: #A9C3CB; background: #061B20; }
-.learning-workspace .work-type-badge.classwork { color: #2DD4CF; background: #0E2C33; }
+.learning-workspace .data-table tbody tr:hover td:first-child { border-left-color: #E5E5E5; }
+.learning-workspace .workspace-title-link { color: #111111; font-size: 16px; transition: color 220ms ease; }
+.learning-workspace .workspace-title-link:hover { color: #333333; }
+.learning-workspace .workspace-title-cell small { color: #595959; }
+.learning-workspace .work-type-badge.homework { color: #4D4D4D; background: #F4F4F4; }
+.learning-workspace .work-type-badge.classwork { color: #333333; background: #F3F3F3; }
 
 /* Глаз сохраняет игру, но выглядит как чистый инструмент, а не неоновая кнопка. */
 .learning-workspace .workspace-open-eye {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  border-color: #1E4952;
-  color: #A9C3CB;
-  background: #061B20;
+  border-color: #E5E5E5;
+  color: #4D4D4D;
+  background: #F4F4F4;
   box-shadow: inset 0 0 0 3px #FFFFFF;
 }
 .learning-workspace .workspace-open-eye:hover {
-  border-color: #19C2BA;
-  color: #05161A;
-  background: #19C2BA;
-  box-shadow: 0 8px 20px rgba(18, 163, 156, 0.25);
+  border-color: #0FD680;
+  color: #111111;
+  background: #0FD680;
+  box-shadow: 0 8px 20px rgba(51, 51, 51, 0.25);
 }
 .learning-workspace .workspace-open-eye:hover svg { animation: workspace-eye-blink 820ms ease-in-out; }
 
 /* Основные действия получают лёгкое цветовое движение без копирования cookie-кнопок. */
 .learning-workspace .workspace-section-heading .button.primary,
 .learning-workspace .workspace-form .button.primary {
-  color: #05161A;
-  border-color: #19C2BA;
-  background-color: #19C2BA;
-  background-image: linear-gradient(105deg, #19C2BA, #5BB8E0 48%, #5BB8E0 72%, #19C2BA);
+  color: #111111;
+  border-color: #0FD680;
+  background-color: #0FD680;
+  background-image: linear-gradient(105deg, #0FD680, #5EE6AC 48%, #5EE6AC 72%, #0FD680);
   background-size: 260% 100%;
-  box-shadow: 0 10px 24px rgba(18, 163, 156, 0.18);
+  box-shadow: 0 10px 24px rgba(51, 51, 51, 0.18);
 }
 .learning-workspace .workspace-section-heading .button.primary:hover,
 .learning-workspace .workspace-form .button.primary:hover {
   background-position: 100% 50%;
-  box-shadow: 0 14px 30px rgba(18, 163, 156, 0.3);
+  box-shadow: 0 14px 30px rgba(51, 51, 51, 0.3);
 }
 
 /* Светлый редактор отделяет поля цветом поверхности, а материалы остаются частью одной формы. */
-.learning-workspace .workspace-form { border-color: #173C44; border-top-color: #4A7A85; background: #0B262C; box-shadow: 0 22px 50px rgba(0, 0, 0, 0.1); }
-.learning-workspace .workspace-form h2 { color: #EAF6F7; }
+.learning-workspace .workspace-form { border-color: #E5E5E5; border-top-color: #C7C7C7; background: #FFFFFF; box-shadow: 0 22px 50px rgba(0, 0, 0, 0.1); }
+.learning-workspace .workspace-form h2 { color: #111111; }
 .learning-workspace .workspace-form h3,
 .learning-workspace .workspace-form label,
-.learning-workspace .work-type-selector legend { color: #9CC4D4; }
+.learning-workspace .work-type-selector legend { color: #555555; }
 .learning-workspace .workspace-form input,
 .learning-workspace .workspace-form select,
-.learning-workspace .workspace-form textarea { color: #EAF6F7; border-color: #1E4952; background: #061B20; }
+.learning-workspace .workspace-form textarea { color: #111111; border-color: #E5E5E5; background: #F4F4F4; }
 .learning-workspace .workspace-form input::placeholder,
-.learning-workspace .workspace-form textarea::placeholder { color: #8AA7B1; }
-.learning-workspace .work-type-selector input + span { color: #9CC4D4; border-color: #173C44; background: #061B20; }
-.learning-workspace .work-type-selector input + span small { color: #8AA7B1; }
-.learning-workspace .work-type-selector input:checked + span { border-color: #4A7A85; background: #061B20; box-shadow: inset 0 0 0 1px #3E5A66; }
-.learning-workspace .workspace-material-fields { border-top-color: #173C44; }
-.learning-workspace .workspace-material-fields label { border-bottom-color: #173C44; }
-.learning-workspace .workspace-material-title { color: #2DD4CF; }
+.learning-workspace .workspace-form textarea::placeholder { color: #595959; }
+.learning-workspace .work-type-selector input + span { color: #555555; border-color: #E5E5E5; background: #F4F4F4; }
+.learning-workspace .work-type-selector input + span small { color: #595959; }
+.learning-workspace .work-type-selector input:checked + span { border-color: #C7C7C7; background: #F4F4F4; box-shadow: inset 0 0 0 1px #4D4D4D; }
+.learning-workspace .workspace-material-fields { border-top-color: #E5E5E5; }
+.learning-workspace .workspace-material-fields label { border-bottom-color: #E5E5E5; }
+.learning-workspace .workspace-material-title { color: #333333; }
 
 /* Assignment Studio открывается отдельной сценой и не увеличивает высоту кабинета. */
 .assignment-studio-backdrop {
@@ -360,7 +360,7 @@
   place-items: center;
   padding: 24px;
   overflow: auto;
-  background: rgba(2, 12, 14, 0.62);
+  background: rgba(26, 26, 26, 0.62);
   backdrop-filter: blur(16px) saturate(115%);
 }
 .teacher-workspace .assignment-studio {
@@ -372,11 +372,11 @@
   padding: 0;
   gap: 0;
   overflow: hidden;
-  border: 1px solid #1E4952;
-  border-top: 1px solid #1E4952;
+  border: 1px solid #E5E5E5;
+  border-top: 1px solid #E5E5E5;
   border-radius: 8px;
-  color: #EAF6F7;
-  background: #061B20;
+  color: #111111;
+  background: #F4F4F4;
   box-shadow: 0 36px 100px rgba(0, 0, 0, 0.32);
 }
 .teacher-workspace .assignment-studio::after {
@@ -385,7 +385,7 @@
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background-image: linear-gradient(rgba(25, 194, 186, 0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(25, 194, 186, 0.045) 1px, transparent 1px);
+  background-image: linear-gradient(rgba(11, 11, 11, 0.045) 1px, transparent 1px), linear-gradient(90deg, rgba(11, 11, 11, 0.045) 1px, transparent 1px);
   background-size: 32px 32px;
   mask-image: linear-gradient(to bottom, #000, transparent 70%);
 }
@@ -397,16 +397,16 @@
   align-items: center;
   min-height: 104px;
   padding: 18px 28px;
-  border-bottom: 1px solid #1E4952;
-  background: rgba(11, 38, 44, 0.82);
+  border-bottom: 1px solid #E5E5E5;
+  background: rgba(255, 255, 255, 0.82);
 }
-.assignment-studio-header > div:nth-child(2) { padding-left: 28px; border-left: 1px solid #1E4952; }
-.assignment-studio-header p { margin: 0 0 5px; color: #2DD4CF; font-size: 10px; font-weight: 900; text-transform: uppercase; }
-.teacher-workspace .assignment-studio-header h2 { margin: 0; color: #EAF6F7; font-size: clamp(25px, 3vw, 42px); line-height: 1; }
-.assignment-studio-header > svg { color: #8AA7B1; }
+.assignment-studio-header > div:nth-child(2) { padding-left: 28px; border-left: 1px solid #E5E5E5; }
+.assignment-studio-header p { margin: 0 0 5px; color: #333333; font-size: 10px; font-weight: 900; text-transform: uppercase; }
+.teacher-workspace .assignment-studio-header h2 { margin: 0; color: #111111; font-size: clamp(25px, 3vw, 42px); line-height: 1; }
+.assignment-studio-header > svg { color: #595959; }
 .assignment-studio-index { display: grid; grid-template-columns: auto 1fr; align-items: end; gap: 12px; }
 .assignment-studio-index span { font-size: 42px; font-weight: 900; line-height: .8; }
-.assignment-studio-index small { max-width: 72px; color: #8AA7B1; font-size: 9px; font-weight: 800; line-height: 1.2; text-transform: uppercase; }
+.assignment-studio-index small { max-width: 72px; color: #595959; font-size: 9px; font-weight: 800; line-height: 1.2; text-transform: uppercase; }
 
 /* Classwork и Homework становятся главным типографическим переключателем. */
 .teacher-workspace .assignment-mode {
@@ -414,7 +414,7 @@
   gap: 0;
 }
 .teacher-workspace .assignment-mode legend { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.teacher-workspace .assignment-mode label + label { border-left: 1px solid #1E4952; }
+.teacher-workspace .assignment-mode label + label { border-left: 1px solid #E5E5E5; }
 .teacher-workspace .assignment-mode input + span {
   position: relative;
   display: grid;
@@ -426,8 +426,8 @@
   overflow: hidden;
   border: 0;
   border-radius: 0;
-  color: #A9C3CB;
-  background: rgba(6, 27, 32, 0.82);
+  color: #4D4D4D;
+  background: rgba(244, 244, 244, 0.82);
   box-shadow: none;
   transition: color 220ms ease, background-color 220ms ease;
 }
@@ -436,19 +436,19 @@
   position: absolute;
   inset: auto 0 0;
   height: 5px;
-  background: #19C2BA;
+  background: #0FD680;
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 360ms cubic-bezier(.2, .8, .2, 1);
 }
 .teacher-workspace .assignment-mode b { font-size: 11px; font-weight: 800; text-transform: uppercase; }
 .teacher-workspace .assignment-mode strong { color: inherit; font-size: clamp(22px, 2.4vw, 34px); line-height: 1; }
-.teacher-workspace .assignment-mode input + span small { color: #8AA7B1; font-size: 10px; font-weight: 800; text-transform: uppercase; }
-.teacher-workspace .assignment-mode input:checked + span { color: #05161A; background: #19C2BA; box-shadow: none; }
+.teacher-workspace .assignment-mode input + span small { color: #595959; font-size: 10px; font-weight: 800; text-transform: uppercase; }
+.teacher-workspace .assignment-mode input:checked + span { color: #111111; background: #0FD680; box-shadow: none; }
 .teacher-workspace .assignment-mode input:checked + span::after { transform: scaleX(1); }
-.teacher-workspace .assignment-mode label:nth-of-type(2) input + span::after { background: #4A7A85; }
+.teacher-workspace .assignment-mode label:nth-of-type(2) input + span::after { background: #4F4F4F; }
 @media (hover: hover) {
-  .teacher-workspace .assignment-mode input:not(:checked) + span:hover { color: #EAF6F7; background: #0B262C; }
+  .teacher-workspace .assignment-mode input:not(:checked) + span:hover { color: #111111; background: #FFFFFF; }
 }
 
 /* Асимметричная сетка одновременно показывает весь бриф и настройки отправки. */
@@ -456,37 +456,37 @@
 .assignment-brief,
 .assignment-settings { padding: 20px 28px; }
 .assignment-brief { display: grid; align-content: start; gap: 14px; }
-.assignment-settings { border-left: 1px solid #1E4952; background: rgba(18, 54, 62, 0.56); }
-.assignment-section-number { display: block; margin-bottom: 2px; color: #8AA7B1; font-size: 9px; font-weight: 900; text-transform: uppercase; }
-.teacher-workspace .assignment-studio label { display: grid; gap: 7px; color: #EAF6F7; font-size: 11px; font-weight: 850; text-transform: uppercase; }
+.assignment-settings { border-left: 1px solid #E5E5E5; background: rgba(229, 229, 229, 0.56); }
+.assignment-section-number { display: block; margin-bottom: 2px; color: #595959; font-size: 9px; font-weight: 900; text-transform: uppercase; }
+.teacher-workspace .assignment-studio label { display: grid; gap: 7px; color: #111111; font-size: 11px; font-weight: 850; text-transform: uppercase; }
 .teacher-workspace .assignment-studio :is(input, select, textarea) {
   border: 0;
-  border-bottom: 1px solid #2F5F69;
+  border-bottom: 1px solid #BDBDBD;
   border-radius: 0;
-  color: #EAF6F7;
-  background: rgba(11, 38, 44, 0.64);
+  color: #111111;
+  background: rgba(255, 255, 255, 0.64);
   font-size: 14px;
   transition: border-color 180ms ease, background-color 180ms ease;
 }
 .teacher-workspace .assignment-studio :is(input, select, textarea):focus {
   outline: 0;
-  border-color: #4A7A85;
-  background: #0B262C;
-  box-shadow: inset 0 -2px #3E5A66;
+  border-color: #C7C7C7;
+  background: #FFFFFF;
+  box-shadow: inset 0 -2px #4D4D4D;
 }
 .teacher-workspace .assignment-studio textarea { min-height: 140px; resize: vertical; }
 .assignment-recipient { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 14px 0 16px; }
 .assignment-recipient label > span { display: flex; align-items: center; gap: 6px; }
 
 /* Материалы собраны в три быстрых канала вместо длинного вертикального списка. */
-.teacher-workspace .assignment-materials { gap: 0; padding: 0; border-top: 1px solid #1E4952; }
-.teacher-workspace .assignment-materials .workspace-material-title { min-height: 42px; color: #EAF6F7; }
-.teacher-workspace .assignment-materials label { grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 48px; padding: 5px 0; border-bottom-color: #1E4952; }
-.teacher-workspace .assignment-materials label > span { min-width: 0; color: #9CC4D4; }
-.teacher-workspace .assignment-materials label > span small { margin-left: auto; color: #8AA7B1; font-size: 8px; }
+.teacher-workspace .assignment-materials { gap: 0; padding: 0; border-top: 1px solid #E5E5E5; }
+.teacher-workspace .assignment-materials .workspace-material-title { min-height: 42px; color: #111111; }
+.teacher-workspace .assignment-materials label { grid-template-columns: 112px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 48px; padding: 5px 0; border-bottom-color: #E5E5E5; }
+.teacher-workspace .assignment-materials label > span { min-width: 0; color: #555555; }
+.teacher-workspace .assignment-materials label > span small { margin-left: auto; color: #595959; font-size: 8px; }
 .teacher-workspace .assignment-materials input { min-width: 0; min-height: 35px; padding: 7px 9px; font-size: 12px; text-transform: none; }
-.teacher-workspace .assignment-materials input[type="file"] { padding: 4px; background: rgba(11, 38, 44, 0.72); }
-.teacher-workspace .assignment-materials input::file-selector-button { margin-right: 7px; padding: 7px 9px; border-radius: 4px; background: #19C2BA; font-size: 10px; }
+.teacher-workspace .assignment-materials input[type="file"] { padding: 4px; background: rgba(255, 255, 255, 0.72); }
+.teacher-workspace .assignment-materials input::file-selector-button { margin-right: 7px; padding: 7px 9px; border-radius: 4px; background: #0FD680; font-size: 10px; }
 
 /* Панель отправки завершает форму контрастным движущимся действием. */
 .assignment-studio-footer {
@@ -496,29 +496,29 @@
   gap: 20px;
   min-height: 70px;
   padding: 12px 28px;
-  border-top: 1px solid #1E4952;
-  background: #0B262C;
+  border-top: 1px solid #E5E5E5;
+  background: #FFFFFF;
 }
-.assignment-studio-footer p { display: flex; align-items: center; gap: 12px; margin: 0; color: #8AA7B1; font-size: 10px; font-weight: 800; text-transform: uppercase; }
-.assignment-studio-footer p span { color: #2DD4CF; font-size: 20px; }
+.assignment-studio-footer p { display: flex; align-items: center; gap: 12px; margin: 0; color: #595959; font-size: 10px; font-weight: 800; text-transform: uppercase; }
+.assignment-studio-footer p span { color: #333333; font-size: 20px; }
 .teacher-workspace .assignment-studio-footer .workspace-actions { margin: 0; }
 .teacher-workspace .assignment-studio-footer .button { min-height: 44px; border-radius: 4px; }
-.teacher-workspace .assignment-studio-footer .button.secondary { border-color: transparent; color: #A9C3CB; background: transparent; }
+.teacher-workspace .assignment-studio-footer .button.secondary { border-color: transparent; color: #4D4D4D; background: transparent; }
 .teacher-workspace .assignment-studio-footer .assignment-send {
   position: relative;
   min-width: 210px;
   justify-content: space-between;
   overflow: hidden;
   border: 0;
-  color: #05161A;
-  background: #19C2BA;
+  color: #111111;
+  background: #0FD680;
   box-shadow: none;
 }
 .teacher-workspace .assignment-studio-footer .assignment-send::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, #4A7A85, #19C2BA);
+  background: linear-gradient(90deg, #4F4F4F, #0B0B0B);
   transform: translateX(-102%);
   transition: transform 420ms cubic-bezier(.2, .8, .2, 1);
 }
@@ -541,7 +541,7 @@
   .teacher-workspace .assignment-mode input + span { grid-template-columns: 1fr; gap: 4px; min-height: 88px; padding: 14px 16px; }
   .teacher-workspace .assignment-mode input + span small { display: none; }
   .assignment-studio-grid { grid-template-columns: 1fr; }
-  .assignment-settings { border-top: 1px solid #1E4952; border-left: 0; }
+  .assignment-settings { border-top: 1px solid #E5E5E5; border-left: 0; }
 }
 @media (max-width: 520px) {
   .assignment-recipient { grid-template-columns: 1fr; }
@@ -564,35 +564,35 @@
   align-items: center;
   min-height: 120px;
   padding: 28px;
-  border: 1px solid #1E4952;
+  border: 1px solid #E5E5E5;
   border-radius: 8px;
-  color: #8AA7B1;
-  background: #0B262C;
+  color: #595959;
+  background: #FFFFFF;
   font-size: 14px;
 }
 .schedule-overview-header { display: flex; align-items: end; flex-wrap: wrap; gap: 16px 32px; }
 .schedule-overview-header > div:first-child { margin-right: auto; }
-.schedule-overview-header > div:first-child > span { color: #2DD4CF; font: 11px 'IBM Plex Mono', monospace; text-transform: uppercase; }
+.schedule-overview-header > div:first-child > span { color: #333333; font: 11px 'IBM Plex Mono', monospace; text-transform: uppercase; }
 .learning-workspace .schedule-overview-header h2 { margin: 12px 0 0; font-size: 36px; line-height: 1.15; }
 .schedule-balance { display: flex; align-items: baseline; gap: 10px; }
 .schedule-balance strong { font: 650 44px/1 'Space Grotesk Variable', 'Space Grotesk', 'Manrope Variable', sans-serif; }
-.schedule-balance span { color: #8AA7B1; font: 11px/1.3 'IBM Plex Mono', monospace; text-transform: uppercase; }
+.schedule-balance span { color: #595959; font: 11px/1.3 'IBM Plex Mono', monospace; text-transform: uppercase; }
 .schedule-add {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   min-height: 44px;
   padding: 0 18px;
-  border: 1px solid #19C2BA;
+  border: 1px solid #0FD680;
   border-radius: 999px;
-  color: #05161A;
-  background: #19C2BA;
+  color: #111111;
+  background: #0FD680;
   font-weight: 700;
   cursor: pointer;
   transition: background-color 220ms ease, border-color 220ms ease, color 220ms ease, transform 180ms ease;
 }
 .schedule-add svg { transition: transform 300ms cubic-bezier(.2, .8, .2, 1); }
-.schedule-add:hover:not(:disabled) { border-color: #19C2BA; color: #05161A; background: #19C2BA; transform: translateY(-2px); }
+.schedule-add:hover:not(:disabled) { border-color: #0FD680; color: #111111; background: #0FD680; transform: translateY(-2px); }
 .schedule-add:hover:not(:disabled) svg { transform: rotate(90deg); }
 .schedule-add:disabled { opacity: .45; cursor: not-allowed; }
 
@@ -616,37 +616,37 @@
   min-width: 0;
   min-height: 248px;
   padding: 24px;
-  border: 1px solid #1E4952;
+  border: 1px solid #E5E5E5;
   border-radius: 8px;
-  color: #EAF6F7;
-  background: #0B262C;
+  color: #111111;
+  background: #FFFFFF;
   transition: transform 380ms cubic-bezier(.2, .8, .2, 1), box-shadow 380ms ease, border-color 220ms ease;
 }
-.schedule-slot:first-child { border-color: #072E33; color: #EEF4F5; background: #0A3339; }
-.schedule-slot-index { position: absolute; top: 22px; right: 24px; color: #8AA7B1; font-size: 11px; }
-.schedule-slot:first-child .schedule-slot-index { color: #8CA5AE; }
+.schedule-slot:first-child { border-color: #1A1A1A; color: #F5F5F5; background: #1A1A1A; }
+.schedule-slot-index { position: absolute; top: 22px; right: 24px; color: #595959; font-size: 11px; }
+.schedule-slot:first-child .schedule-slot-index { color: #8F8F8F; }
 .schedule-slot time { display: grid; gap: 8px; }
-.schedule-slot time small { color: #2DD4CF; font: 11px 'IBM Plex Mono', monospace; text-transform: uppercase; }
+.schedule-slot time small { color: #333333; font: 11px 'IBM Plex Mono', monospace; text-transform: uppercase; }
 .schedule-slot time strong { font: 650 44px/1 'Space Grotesk Variable', 'Space Grotesk', 'Manrope Variable', sans-serif; transition: color 220ms ease; }
 .schedule-slot:first-child time small,
-.schedule-slot:first-child time strong { color: #7DD3F0; }
+.schedule-slot:first-child time strong { color: #FFFFFF; }
 .schedule-slot-main { display: grid; gap: 6px; min-width: 0; }
 .schedule-slot-main > strong { overflow: hidden; font-size: 19px; text-overflow: ellipsis; white-space: nowrap; }
-.schedule-slot-main > span { display: flex; align-items: center; gap: 6px; color: #8AA7B1; font-size: 13px; }
-.schedule-slot:first-child .schedule-slot-main > span { color: #C3D4D9; }
-.schedule-slot-actions { display: flex; gap: 8px; min-height: 36px; margin-top: auto; padding-top: 16px; border-top: 1px solid #0A333922; }
-.schedule-slot:first-child .schedule-slot-actions { border-color: #EEF4F533; }
+.schedule-slot-main > span { display: flex; align-items: center; gap: 6px; color: #595959; font-size: 13px; }
+.schedule-slot:first-child .schedule-slot-main > span { color: #C9C9C9; }
+.schedule-slot-actions { display: flex; gap: 8px; min-height: 36px; margin-top: auto; padding-top: 16px; border-top: 1px solid #11111122; }
+.schedule-slot:first-child .schedule-slot-actions { border-color: #F5F5F533; }
 .schedule-slot-actions .workspace-icon { width: 36px; height: 36px; }
-.schedule-slot:first-child .workspace-icon { border-color: #3E5A66; color: #EEF4F5; background: #24576B; }
-.schedule-slot .workspace-icon:hover { border-color: #19C2BA; color: #05161A; background: #19C2BA; }
-.schedule-slot-actions .danger:hover { border-color: #B3261E; color: #FFFFFF; background: #B3261E; }
+.schedule-slot:first-child .workspace-icon { border-color: #333333; color: #EDEDED; background: #333333; }
+.schedule-slot .workspace-icon:hover { border-color: #0FD680; color: #111111; background: #0FD680; }
+.schedule-slot-actions .danger:hover { border-color: #B3261E; color: #111111; background: #B3261E; }
 @media (hover: hover) {
-  .schedule-slot:hover { border-color: #19C2BA; transform: translateY(-6px); box-shadow: 0 24px 46px #12A39C2B; }
-  .schedule-slot:not(:first-child):hover time strong { color: #2DD4CF; }
+  .schedule-slot:hover { border-color: #111111; transform: translateY(-6px); box-shadow: 0 24px 46px #3333332B; }
+  .schedule-slot:not(:first-child):hover time strong { color: #333333; }
 }
-.schedule-empty { display: flex; align-items: center; gap: 14px; min-width: 300px; padding: 28px; border: 1px dashed #2F5F69; border-radius: 8px; color: #8AA7B1; background: #0B262C; }
+.schedule-empty { display: flex; align-items: center; gap: 14px; min-width: 300px; padding: 28px; border: 1px dashed #BDBDBD; border-radius: 8px; color: #595959; background: #FFFFFF; }
 .schedule-empty p { display: grid; gap: 3px; margin: 0; }
-.schedule-empty strong { color: #EAF6F7; font-size: 15px; }
+.schedule-empty strong { color: #111111; font-size: 15px; }
 .schedule-empty span { font-size: 13px; }
 
 /* Форма нового урока появляется поверх ленты и сохраняет тот же редакционный ритм. */
@@ -657,7 +657,7 @@
   display: grid;
   place-items: center;
   padding: 20px;
-  background: rgba(2, 12, 14, 0.7);
+  background: rgba(26, 26, 26, 0.7);
   backdrop-filter: blur(14px);
 }
 .lesson-planner {
@@ -665,23 +665,23 @@
   gap: 18px;
   width: min(720px, 100%);
   padding: 26px;
-  border: 1px solid #1E4952;
+  border: 1px solid #E5E5E5;
   border-radius: 8px;
-  background: #061B20;
+  background: #F4F4F4;
   box-shadow: 0 32px 100px rgba(0, 0, 0, 0.36);
 }
 .lesson-planner header { display: grid; grid-template-columns: 1fr auto; align-items: center; }
-.lesson-planner header > span { grid-column: 1; color: #2DD4CF; font-size: 9px; font-weight: 900; text-transform: uppercase; }
-.learning-workspace .lesson-planner header h2 { grid-column: 1; margin-top: 4px; color: #EAF6F7; font-size: 34px; }
+.lesson-planner header > span { grid-column: 1; color: #333333; font-size: 9px; font-weight: 900; text-transform: uppercase; }
+.learning-workspace .lesson-planner header h2 { grid-column: 1; margin-top: 4px; color: #111111; font-size: 34px; }
 .lesson-planner header button { grid-column: 2; grid-row: 1 / 3; }
 .lesson-planner-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.lesson-planner label { display: grid; gap: 7px; margin: 0; color: #9CC4D4; font-size: 10px; font-weight: 850; text-transform: uppercase; }
-.lesson-planner :is(input, select) { width: 100%; min-height: 44px; border: 0; border-bottom: 1px solid #2F5F69; border-radius: 0; background: #0B262C; }
-.lesson-planner :is(input, select):focus { outline: 0; border-color: #4A7A85; box-shadow: inset 0 -2px #3E5A66; }
+.lesson-planner label { display: grid; gap: 7px; margin: 0; color: #555555; font-size: 10px; font-weight: 850; text-transform: uppercase; }
+.lesson-planner :is(input, select) { width: 100%; min-height: 44px; border: 0; border-bottom: 1px solid #BDBDBD; border-radius: 0; background: #FFFFFF; }
+.lesson-planner :is(input, select):focus { outline: 0; border-color: #C7C7C7; box-shadow: inset 0 -2px #4D4D4D; }
 .lesson-planner footer { display: flex; justify-content: flex-end; gap: 10px; padding-top: 4px; }
 .lesson-planner footer .button { border-radius: 4px; }
-.lesson-planner footer .button.primary { color: #05161A; background: #19C2BA; }
-.lesson-planner footer .button.primary:hover { background: #4A7A85; }
+.lesson-planner footer .button.primary { color: #111111; background: #0FD680; }
+.lesson-planner footer .button.primary:hover { background: #4F4F4F; }
 
 /* На телефоне лента остаётся горизонтальной, а планировщик становится одноколоночным. */
 @media (max-width: 720px) {
@@ -704,7 +704,7 @@
   display: grid;
   place-items: center;
   padding: clamp(16px, 3vw, 38px);
-  background: rgba(2, 12, 14, 0.54);
+  background: rgba(26, 26, 26, 0.54);
   backdrop-filter: blur(14px) saturate(105%);
   animation: workspace-panel-fade 220ms ease both;
 }
@@ -714,10 +714,10 @@
   width: min(1320px, 100%);
   height: min(760px, calc(100dvh - 160px));
   overflow: hidden;
-  border: 1px solid #1E4952;
+  border: 1px solid #E5E5E5;
   border-radius: 8px;
-  color: #EAF6F7;
-  background: #061B20;
+  color: #111111;
+  background: #F4F4F4;
   box-shadow: 0 38px 110px rgba(0, 0, 0, 0.28);
   animation: workspace-panel-enter 320ms cubic-bezier(.2, .8, .2, 1) both;
 }
@@ -735,15 +735,15 @@
   justify-content: space-between;
   min-height: 88px;
   padding: 16px 22px;
-  border-bottom: 1px solid #1E4952;
-  background: rgba(11, 38, 44, 0.92);
+  border-bottom: 1px solid #E5E5E5;
+  background: rgba(255, 255, 255, 0.92);
 }
 .workspace-panel-heading { display: flex; align-items: center; gap: 18px; }
 .workspace-panel-back-slot { display: grid; place-items: center; flex: 0 0 36px; width: 36px; height: 36px; }
-.workspace-panel-heading > .workspace-panel-index { min-width: 42px; color: #2DD4CF; font: 650 32px/1 'Space Grotesk Variable', 'Space Grotesk', 'Manrope Variable', sans-serif; }
-.workspace-panel-heading > div { padding-left: 18px; border-left: 1px solid #1E4952; }
-.workspace-panel-heading small { color: #2DD4CF; font-size: 11px; text-transform: uppercase; }
-.learning-workspace .workspace-panel-heading h2 { margin-top: 3px; color: #EAF6F7; font-size: clamp(25px, 3vw, 38px); line-height: 1; }
+.workspace-panel-heading > .workspace-panel-index { min-width: 42px; color: #333333; font: 650 32px/1 'Space Grotesk Variable', 'Space Grotesk', 'Manrope Variable', sans-serif; }
+.workspace-panel-heading > div { padding-left: 18px; border-left: 1px solid #E5E5E5; }
+.workspace-panel-heading small { color: #333333; font-size: 11px; text-transform: uppercase; }
+.learning-workspace .workspace-panel-heading h2 { margin-top: 3px; color: #111111; font-size: clamp(25px, 3vw, 38px); line-height: 1; }
 .workspace-panel-close,
 .workspace-panel-back {
   display: grid;
@@ -751,16 +751,16 @@
   width: 42px;
   height: 42px;
   padding: 0;
-  border: 1px solid #1E4952;
+  border: 1px solid #E5E5E5;
   border-radius: 4px;
-  color: #9CC4D4;
-  background: #0B262C;
+  color: #555555;
+  background: #FFFFFF;
   cursor: pointer;
   transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease, transform 180ms ease;
 }
 .workspace-panel-back { width: 36px; height: 36px; }
-.workspace-panel-close:hover { color: #05161A; border-color: #19C2BA; background: #19C2BA; transform: rotate(90deg); }
-.workspace-panel-back:hover { color: #05161A; border-color: #19C2BA; background: #19C2BA; transform: translateX(-3px); }
+.workspace-panel-close:hover { color: #111111; border-color: #0FD680; background: #0FD680; transform: rotate(90deg); }
+.workspace-panel-back:hover { color: #111111; border-color: #0FD680; background: #0FD680; transform: translateX(-3px); }
 
 /* Внутри окна остаётся только текущая задача, без дополнительных декоративных секций. */
 .workspace-panel-body {
@@ -771,7 +771,7 @@
 }
 .workspace-panel-body > :is(.workspace-inbox, .workspace-contacts) { max-width: none; }
 .workspace-panel-body .workspace-section-heading { min-height: 42px; margin-bottom: 18px; }
-.workspace-panel-body .workspace-section-heading > p { margin: 0; color: #8AA7B1; font: 11px 'IBM Plex Mono', monospace; text-transform: uppercase; }
+.workspace-panel-body .workspace-section-heading > p { margin: 0; color: #595959; font: 11px 'IBM Plex Mono', monospace; text-transform: uppercase; }
 .workspace-panel-body .data-table-shell {
   overflow-x: auto;
   padding: 0 8px 10px;
@@ -782,8 +782,8 @@
 .workspace-panel-body .workspace-detail > h2 { font-size: clamp(30px, 4vw, 52px); }
 .workspace-panel-body .workspace-link-form {
   padding: 18px;
-  border-left: 4px solid #4A7A85;
-  background: #061B20;
+  border-left: 4px solid #C7C7C7;
+  background: #F4F4F4;
 }
 
 /* На телефоне окно занимает всё пространство под общим хедером. */
@@ -804,3 +804,39 @@
   .workspace-panel-close:hover,
   .workspace-panel-back:hover { transform: none; }
 }
+
+/* ---------- Зелёный акцент кабинета: всё, на что можно нажать, отвечает фирменным #0FD680 ---------- */
+.workspace-intro .workspace-eyebrow { color: #0FD680; }
+.workspace-intro .workspace-icon:hover:not(:disabled) { border-color: #0FD680; color: #111111; background: #0FD680; }
+.learning-workspace .workspace-icon:hover:not(:disabled):not(.danger) { border-color: #0FD680; color: #111111; background: #0FD680; }
+
+@media (hover: hover) {
+  .workspace-portals button:hover { border-color: #0FD680; box-shadow: 0 26px 50px #0FD68033; }
+  .workspace-portals button:hover .workspace-portal-meta strong { color: #0FD680; }
+  .schedule-slot:hover { border-color: #0FD680; box-shadow: 0 24px 46px #0FD68026; }
+  .schedule-slot:not(:first-child):hover time strong { color: #0FD680; }
+}
+.workspace-portals button.active { border-color: #0FD680; }
+.workspace-portals button.active .workspace-portal-meta strong { color: #0FD680; }
+
+/* Строка таблицы: зелёная полоса слева и зелёное название. */
+.learning-workspace .data-table tbody tr:hover td:first-child { border-left-color: #0FD680; box-shadow: inset 3px 0 0 #0FD680; }
+.learning-workspace .workspace-title-link:hover { color: #0FD680; text-decoration: none; }
+
+/* Входящие и материалы. */
+.workspace-inbox button { box-shadow: inset 0 0 0 #0FD680; transition: background-color 180ms ease, box-shadow 220ms ease; }
+.workspace-inbox button:hover { background: #F4F4F4; box-shadow: inset 3px 0 0 #0FD680; }
+.workspace-inbox button:hover strong { color: #111111; }
+.workspace-materials > :is(a, button) { transition: border-color 180ms ease, background-color 180ms ease; }
+.workspace-materials > :is(a, button):hover { border-color: #0FD680; background: #FFFFFF; }
+.workspace-materials > :is(a, button):hover svg { color: #0FD680; }
+
+/* Переключатель «задание / классная работа» у преподавателя. */
+@media (hover: hover) {
+  .teacher-workspace .assignment-mode input:not(:checked) + span:hover { color: #0FD680; background: #FFFFFF; }
+}
+
+.lesson-planner footer .button.primary:hover { background: #5EE6AC; }
+
+/* Метки разделов — тот же тёмно-зелёный, что у меток на главной. */
+.schedule-overview-header > div:first-child > span { color: #087C4A; }

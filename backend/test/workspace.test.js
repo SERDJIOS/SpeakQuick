@@ -379,3 +379,34 @@ test('video attachments stream inline with range support; other files stay downl
   await api.post(`/api/workspace/homework/${archive._id}/attachments/${archive.attachment._id}/link`)
     .set(auth(users.student)).send({ purpose: 'stream' }).expect(400);
 });
+
+test('profile photo is validated, shown to the linked teacher and can be removed', async () => {
+  // Минимальный валидный PNG 1×1.
+  const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+  await api.put('/api/auth/me/avatar').send({ image: png }).expect(401);
+  await api.put('/api/auth/me/avatar').set(auth(users.student)).send({ image: 'data:image/png;base64,' + Buffer.from('<svg/>').toString('base64') }).expect(400);
+  await api.put('/api/auth/me/avatar').set(auth(users.student)).send({ image: 'data:image/svg+xml;base64,PHN2Zy8+' }).expect(400);
+
+  const saved = await api.put('/api/auth/me/avatar').set(auth(users.student)).send({ image: png }).expect(200);
+  const version = saved.body.user.avatarVersion;
+  assert.ok(version > 0);
+
+  const photo = await api.get(`/api/users/${users.student.id}/avatar?v=${version}`).expect(200);
+  assert.equal(photo.headers['content-type'], 'image/png');
+  assert.equal(photo.headers['cross-origin-resource-policy'], 'cross-origin');
+  assert.match(photo.headers['cache-control'], /immutable/);
+
+  // Учитель видит фото ученика через контакты кабинета, двоичные данные в ответ не попадают.
+  const workspace = await api.get('/api/workspace').set(auth(users.teacher)).expect(200);
+  const contact = workspace.body.contacts.find(item => item.id === users.student.id);
+  assert.equal(contact.avatarVersion, version);
+  assert.ok(!JSON.stringify(workspace.body).includes('iVBORw0KGgo'));
+
+  const renamed = await api.patch('/api/auth/me').set(auth(users.student)).send({ name: '  Leo Martin  ' }).expect(200);
+  assert.equal(renamed.body.user.name, 'Leo Martin');
+  await api.patch('/api/auth/me').set(auth(users.student)).send({ name: 'L' }).expect(400);
+
+  await api.delete('/api/auth/me/avatar').set(auth(users.student)).expect(200);
+  await api.get(`/api/users/${users.student.id}/avatar`).expect(404);
+  await api.get('/api/users/not-an-id/avatar').expect(400);
+});
