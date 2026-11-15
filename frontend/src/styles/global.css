@@ -1254,3 +1254,13 @@ p { color: #595959; line-height: 1.55; }
 /* Экран загрузки на любом экране: слово с точкой всегда помещается в ширину с запасом. */
 .speakquick-loader-word { font-size: min(86px, 15vw); max-width: calc(100vw - 32px); }
 .speakquick-loader { width: 100vw; height: 100dvh; inset: 0; overflow: hidden; }
+
+/* Форма входа/регистрации «въезжает» после перехода и коротко подсвечивается зелёным. */
+.auth-card.is-arriving { animation: auth-card-arrive 900ms cubic-bezier(.2, .8, .2, 1) backwards; }
+/* Подсветка — через outline, чтобы не затирать собственную тень карточки. */
+@keyframes auth-card-arrive {
+  0% { opacity: 0; transform: translateY(36px) scale(.98); outline: 0 solid #0FD68000; outline-offset: 0; }
+  45% { opacity: 1; transform: translateY(0) scale(1); outline: 6px solid #0FD68059; outline-offset: 2px; }
+  100% { outline: 0 solid #0FD68000; outline-offset: 2px; }
+}
+@media (prefers-reduced-motion: reduce) { .auth-card.is-arriving { animation: none; } }

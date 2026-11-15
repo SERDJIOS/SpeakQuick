@@ -2,6 +2,7 @@ import { BrowserRouter, Link, Route, Routes, useParams } from 'react-router-dom'
 import { PrivacyControls } from '../components/privacy/PrivacyControls.jsx';
 import { LanguageSwitcher } from '../components/language/LanguageSwitcher.jsx';
 import { MainHeader } from '../components/navigation/MainHeader.jsx';
+import { RouteScroll } from '../components/navigation/RouteScroll.jsx';
 import { SiteFooter } from '../components/footer/SiteFooter.jsx';
 import { SpeakQuickLoader } from '../components/transitions/SpeakQuickLoader.jsx';
 import { ForgotPasswordPage } from '../pages/ForgotPasswordPage.jsx';
@@ -24,6 +25,7 @@ export function AppRouter() {
       <I18nProvider>
        <AuthProvider>
         <SpeakQuickLoader />
+        <RouteScroll />
         <MainHeader />
         <Routes>
           <Route path="/" element={<LandingPage />} />
