@@ -5,6 +5,7 @@ import { Homework, HOMEWORK_TYPES } from '../models/Homework.js';
 import { HOMEWORK_GRADES } from '../models/HomeworkSubmission.js';
 import { Lesson, LESSON_STATUSES } from '../models/Lesson.js';
 import { LessonPackage } from '../models/LessonPackage.js';
+import { ContactMessage } from '../models/ContactMessage.js';
 import { Notification } from '../models/Notification.js';
 import { StudentProfile } from '../models/StudentProfile.js';
 import { User } from '../models/User.js';
@@ -29,10 +30,20 @@ const CALENDAR_MAX_DAYS = 62;
 
 export async function initializeWorkspace() {
   // Transactions need collections and unique indexes before the first write.
-  await Promise.all([Homework, Lesson, LessonPackage, Notification, StudentProfile].map(async model => {
+  await Promise.all([Homework, Lesson, LessonPackage, Notification, StudentProfile, ContactMessage].map(async model => {
     await model.createCollection();
+    if (model === Notification) await dropLegacyNotificationIndex();
     await model.createIndexes();
   }));
+}
+
+// Раньше уникальный индекс {homework, type} действовал на все уведомления, и уведомления без домашнего
+// задания (запись на пробный урок) конфликтовали бы друг с другом. Новый индекс — частичный, с тем же именем,
+// поэтому старый удаляем один раз; данные уведомлений при этом не меняются.
+async function dropLegacyNotificationIndex() {
+  const indexes = await Notification.collection.indexes();
+  const legacy = indexes.find(index => index.name === 'homework_1_type_1' && !index.partialFilterExpression);
+  if (legacy) await Notification.collection.dropIndex(legacy.name);
 }
 
 export async function getWorkspace(user) {
@@ -76,7 +87,7 @@ export async function getWorkspace(user) {
     lessonsScheduled: balances.reduce((sum, balance) => sum + balance.scheduled, 0),
     lessonsAwaitingClose: awaitingClose,
     notifications: notifications.map(item => ({
-      id: item._id.toString(), homeworkId: item.homework.toString(), title: item.title,
+      id: item._id.toString(), type: item.type, homeworkId: item.homework ? item.homework.toString() : null, title: item.title,
       message: item.message, readAt: item.readAt, createdAt: item.createdAt, emailStatus: item.emailStatus,
     })),
     unreadCount,

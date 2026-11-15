@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import {
+  ArrowRight,
   BookOpenCheck,
   GraduationCap,
   MessageSquareText,
@@ -13,6 +14,7 @@ import { LandingSignalCard } from '../components/landing/LandingSignalCard.jsx';
 import { LandingQuoteMarquee } from '../components/landing/LandingQuoteMarquee.jsx';
 import { CourseJourney } from '../components/landing/CourseJourney.jsx';
 import { WordBlob } from '../components/landing/WordBlob.jsx';
+import { ShaderBackground } from '../components/ui/ShaderBackground.jsx';
 import { usePointerGlow } from '../hooks/usePointerGlow.js';
 
 const pillarKeys = [
@@ -75,13 +77,30 @@ export function LandingPage() {
       <section className="learning-overview" aria-label={t('landing.pathsLabel')}>
       <div className="learning-paths">
         <article className="learning-path learning-path--teacher" data-reveal="right">
+          <ShaderBackground />
           <div className="learning-path-topline">
             <span>02 / {t('landing.pathLabel')}</span>
             <span>{t('landing.availableNow')}</span>
           </div>
-          <h2>{t('landing.teacherPathTitle')}</h2>
-          <p>{t('landing.teacherPathCopy')}</p>
-          <p className="learning-path-detail">{t('landing.teacherPathDetail')}</p>
+          <div className="trial-offer">
+            <div className="trial-offer-copy">
+              <h2>{t('landing.trialTitle')}</h2>
+              <p>{t('landing.trialCopy')}</p>
+              <ul className="trial-offer-points">
+                <li>{t('landing.trialPoint1')}</li>
+                <li>{t('landing.trialPoint2')}</li>
+                <li>{t('landing.trialPoint3')}</li>
+              </ul>
+              <Link className="trial-offer-cta" to="/register?trial=1">
+                {t('landing.trialCta')}
+                <ArrowRight size={18} strokeWidth={1.8} aria-hidden="true" />
+              </Link>
+            </div>
+            <p className="trial-offer-discount">
+              <strong>−50%</strong>
+              <span>{t('landing.trialDiscount')}</span>
+            </p>
+          </div>
         </article>
       </div>
       </section>

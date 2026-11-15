@@ -1,4 +1,4 @@
-import { CalendarCheck, ClipboardCheck, PlayCircle, Video } from 'lucide-react';
+import { CalendarCheck, ClipboardCheck, PlayCircle, Send, Video } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { tutor } from '../config/tutor.js';
@@ -115,6 +115,10 @@ export function TutorPage() {
       <div>
         <Link className="button primary" to="/register">{t('tutor.ctaRegister')}</Link>
         <a className="button tutor-cta-secondary" href="/#courses">{t('tutor.ctaCourses')}</a>
+        {tutor.telegram && <a className="button tutor-cta-secondary tutor-cta-telegram" href={tutor.telegram} target="_blank" rel="noopener noreferrer">
+          <Send size={18} strokeWidth={1.8} aria-hidden="true" />
+          {t('tutor.ctaTelegram')}
+        </a>}
       </div>
     </section>
   </main>;

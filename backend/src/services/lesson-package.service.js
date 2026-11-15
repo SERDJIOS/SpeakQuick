@@ -79,7 +79,7 @@ export async function createPackage(teacher, values) {
   return created.id;
 }
 
-async function findDefaultTeacher() {
+export async function findDefaultTeacher() {
   const teacher = env.defaultTeacherEmail
     ? await User.findOne({ email: env.defaultTeacherEmail, role: 'teacher' })
     : await User.findOne({ role: 'teacher' }).sort({ createdAt: 1 });

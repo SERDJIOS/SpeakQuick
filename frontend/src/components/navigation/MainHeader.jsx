@@ -116,7 +116,7 @@ export function MainHeader() {
               <button className="landing-menu-close" type="button" aria-label={t('header.menuClose')} onClick={() => setMenuOpen(false)}><X size={24} /></button>
               <nav>
                 <a href={platformHref} aria-current={activeSection === 'platform' ? 'location' : undefined} onClick={handleMobileNavigation}><AnimatedNavLabel>{t('header.platform')}</AnimatedNavLabel></a>
-                <Link to="/tutor" aria-current={activeSection === 'tutor' ? 'page' : undefined} onClick={handleMobileNavigation}><AnimatedNavLabel>{t('header.tutor')}</AnimatedNavLabel></Link>
+                <Link to="/tutor" aria-current={activeSection === 'tutor' ? 'page' : undefined} onClick={handleMobileNavigation}><AnimatedNavLabel>{t('header.tutorShort')}</AnimatedNavLabel></Link>
                 <a href={coursesHref} aria-current={activeSection === 'courses' ? 'location' : undefined} onClick={handleMobileNavigation}><AnimatedNavLabel>{t('header.courses')}</AnimatedNavLabel></a>
                 <Link to={accountHref} aria-current={activeSection === 'account' ? 'page' : undefined} onClick={handleMobileNavigation}><AnimatedNavLabel>{accountLabel}</AnimatedNavLabel></Link>
               </nav>

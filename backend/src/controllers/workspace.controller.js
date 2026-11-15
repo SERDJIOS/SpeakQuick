@@ -2,6 +2,7 @@ import { unlink } from 'node:fs/promises';
 import * as workspace from '../services/workspace.service.js';
 import * as attachmentLinks from '../services/attachment-link.service.js';
 import * as lessonPackages from '../services/lesson-package.service.js';
+import { bookTrialForStudent } from '../services/trial.service.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
 export const getWorkspace = asyncHandler(async (req, res) => res.json(await workspace.getWorkspace(req.user)));
@@ -22,6 +23,10 @@ export const createPackage = asyncHandler(async (req, res) => {
 });
 export const purchasePackage = asyncHandler(async (req, res) => {
   const id = await lessonPackages.purchasePackage(req.user, req.body || {});
+  res.status(201).json({ id });
+});
+export const bookTrial = asyncHandler(async (req, res) => {
+  const id = await bookTrialForStudent(req.user, req.body || {});
   res.status(201).json({ id });
 });
 export const markPackagePaid = asyncHandler(async (req, res) => {

@@ -844,3 +844,70 @@
 /* Расписание не раздвигает страницу: лента уроков прокручивается внутри своей колонки. */
 .schedule-overview, .balance-overview { grid-template-columns: minmax(0, 1fr); min-width: 0; }
 .schedule-overview > *, .schedule-layout > * { min-width: 0; }
+
+/* ---------- Плитки разделов: чёрные квадраты с «живым» названием, как в футере ---------- */
+.workspace-tiles { gap: 20px; }
+.workspace-portals .workspace-tile {
+  position: relative;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: 22px;
+  overflow: hidden;
+  border: 1px solid #1A1A1A;
+  border-radius: 20px;
+  color: #F5F5F5;
+  background: #111111;
+  text-align: left;
+  cursor: pointer;
+  container-type: inline-size;
+  transition: transform 380ms cubic-bezier(.2, .8, .2, 1), box-shadow 380ms ease, border-color 220ms ease;
+}
+.workspace-tile::before { display: none !important; }
+/* Крупное название растягивается на ширину плитки: чем длиннее слово, тем мельче буквы. */
+.workspace-tile-word {
+  align-self: center;
+  display: flex;
+  padding-block: .2em;
+  justify-content: space-between;
+  min-width: 0;
+  user-select: none;
+}
+.workspace-tile-word span {
+  color: #F5F5F51F;
+  font: 700 calc(122cqi / var(--letters))/0.85 'Space Grotesk Variable', 'Space Grotesk', sans-serif;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  transition: color 520ms ease, text-shadow 520ms ease, transform 620ms cubic-bezier(.2, .8, .2, 1);
+  transition-delay: calc(var(--letter-index) * 32ms);
+}
+.workspace-tile-meta { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 4px 12px; }
+.workspace-tile-meta small { grid-row: 1 / 3; color: #0FD680; font: 400 12px/1 'IBM Plex Mono', monospace; }
+.workspace-tile-meta strong { font: 600 18px/1.2 'Space Grotesk Variable', 'Space Grotesk', sans-serif; }
+.workspace-tile-meta em { color: #8F8F8F; font: 400 11px/1.3 'IBM Plex Mono', monospace; font-style: normal; text-transform: uppercase; }
+/* Наведение, фокус с клавиатуры и открытый раздел — буквы загораются зелёной волной. */
+.workspace-tile:is(:hover, :focus-visible, .active) .workspace-tile-word span { color: #0FD680; text-shadow: 0 0 24px #0FD68066, 0 0 64px #0FD68026; transform: translateY(-6%); }
+.workspace-tile-word span:hover { color: #5EE6AC; transform: translateY(-12%); transition-delay: 0ms; }
+@media (hover: hover) {
+  .workspace-portals .workspace-tile:hover { transform: translateY(-6px); border-color: #0FD680; box-shadow: 0 24px 46px #0FD68026; }
+}
+.workspace-portals .workspace-tile.active { transform: none; border-color: #0FD680; }
+.workspace-tile:focus-visible { outline: 2px solid #0FD680; outline-offset: 4px; }
+@media (max-width: 760px) {
+  .workspace-tiles { grid-template-columns: 1fr; gap: 12px; }
+  .workspace-portals .workspace-tile { aspect-ratio: auto; min-height: 168px; }
+  .workspace-tile-word span { font-size: calc(112cqi / var(--letters)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .workspace-tile, .workspace-tile-word span { transition: none; }
+}
+
+/* Раздел «Материалы»: группы по заданиям. */
+.workspace-materials-list { display: grid; gap: 22px; }
+.workspace-materials-group .workspace-materials { margin: 10px 0 0; }
+.workspace-materials-title { padding: 0; border: 0; color: #111111; background: transparent; font: 650 17px/1.3 'Space Grotesk Variable', 'Space Grotesk', sans-serif; text-align: left; cursor: pointer; }
+.workspace-materials-title:hover { color: #087C4A; }
+.workspace-materials-title::before { display: none !important; }
+.workspace-materials-empty { display: grid; justify-items: center; gap: 10px; padding: 48px 16px; border: 1px dashed #E5E5E5; border-radius: 12px; color: #595959; text-align: center; }
+.workspace-materials-empty p { margin: 0; }

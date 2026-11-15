@@ -115,10 +115,12 @@ function BalanceCard({ balance, teacher, onAddPackage, onSaved }) {
             const state = item.status === 'pending' ? 'pending' : left > 0 ? 'active' : 'finished';
             return <li key={item.id} className={`balance-package ${state}`}>
               <div className="balance-package-title">
-                <strong>{item.course ? `${t('landing.' + item.course.language)} ${item.course.level} · ` : ''}{t('balance.packageOf', { count: item.lessonsTotal })}</strong>
+                <strong>{item.source === 'trial'
+                  ? t('balance.trialPackage', { language: t('landing.' + item.course?.language) })
+                  : `${item.course ? `${t('landing.' + item.course.language)} ${item.course.level ?? ''} · ` : ''}${t('balance.packageOf', { count: item.lessonsTotal })}`}</strong>
                 <span className={`balance-badge ${state}`}>{t(`balance.state.${state}`)}</span>
               </div>
-              <small>{[formatPrice(item), item.status === 'paid' ? t('balance.paidOn', { date: dateFormatter.format(new Date(item.paidAt)) }) : t(item.source === 'purchase' ? 'balance.orderedOn' : 'balance.createdOn', { date: dateFormatter.format(new Date(item.createdAt)) }), item.note].filter(Boolean).join(' · ')}</small>
+              <small>{[formatPrice(item), item.status === 'paid' ? t('balance.paidOn', { date: dateFormatter.format(new Date(item.paidAt)) }) : t(item.source === 'purchase' || item.source === 'trial' ? 'balance.orderedOn' : 'balance.createdOn', { date: dateFormatter.format(new Date(item.createdAt)) }), item.note].filter(Boolean).join(' · ')}</small>
               <div className="balance-meter" role="img" aria-label={t('balance.usedOf', { used: item.lessonsUsed, total: item.lessonsTotal })}>
                 <span style={{ width: `${(item.lessonsUsed / item.lessonsTotal) * 100}%` }} />
               </div>

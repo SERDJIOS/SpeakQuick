@@ -5,6 +5,8 @@ export const tutor = {
   photo: '/images/tutor/teacher.jpg',
   // Ссылка на YouTube или файл '/videos/intro.mp4'.
   video: null,
+  // Связь с преподавателем в Telegram. Заглушка: замените на ссылку вида 'https://t.me/username'.
+  telegram: 'https://t.me/',
   // Языки, которые ведёт преподаватель: 'english', 'german', 'spanish'.
   languages: [],
   // Цифры под заголовком: значение (число форматируется по языку сайта) + ключ подписи.

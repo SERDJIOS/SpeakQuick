@@ -151,3 +151,7 @@
 }
 /* Набегающие цифры не дёргают ширину: все цифры одной ширины. */
 .tutor-stats .count-up { font-variant-numeric: tabular-nums; }
+/* Связь с преподавателем в Telegram — третья кнопка рядом с «Смотреть курсы». */
+.tutor-cta .tutor-cta-telegram { display: inline-flex; align-items: center; justify-content: center; gap: 10px; }
+.tutor-cta .tutor-cta-telegram svg { transition: transform 200ms ease; }
+.tutor-cta .tutor-cta-telegram:hover svg { transform: translate(2px, -2px); }

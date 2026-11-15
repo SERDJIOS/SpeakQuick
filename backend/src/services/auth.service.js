@@ -1,9 +1,13 @@
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
+import mongoose from 'mongoose';
 import { env } from '../config/env.js';
 import { User, USER_ROLES } from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
+import { findDefaultTeacher } from './lesson-package.service.js';
+import { publishWorkspaceUpdate } from './realtime.service.js';
+import { createTrial, readTrialRequest } from './trial.service.js';
 
 const SALT_ROUNDS = 12;
 const RESET_TOKEN_TTL_MS = 1000 * 60 * 30;
@@ -21,7 +25,7 @@ export function signAccessToken(user) {
   );
 }
 
-export async function registerStudent({ name, email, password }) {
+export async function registerStudent({ name, email, password, trial = false, language, locale }) {
   const normalizedEmail = normalizeEmail(email);
   const existingUser = await User.findOne({ email: normalizedEmail }).lean();
 
@@ -29,13 +33,21 @@ export async function registerStudent({ name, email, password }) {
     throw new ApiError(409, 'A user with this email already exists.');
   }
 
+  // Запись на пробный урок проверяется до создания аккаунта.
+  const trialRequest = trial ? readTrialRequest({ language, locale }) : null;
+  const teacher = trialRequest ? await findDefaultTeacher() : null;
   const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
-  const user = await User.create({
-    name: name.trim(),
-    email: normalizedEmail,
-    passwordHash,
-    role: USER_ROLES.STUDENT,
-  });
+  const fields = { name: name.trim(), email: normalizedEmail, passwordHash, role: USER_ROLES.STUDENT };
+
+  // С пробным уроком аккаунт, абонемент и уведомления создаются одной транзакцией.
+  const user = trialRequest
+    ? await mongoose.connection.transaction(async session => {
+      const [created] = await User.create([fields], { session });
+      await createTrial(created, teacher, trialRequest, session);
+      return created;
+    })
+    : await User.create(fields);
+  if (teacher) publishWorkspaceUpdate([teacher.id, user.id]);
 
   return {
     user: user.toSafeJSON(),

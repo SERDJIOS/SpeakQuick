@@ -16,6 +16,8 @@ workspaceRouter.patch('/lessons/:id/status', roleMiddleware('teacher', 'admin'),
 // Абонементы заводит и отмечает оплаченными учитель; ученик видит свой баланс в workspace.
 workspaceRouter.post('/packages', roleMiddleware('teacher', 'admin'), controller.createPackage);
 workspaceRouter.post('/purchases', roleMiddleware('student'), controller.purchasePackage);
+// Пробный урок со скидкой для уже зарегистрированного ученика; новые ученики записываются при регистрации.
+workspaceRouter.post('/trial', roleMiddleware('student'), controller.bookTrial);
 workspaceRouter.patch('/packages/:id/paid', roleMiddleware('teacher', 'admin'), controller.markPackagePaid);
 workspaceRouter.delete('/packages/:id', roleMiddleware('teacher', 'admin'), controller.deletePackage);
 // Авторизация выполняется до разбора multipart, чтобы посторонние не могли загружать файлы.

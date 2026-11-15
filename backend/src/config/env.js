@@ -34,6 +34,9 @@ export const env = {
   defaultTeacherEmail: optionalEnv('DEFAULT_TEACHER_EMAIL', '').toLowerCase(),
   rateLimitWindowMs: Number(optionalEnv('RATE_LIMIT_WINDOW_MS', 15 * 60 * 1000)),
   rateLimitMax: Number(optionalEnv('RATE_LIMIT_MAX', 300)),
+  // Куда приходят вопросы из формы на сайте (письмом). Уведомление в кабинете получает учитель по умолчанию.
+  contactEmail: optionalEnv('CONTACT_EMAIL', 'katetemnikova.ka@gmail.com').toLowerCase(),
+  contactRateLimitMax: Number(optionalEnv('CONTACT_RATE_LIMIT_MAX', 5)),
   smtpHost: optionalEnv('SMTP_HOST', 'smtp.gmail.com'),
   smtpPort: Number(optionalEnv('SMTP_PORT', 465)),
   smtpSecure: optionalEnv('SMTP_SECURE', 'true') === 'true',

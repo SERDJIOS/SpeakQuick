@@ -410,3 +410,96 @@ test('profile photo is validated, shown to the linked teacher and can be removed
   await api.get(`/api/users/${users.student.id}/avatar`).expect(404);
   await api.get('/api/users/not-an-id/avatar').expect(400);
 });
+
+test('trial lesson: registration books one 50% lesson, links the teacher and notifies both by email', async () => {
+  // Без языка запись не проходит, и аккаунт не создаётся.
+  await api.post('/api/auth/register').send({ name: 'Trial student', email: 'trial@example.test', password: 'Trial-password-123!', trial: true }).expect(400);
+  await api.post('/api/auth/login').send({ email: 'trial@example.test', password: 'Trial-password-123!' }).expect(401);
+
+  const trial = (await api.post('/api/auth/register').send({
+    name: 'Trial student', email: 'trial@example.test', password: 'Trial-password-123!', trial: true, language: 'german', locale: 'ru',
+  }).expect(201)).body;
+  const trialAuth = { Authorization: `Bearer ${trial.token}` };
+
+  const own = (await api.get('/api/workspace').set(trialAuth).expect(200)).body;
+  assert.equal(own.contacts[0].id, users.teacher.id);
+  const [lesson] = own.balances[0].packages;
+  assert.equal(lesson.source, 'trial');
+  assert.equal(lesson.lessonsTotal, 1);
+  assert.equal(lesson.price, 11);
+  assert.equal(lesson.status, 'pending');
+  assert.equal(lesson.course.language, 'german');
+  assert.equal(own.notifications.length, 1);
+  assert.equal(own.notifications[0].type, 'trial_confirmed');
+  assert.equal(own.notifications[0].homeworkId, null);
+  assert.equal(own.notifications[0].title, 'Вы записаны на пробное занятие');
+
+  const teacher = (await api.get('/api/workspace').set(auth(users.teacher)).expect(200)).body;
+  const booked = teacher.notifications.find(item => item.type === 'trial_booked');
+  assert.ok(booked.message.includes('Trial student') && booked.message.includes('trial@example.test') && booked.message.includes('немецкий'));
+  assert.equal(teacher.balances.find(item => item.counterpart.id === trial.user.id).awaitingPayment, 1);
+  const otherTeacher = (await api.get('/api/workspace').set(auth(users.otherTeacher)).expect(200)).body;
+  assert.ok(!otherTeacher.notifications.some(item => item.type === 'trial_booked'));
+
+  // Письма уходят и ученику, и преподавателю, со ссылкой в кабинет, а не на домашнее задание.
+  const messages = [];
+  await deliverPendingNotifications(async (notification, recipient) => messages.push(buildHomeworkEmail(notification, recipient)));
+  const studentMail = messages.find(message => message.to === 'trial@example.test');
+  const teacherMail = messages.find(message => message.to === users.teacher.email && message.subject.includes('Новое пробное занятие'));
+  assert.ok(studentMail && teacherMail);
+  assert.ok(studentMail.html.includes('Открыть кабинет') && studentMail.text.includes('/student'));
+  assert.ok(teacherMail.text.includes('/teacher') && !teacherMail.text.includes('homework='));
+
+  // Скидка — один раз на ученика; учитель записаться не может.
+  await api.post('/api/workspace/trial').set(trialAuth).send({ language: 'english' }).expect(409);
+  await api.post('/api/workspace/trial').set(auth(users.teacher)).send({ language: 'english' }).expect(403);
+
+  // Уже зарегистрированный ученик записывается из кабинета.
+  await api.post('/api/workspace/trial').set(auth(users.otherStudent)).send({ language: 'latin' }).expect(400);
+  await api.post('/api/workspace/trial').set(auth(users.otherStudent)).send({ language: 'spanish', locale: 'es' }).expect(201);
+  await api.post('/api/workspace/trial').set(auth(users.otherStudent)).send({ language: 'spanish' }).expect(409);
+  const other = (await api.get('/api/workspace').set(auth(users.otherStudent)).expect(200)).body;
+  assert.ok(other.balances.some(item => item.packages.some(pkg => pkg.source === 'trial' && pkg.course.language === 'spanish')));
+  assert.ok(other.notifications.some(item => item.title === 'Tienes reservada una clase de prueba'));
+});
+
+test('startup replaces the old notification index so trial notifications do not collide', async () => {
+  const { initializeWorkspace } = await import('../src/services/workspace.service.js');
+  await Notification.collection.dropIndex('homework_1_type_1');
+  await Notification.collection.createIndex({ homework: 1, type: 1 }, { unique: true, name: 'homework_1_type_1' }).catch(() => {});
+  await initializeWorkspace();
+  const index = (await Notification.collection.indexes()).find(item => item.name === 'homework_1_type_1');
+  assert.ok(index.unique && index.partialFilterExpression);
+});
+
+test('contact form: a visitor question reaches the teacher workspace and email with reply-to; spam is limited', async () => {
+  const { ContactMessage } = await import('../src/models/ContactMessage.js');
+  const send = body => api.post('/api/contact').send(body);
+  await send({ name: 'Ann', email: 'ann@example.test', message: '' }).expect(400);
+  await send({ name: 'Ann', email: 'not-an-email', message: 'Hello' }).expect(400);
+  // Бот заполнил скрытое поле: ответ успешный, но ничего не сохраняется.
+  await send({ name: 'Bot', email: 'bot@example.test', message: 'Buy now', website: 'https://spam.test' }).expect(201);
+  assert.equal(await ContactMessage.countDocuments(), 0);
+
+  await send({ name: 'Ann Visitor', email: 'Ann@Example.test', message: 'Do you teach <b>B2</b> German on weekends?', locale: 'de' }).expect(201);
+  assert.equal(await ContactMessage.countDocuments(), 1);
+  const teacher = (await api.get('/api/workspace').set(auth(users.teacher)).expect(200)).body;
+  const question = teacher.notifications.find(item => item.type === 'contact_message');
+  assert.equal(question.title, 'Новый вопрос с сайта');
+  assert.ok(question.message.includes('Ann Visitor') && question.message.includes('ann@example.test') && question.message.includes('weekends'));
+  const otherTeacher = (await api.get('/api/workspace').set(auth(users.otherTeacher)).expect(200)).body;
+  assert.ok(!otherTeacher.notifications.some(item => item.type === 'contact_message'));
+
+  const messages = [];
+  await deliverPendingNotifications(async (notification, recipient) => messages.push(buildHomeworkEmail(notification, recipient)));
+  const mail = messages.find(message => message.subject.includes('Новый вопрос с сайта'));
+  // Письмо уходит на адрес для вопросов с сайта (CONTACT_EMAIL), а не обязательно на почту аккаунта.
+  const { env } = await import('../src/config/env.js');
+  assert.equal(mail.to, env.contactEmail);
+  assert.equal(mail.replyTo, 'ann@example.test');
+  assert.ok(mail.html.includes('&lt;b&gt;B2&lt;/b&gt;') && !mail.html.includes('<b>B2</b>'));
+
+  // Пятое сообщение ещё проходит, шестое за 15 минут — нет.
+  await send({ name: 'Ann Visitor', email: 'ann@example.test', message: 'One more question' }).expect(201);
+  await send({ name: 'Ann Visitor', email: 'ann@example.test', message: 'And another' }).expect(429);
+});

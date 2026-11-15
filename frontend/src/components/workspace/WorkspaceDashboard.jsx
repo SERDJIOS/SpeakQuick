@@ -12,6 +12,7 @@ import { HomeworkDetail } from './HomeworkDetail.jsx';
 import { PendingPurchase } from '../landing/CoursePurchase.jsx';
 import { LessonBalance } from './LessonBalance.jsx';
 import { ScheduleOverview } from './ScheduleOverview.jsx';
+import { WorkspaceMaterials, WorkspaceTile } from './WorkspaceTiles.jsx';
 import { Avatar } from '../profile/Avatar.jsx';
 import { ProfileEditor } from '../profile/ProfileEditor.jsx';
 import './workspace.css';
@@ -34,6 +35,7 @@ export function WorkspaceDashboard() {
   const { data, error, connected, refreshing, refresh } = useWorkspace();
   const items = data?.homework || [];
   const selected = items.find(item => item.id === search.get('homework'));
+  const materialsCount = items.reduce((sum, item) => sum + [item.attachment, item.resourceUrl, item.zoomUrl].filter(Boolean).length, 0);
   const statusLabels = {
     assigned: t('workspace.assigned'),
     submitted: t('workspace.awaitingReview'),
@@ -106,8 +108,11 @@ export function WorkspaceDashboard() {
   ];
   const openNotification = async notification => {
     setActionError('');
-    selectHomework(notification.homeworkId);
-    setActiveSection('homework');
+    // Уведомление о пробном уроке не связано с домашним заданием — оно просто отмечается прочитанным.
+    if (notification.homeworkId) {
+      selectHomework(notification.homeworkId);
+      setActiveSection('homework');
+    }
     if (!notification.readAt) {
       try { await apiRequest(`/workspace/notifications/${notification.id}/read`, { method: 'PATCH' }); await refresh(); }
       catch (error) { setActionError(error.message); }
@@ -148,20 +153,13 @@ export function WorkspaceDashboard() {
       </>
       : <section className="schedule-overview schedule-overview-loading" role={error ? 'alert' : 'status'}>{error || t('workspace.loading')}</section>}
     {/* Три объёмные плитки открывают только выбранную часть кабинета. */}
-    <nav className="workspace-portals" aria-label={t('workspace.sections')}>
-      <button className={activeSection === 'homework' ? 'active' : ''} onClick={() => setActiveSection('homework')}>
-        {/* Обложка раздела остаётся декоративной, название доступно отдельно в подписи. */}
-        <img src="/images/workspace/homework.webp" alt="" width="1448" height="1086" />
-        <span className="workspace-portal-meta"><small>01</small><strong>{t('workspace.homework')}</strong><em>{t('workspace.tasks', { count: items.length })}</em></span>
-      </button>
-      <button className={activeSection === 'notifications' ? 'active' : ''} onClick={() => setActiveSection('notifications')}>
-        <img src="/images/workspace/notifications.webp" alt="" width="1448" height="1086" />
-        <span className="workspace-portal-meta"><small>02</small><strong>{t('workspace.notifications')}</strong><em>{t('workspace.newCount', { count: data?.unreadCount ?? 0 })}</em></span>
-      </button>
-      <button className={activeSection === 'contacts' ? 'active' : ''} onClick={() => setActiveSection('contacts')}>
-        <img src="/images/workspace/people.webp" alt="" width="1448" height="1086" />
-        <span className="workspace-portal-meta"><small>03</small><strong>{t(teacher ? 'workspace.students' : 'workspace.teachers')}</strong><em>{t('workspace.connected', { count: data?.contacts.length ?? 0 })}</em></span>
-      </button>
+    <nav className="workspace-portals workspace-tiles" aria-label={t('workspace.sections')}>
+      <WorkspaceTile index={1} title={t('workspace.homework')} meta={t('workspace.tasks', { count: items.length })} active={activeSection === 'homework'} onOpen={() => setActiveSection('homework')} />
+      <WorkspaceTile index={2} title={t('workspace.notifications')} meta={t('workspace.newCount', { count: data?.unreadCount ?? 0 })} active={activeSection === 'notifications'} onOpen={() => setActiveSection('notifications')} />
+      {/* Ученику третьим разделом нужны материалы уроков, учителю — список учеников. */}
+      {teacher
+        ? <WorkspaceTile index={3} title={t('workspace.students')} meta={t('workspace.connected', { count: data?.contacts.length ?? 0 })} active={activeSection === 'contacts'} onOpen={() => setActiveSection('contacts')} />
+        : <WorkspaceTile index={3} title={t('workspace.materials')} meta={t('workspace.materialsCount', { count: materialsCount })} active={activeSection === 'materials'} onOpen={() => setActiveSection('materials')} />}
     </nav>
 
     {/* Под обложками нет контента: выбранный раздел открывается отдельным рабочим окном. */}
@@ -175,7 +173,7 @@ export function WorkspaceDashboard() {
             <span className="workspace-panel-index">0{activeSection === 'homework' ? 1 : activeSection === 'notifications' ? 2 : 3}</span>
             <div>
               <small>{t('workspace.workspace')}</small>
-              <h2 id="workspace-panel-title">{activeSection === 'homework' ? t(selected ? 'workspace.assignment' : 'workspace.homework') : activeSection === 'notifications' ? t('workspace.notifications') : t(teacher ? 'workspace.students' : 'workspace.teachers')}</h2>
+              <h2 id="workspace-panel-title">{activeSection === 'homework' ? t(selected ? 'workspace.assignment' : 'workspace.homework') : activeSection === 'notifications' ? t('workspace.notifications') : activeSection === 'materials' ? t('workspace.materials') : t(teacher ? 'workspace.students' : 'workspace.teachers')}</h2>
             </div>
           </div>
           <button className="workspace-panel-close" onClick={closeSection} aria-label={t('workspace.closeSection')}><X size={22} /></button>
@@ -202,6 +200,8 @@ export function WorkspaceDashboard() {
               <button onClick={() => openNotification(notification)}><strong>{notification.title}</strong><span>{notification.message}</span><time dateTime={notification.createdAt}>{formatDate(notification.createdAt)}</time><small>{emailLabels[notification.emailStatus]}</small></button>
             </li>)}</ol> : <p>{t('workspace.noNotifications')}</p>}
           </div>}
+
+          {activeSection === 'materials' && <WorkspaceMaterials items={items} onOpenHomework={selectHomework} />}
 
           {activeSection === 'contacts' && <div className="workspace-contacts">
             <div className="workspace-section-heading"><p>{t('workspace.connectedPeople', { count: data?.contacts.length ?? 0, people: t(teacher ? 'workspace.students' : 'workspace.teachers').toLocaleLowerCase(language) })}</p>{teacher && <button className="button secondary" onClick={() => setForm(form === 'student' ? null : 'student')}><UserPlus size={17} />{t('workspace.addStudent')}</button>}</div>

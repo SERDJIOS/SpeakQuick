@@ -3,6 +3,7 @@ import { PrivacyControls } from '../components/privacy/PrivacyControls.jsx';
 import { LanguageSwitcher } from '../components/language/LanguageSwitcher.jsx';
 import { MainHeader } from '../components/navigation/MainHeader.jsx';
 import { RouteScroll } from '../components/navigation/RouteScroll.jsx';
+import { ServerWakeNotice } from '../components/navigation/ServerWakeNotice.jsx';
 import { SiteFooter } from '../components/footer/SiteFooter.jsx';
 import { SpeakQuickLoader } from '../components/transitions/SpeakQuickLoader.jsx';
 import { ForgotPasswordPage } from '../pages/ForgotPasswordPage.jsx';
@@ -26,6 +27,7 @@ export function AppRouter() {
        <AuthProvider>
         <SpeakQuickLoader />
         <RouteScroll />
+        <ServerWakeNotice />
         <MainHeader />
         <Routes>
           <Route path="/" element={<LandingPage />} />
