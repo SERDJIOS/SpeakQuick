@@ -128,3 +128,11 @@
 @media (prefers-reduced-motion: reduce) {
   .privacy-banner { animation: none; }
 }
+
+/* Длинные немецкие слова в заголовках переносятся, карточка не вылезает за экран. */
+.privacy-page :is(h1, h2) { overflow-wrap: anywhere; hyphens: auto; }
+@media (max-width: 620px) {
+  .privacy-page { padding: 100px 12px 64px; }
+  .privacy-page-content { padding: 28px 20px; }
+  .privacy-page h1 { font-size: 28px; }
+}

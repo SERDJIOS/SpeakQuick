@@ -840,3 +840,7 @@
 
 /* Метки разделов — тот же тёмно-зелёный, что у меток на главной. */
 .schedule-overview-header > div:first-child > span { color: #087C4A; }
+
+/* Расписание не раздвигает страницу: лента уроков прокручивается внутри своей колонки. */
+.schedule-overview, .balance-overview { grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.schedule-overview > *, .schedule-layout > * { min-width: 0; }

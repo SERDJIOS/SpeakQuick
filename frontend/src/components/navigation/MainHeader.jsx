@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { MenuCharacterRain } from './MenuCharacterRain.jsx';
 import { Link, useLocation } from 'react-router-dom';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
-import { useAuth } from '../../store/AuthProvider.jsx';
+import { useAuth, workspacePath } from '../../store/AuthProvider.jsx';
 
 // Разделяем подпись на буквы, чтобы общая анимация хедера работала на каждой странице.
 function AnimatedNavLabel({ children }) {
@@ -23,23 +23,24 @@ function AnimatedNavLabel({ children }) {
 }
 
 export function MainHeader() {
-  const { pathname, search } = useLocation();
+  const { pathname } = useLocation();
   const { user } = useAuth();
   // Все подписи хедера меняются синхронно с общим языком сайта.
   const { t } = useI18n();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
   const [currentHash, setCurrentHash] = useState(() => window.location.hash);
   const menuPanel = useRef(null);
   const menuButton = useRef(null);
   const platformHref = pathname === '/' ? '#platform' : '/#platform';
-  // Чужая роль сначала открывает нужную форму входа, а не возвращает пользователя назад.
-  const studentHref = user?.role === 'student' ? '/student' : '/login?role=student';
-  const teacherHref = user && user.role !== 'student' ? '/teacher' : '/login?role=teacher';
-  const loginRole = pathname === '/login' ? new URLSearchParams(search).get('role') : null;
+  const coursesHref = pathname === '/' ? '#courses' : '/#courses';
+  // Вошедший пользователь видит вместо «Войти» ссылку в свой кабинет.
+  const accountHref = user ? workspacePath(user) : '/login';
+  const accountLabel = t(user ? 'header.workspace' : 'header.login');
   const activeSection = pathname === '/' && currentHash === '#platform' ? 'platform'
-    : pathname === '/student' || loginRole === 'student' ? 'student'
-      : pathname === '/teacher' || loginRole === 'teacher' ? 'teacher'
-        : pathname === '/login' ? 'login' : null;
+    : (pathname === '/' && currentHash === '#courses') || pathname.startsWith('/courses/') ? 'courses'
+      : pathname === '/tutor' ? 'tutor'
+        : ['/login', '/student', '/teacher'].includes(pathname) ? 'account' : null;
 
   useEffect(() => {
     const updateHash = () => setCurrentHash(window.location.hash);
@@ -55,6 +56,14 @@ export function MainHeader() {
 
   useEffect(() => {
     setMenuOpen(false);
+  }, [pathname]);
+
+  // После небольшой прокрутки хедер становится прозрачнее.
+  useEffect(() => {
+    const update = () => setScrolled(window.scrollY > 12);
+    update();
+    window.addEventListener('scroll', update, { passive: true });
+    return () => window.removeEventListener('scroll', update);
   }, [pathname]);
 
   useEffect(() => {
@@ -84,13 +93,13 @@ export function MainHeader() {
   return (
     <>
       {/* Один закреплённый хедер используется на главной, у студента и у учителя. */}
-      <header className="landing-header">
+      <header className={`landing-header ${scrolled ? 'is-scrolled' : ''}`}>
         <Link className="landing-brand" to="/">SpeakQuick</Link>
         <nav aria-label={t('header.navigation')}>
           <a href={platformHref} aria-current={activeSection === 'platform' ? 'location' : undefined}><AnimatedNavLabel>{t('header.platform')}</AnimatedNavLabel></a>
-          <Link to={studentHref} aria-current={activeSection === 'student' ? 'page' : undefined}><AnimatedNavLabel>{t('header.student')}</AnimatedNavLabel></Link>
-          <Link to={teacherHref} aria-current={activeSection === 'teacher' ? 'page' : undefined}><AnimatedNavLabel>{t('header.teacher')}</AnimatedNavLabel></Link>
-          <Link className="nav-login" to="/login" aria-current={activeSection === 'login' ? 'page' : undefined}><AnimatedNavLabel>{t('header.login')}</AnimatedNavLabel></Link>
+          <Link to="/tutor" aria-current={activeSection === 'tutor' ? 'page' : undefined}><AnimatedNavLabel>{t('header.tutor')}</AnimatedNavLabel></Link>
+          <a href={coursesHref} aria-current={activeSection === 'courses' ? 'location' : undefined}><AnimatedNavLabel>{t('header.courses')}</AnimatedNavLabel></a>
+          <Link className="nav-login" to={accountHref} aria-current={activeSection === 'account' ? 'page' : undefined}><AnimatedNavLabel>{accountLabel}</AnimatedNavLabel></Link>
         </nav>
         <button ref={menuButton} className="landing-menu-button" type="button" aria-label={t(menuOpen ? 'header.menuClose' : 'header.menuOpen')} aria-expanded={menuOpen} aria-controls="landing-menu" onClick={() => setMenuOpen(value => !value)}>
           <span className="landing-menu-glyph" aria-hidden="true"><Menu /><X /></span>
@@ -107,9 +116,9 @@ export function MainHeader() {
               <button className="landing-menu-close" type="button" aria-label={t('header.menuClose')} onClick={() => setMenuOpen(false)}><X size={24} /></button>
               <nav>
                 <a href={platformHref} aria-current={activeSection === 'platform' ? 'location' : undefined} onClick={handleMobileNavigation}><AnimatedNavLabel>{t('header.platform')}</AnimatedNavLabel></a>
-                <Link to={studentHref} aria-current={activeSection === 'student' ? 'page' : undefined} onClick={handleMobileNavigation}><AnimatedNavLabel>{t('header.student')}</AnimatedNavLabel></Link>
-                <Link to={teacherHref} aria-current={activeSection === 'teacher' ? 'page' : undefined} onClick={handleMobileNavigation}><AnimatedNavLabel>{t('header.teacher')}</AnimatedNavLabel></Link>
-                <Link to="/login" aria-current={activeSection === 'login' ? 'page' : undefined} onClick={handleMobileNavigation}><AnimatedNavLabel>{t('header.login')}</AnimatedNavLabel></Link>
+                <Link to="/tutor" aria-current={activeSection === 'tutor' ? 'page' : undefined} onClick={handleMobileNavigation}><AnimatedNavLabel>{t('header.tutor')}</AnimatedNavLabel></Link>
+                <a href={coursesHref} aria-current={activeSection === 'courses' ? 'location' : undefined} onClick={handleMobileNavigation}><AnimatedNavLabel>{t('header.courses')}</AnimatedNavLabel></a>
+                <Link to={accountHref} aria-current={activeSection === 'account' ? 'page' : undefined} onClick={handleMobileNavigation}><AnimatedNavLabel>{accountLabel}</AnimatedNavLabel></Link>
               </nav>
               <p>{t('header.slogan')}</p>
             </motion.aside>

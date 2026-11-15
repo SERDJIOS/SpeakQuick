@@ -9,6 +9,8 @@ import { LandingPage } from '../pages/LandingPage.jsx';
 import { LoginPage } from '../pages/LoginPage.jsx';
 import { RegisterPage } from '../pages/RegisterPage.jsx';
 import { LegalPage } from '../pages/LegalPage.jsx';
+import { TutorPage } from '../pages/TutorPage.jsx';
+import { CourseLanguagePage } from '../pages/CourseLanguagePage.jsx';
 import { ResetPasswordPage } from '../pages/ResetPasswordPage.jsx';
 import { StudentDashboardPage } from '../pages/student/StudentDashboardPage.jsx';
 import { TeacherDashboardPage } from '../pages/teacher/TeacherDashboardPage.jsx';
@@ -25,6 +27,8 @@ export function AppRouter() {
         <MainHeader />
         <Routes>
           <Route path="/" element={<LandingPage />} />
+          <Route path="/tutor" element={<TutorPage />} />
+          <Route path="/courses/:language" element={<CourseLanguagePage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/privacy" element={<LegalPage kind="privacy" />} />

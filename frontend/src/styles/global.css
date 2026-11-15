@@ -1177,3 +1177,80 @@ p { color: #595959; line-height: 1.55; }
 .landing-header nav { gap: 32px; }
 .landing-header nav a { font-size: 18px; }
 @media (max-width: 1100px) { .landing-header nav { gap: 22px; } }
+
+/* ---------- Первый экран: текст слева, клякса «слово дня» справа ---------- */
+.landing-page .landing-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  align-items: center;
+  gap: 40px;
+  min-height: min(760px, calc(100svh - 82px));
+  padding-block: 40px;
+}
+@media (max-width: 920px) {
+  .landing-page .landing-hero { grid-template-columns: 1fr; min-height: 0; padding-block: 48px 32px; gap: 8px; }
+  .landing-page .landing-hero .word-blob { justify-self: center; max-width: 420px; }
+}
+/* Четыре пункта меню длиннее прежних — бургер включается чуть раньше. */
+@media (max-width: 1080px) {
+  .landing-header > nav { display: none; }
+  .landing-header { grid-template-columns: 1fr auto; }
+  .landing-menu-button { display: inline-grid; }
+}
+
+/* ---------- Первый экран: один тёмный блок «Графит» на светлом фоне сайта ---------- */
+.landing-page .landing-hero {
+  display: block;
+  min-height: 0;
+  padding: 28px max(20px, calc((100% - 1320px) / 2));
+  border-bottom: 0;
+  background: #F4F4F4;
+}
+.landing-hero-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr);
+  align-items: center;
+  gap: 24px;
+  min-height: min(720px, calc(100svh - 82px - 56px));
+  padding: clamp(32px, 5vw, 72px);
+  border-radius: 36px;
+  /* Тот же тёмно-серый, что у карточки «Немецкий A1». */
+  background: #333333;
+  overflow: hidden;
+}
+.landing-page .landing-hero .landing-hero-content { max-width: 620px; padding: 0; border: 0; background: transparent; }
+.landing-page .landing-hero h1 { color: #F5F7FA; }
+.landing-page .landing-hero p { color: #B7BEC9; }
+.landing-page .landing-hero .landing-hero-eyebrow { color: #0FD680; }
+.landing-page .landing-hero .word-blob { max-width: 520px; justify-self: center; padding: 0; border: 0; background: transparent; }
+.landing-page .landing-hero .word-blob-hint { color: #8C96A3; }
+.landing-page .landing-hero .word-blob-stage:focus-visible + .word-blob-hint { color: #0FD680; }
+@media (max-width: 920px) {
+  .landing-page .landing-hero { padding: 16px 14px; }
+  .landing-hero-card {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    min-height: 0;
+    padding: 32px 22px 24px;
+    border-radius: 28px;
+    background: #333333;
+  }
+  .landing-page .landing-hero .word-blob { max-width: 380px; }
+}
+
+/* ---------- Хедер: при прокрутке становится прозрачнее, контент просвечивает сквозь матовое стекло ---------- */
+.landing-header { transition: background-color 300ms ease, border-color 300ms ease, backdrop-filter 300ms ease; }
+.landing-header.is-scrolled {
+  background: #F4F4F4A6;
+  border-bottom-color: #E5E5E580;
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+}
+
+/* Заголовок первого экрана при наведении медленно перетекает в голубой цвет помпона. */
+.landing-page .landing-hero-card { --sweep-from: #A9C4F5; --sweep-to: #6F9BE6; --text-hover: #C9D9F7; }
+.landing-page .landing-hero-card h1 { transition: background-position 1600ms cubic-bezier(.25, .6, .25, 1); }
+
+/* Экран загрузки на любом экране: слово с точкой всегда помещается в ширину с запасом. */
+.speakquick-loader-word { font-size: min(86px, 15vw); max-width: calc(100vw - 32px); }
+.speakquick-loader { width: 100vw; height: 100dvh; inset: 0; overflow: hidden; }

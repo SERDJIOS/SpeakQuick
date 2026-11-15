@@ -12,6 +12,7 @@ import { useI18n } from '../i18n/I18nProvider.jsx';
 import { LandingSignalCard } from '../components/landing/LandingSignalCard.jsx';
 import { LandingQuoteMarquee } from '../components/landing/LandingQuoteMarquee.jsx';
 import { CourseJourney } from '../components/landing/CourseJourney.jsx';
+import { WordBlob } from '../components/landing/WordBlob.jsx';
 import { usePointerGlow } from '../hooks/usePointerGlow.js';
 
 const pillarKeys = [
@@ -58,18 +59,14 @@ export function LandingPage() {
   return (
     <main ref={pageRef} className="landing-page">
       <section ref={heroRef} className="landing-hero pointer-glow" aria-labelledby="landing-title">
-        <div className="landing-hero-content">
-          <span className="landing-hero-eyebrow">SpeakQuick / {t('landing.platformLabel')}</span>
-          <h1 id="landing-title">{t('landing.heroTitle')}</h1>
-          <p>{t('landing.heroCopy')}</p>
-          <div className="landing-hero-actions">
-            <Link className="button button-light" to="/register">
-              {t('landing.learnWithTeacher')}
-            </Link>
-            <a className="button landing-hero-secondary" href="#courses">
-              {t('landing.exploreCourses')}
-            </a>
+        {/* Один тёмный блок: текст слева, помпон со словом дня справа. */}
+        <div className="landing-hero-card">
+          <div className="landing-hero-content">
+            <span className="landing-hero-eyebrow">SpeakQuick / {t('landing.platformLabel')}</span>
+            <h1 id="landing-title">{t('landing.heroTitle')}</h1>
+            <p>{t('landing.heroCopy')}</p>
           </div>
+          <WordBlob />
         </div>
       </section>
 

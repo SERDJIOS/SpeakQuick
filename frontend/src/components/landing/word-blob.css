@@ -1,0 +1,134 @@
+/* Пузырь «слово дня» на первом экране. */
+.word-blob {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 560px;
+  justify-self: end;
+}
+.word-blob-stage {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  overflow: visible !important;
+  isolation: auto !important;
+  -webkit-tap-highlight-color: transparent;
+  container-type: inline-size;
+}
+.word-blob-stage::before { display: none !important; }
+.landing-page .word-blob .word-blob-stage:is(:focus, :focus-visible) { outline: none; }
+/* Без круга вокруг помпона: фокус с клавиатуры показывает зелёная подсказка под ним. */
+.word-blob-stage:focus-visible + .word-blob-hint { color: #087C4A; }
+.word-blob-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* Без WebGL — мягкий перламутровый пузырь на CSS. */
+.word-blob-fallback { display: none; }
+.word-blob.no-webgl .word-blob-canvas { display: none; }
+.word-blob.no-webgl .word-blob-fallback {
+  position: absolute;
+  inset: 14%;
+  display: block;
+  border-radius: 50%;
+  background: url('/images/landing/fluffy.png') center / 100% no-repeat;
+  transition: opacity 300ms ease, transform 400ms cubic-bezier(.3, 1.4, .5, 1);
+  animation: word-blob-morph 9s ease-in-out infinite alternate;
+}
+.word-blob.no-webgl.is-open .word-blob-fallback { opacity: 0; transform: scale(1.2); }
+@keyframes word-blob-morph {
+  to { border-radius: 58% 42% 44% 56% / 44% 58% 42% 56%; transform: rotate(18deg); }
+}
+
+/* Карточка слова: парящая 3D-картинка и зелёная подпись под ней. */
+.word-blob-word {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+.word-blob.is-open .word-blob-word { opacity: 1; transition: opacity 240ms ease 380ms; }
+.word-blob-word { grid-template-rows: auto auto; align-content: center; gap: 18px; }
+.word-image {
+  width: clamp(110px, 28cqw, 160px);
+  height: auto;
+  filter: drop-shadow(0 10px 14px #0000002E);
+  user-select: none;
+  animation:
+    word-image-in 760ms cubic-bezier(.2, 1.3, .35, 1) 380ms both,
+    word-image-float 3.2s ease-in-out 1140ms infinite;
+}
+.word-texts { display: grid; place-items: center; min-height: 1.1em; }
+.word-text {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .12em .32em;
+  max-width: 92cqw;
+  /* Цвет помпона: светло-голубой мех. */
+  color: #8FB3F5;
+  /* Тот же моноширинный шрифт, что у подсказки «Кликните — слово дня», обычной толщины. */
+  font-family: 'IBM Plex Mono', ui-monospace, monospace;
+  font-weight: 400;
+  line-height: 1.1;
+  font-size: min(clamp(26px, 2.8vw, 40px), calc(92cqw / var(--len, 6)));
+  letter-spacing: .04em;
+  text-align: center;
+  text-transform: uppercase;
+}
+.word-text .word-part { display: inline-flex; white-space: nowrap; }
+/* Каждая буква переворачивается вверх с небольшой задержкой — «волна» по слову. */
+.word-text .word-part span {
+  display: inline-block;
+  transform-origin: 50% 100%;
+  animation: word-letter-in 620ms cubic-bezier(.2, .9, .25, 1.15) both;
+  animation-delay: calc(300ms + var(--i) * 38ms);
+}
+/* Первое слово ждёт, пока помпон уменьшится. */
+.word-text.is-first .word-part span { animation-delay: calc(520ms + var(--i) * 38ms); }
+@keyframes word-image-in {
+  0% { opacity: 0; transform: translateY(26px) scale(.55) rotate(-14deg); filter: blur(10px); }
+  60% { opacity: 1; filter: blur(0); }
+  100% { opacity: 1; transform: translateY(0) scale(1) rotate(0); filter: drop-shadow(0 10px 14px #0000002E); }
+}
+@keyframes word-image-float {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-8px) rotate(3deg); }
+}
+@keyframes word-letter-in {
+  0% { opacity: 0; transform: translateY(70%) rotateX(-90deg); filter: blur(4px); }
+  100% { opacity: 1; transform: translateY(0) rotateX(0); filter: blur(0); }
+}
+/* Прежняя подпись улетает вверх и растворяется до того, как начнёт появляться новая. */
+.word-text.is-leaving { animation: word-text-out 300ms cubic-bezier(.5, 0, .75, 0) both; }
+.word-text.is-leaving .word-part span { animation: none; }
+@keyframes word-text-out {
+  to { opacity: 0; transform: translateY(-22px); filter: blur(8px); }
+}
+
+.word-blob-hint { margin: 0; color: #8F8F8F; font: 500 12px/1.4 'IBM Plex Mono', monospace; transition: opacity 300ms ease; }
+/* Подсказка остаётся видимой: до клика — «слово дня», после — «следующий перевод». */
+.hint-touch { display: none; }
+@media (hover: none) {
+  .hint-hover { display: none; }
+  .hint-touch { display: inline; }
+}
+@media (max-width: 620px) {
+  .word-text { font-size: min(24px, calc(92cqw / var(--len, 6))); }
+  .word-image { width: 96px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .word-image, .word-text .word-part span { animation: none; }
+  .word-text.is-leaving { display: none; }
+  .word-blob.no-webgl .word-blob-fallback { animation: none; }
+}
