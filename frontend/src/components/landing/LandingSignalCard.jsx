@@ -5,7 +5,7 @@ import { MenuCharacterRain } from '../navigation/MenuCharacterRain.jsx';
 function SignalCardContent({ icon: Icon, label, value, index }) {
   return (
     <>
-      <MenuCharacterRain />
+      <MenuCharacterRain step={30} columns={16} seed={index} />
       <div className="signal-card-top">
         <span className="signal-card-icon"><Icon size={22} strokeWidth={1.6} aria-hidden="true" /></span>
         <span className="signal-card-index" aria-hidden="true">{String(index + 1).padStart(2, '0')}</span>

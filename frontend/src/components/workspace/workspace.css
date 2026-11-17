@@ -852,7 +852,8 @@
 }
 .workspace-tile::before { display: none !important; }
 .workspace-tile .signal-card-face { text-align: left; }
-.workspace-tile .signal-card-value { font-family: 'Space Grotesk Variable', 'Space Grotesk', sans-serif; font-weight: 700; letter-spacing: -0.01em; }
+/* Название раздела не рвётся посреди слова: на узких плитках (планшет) шрифт меньше. */
+.workspace-tile .signal-card-value { font-family: 'Space Grotesk Variable', 'Space Grotesk', sans-serif; font-size: clamp(20px, 2.4vw, 28px); font-weight: 700; letter-spacing: -0.01em; overflow-wrap: normal; word-break: normal; hyphens: manual; }
 .workspace-tile .signal-card-label { font-family: 'IBM Plex Mono', monospace; font-weight: 500; letter-spacing: 0.02em; }
 @media (hover: hover) {
   .workspace-portals .workspace-tile.signal-card:hover { transform: translateY(-4px); box-shadow: none; }
@@ -862,6 +863,7 @@
 .workspace-tile.active .signal-card-face--inverted { border-width: 2px; }
 .workspace-tile:focus-visible { outline: 2px solid #0FD680; outline-offset: 4px; }
 @media (max-width: 760px) {
+  .workspace-tile .signal-card-value { font-size: 28px; }
   .workspace-tiles { grid-template-columns: 1fr; gap: 12px; }
   .workspace-portals .workspace-tile.signal-card { height: 168px; }
 }

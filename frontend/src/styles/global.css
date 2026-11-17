@@ -439,7 +439,9 @@ p { color: #595959; line-height: 1.55; }
 .menu-rain-track { width: 20px; animation: menu-character-fall 24s linear infinite; will-change: transform; }
 /* Чётные колонки светлее — дождь переливается бирюзой и голубым. */
 .landing-menu-panel .menu-rain-column:nth-child(even) .menu-rain-track > span { color: #D9D9D9; }
-.menu-rain-track > span { display: block; writing-mode: vertical-rl; text-orientation: upright; padding-bottom: 28px; color: #D9D9D9; font: 18px/1.1 "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif; letter-spacing: 8px; }
+/* Столбик без вертикального письма: колонка шириной в один иероглиф, каждый знак переносится на свою строку.
+   Так дождь одинаково выглядит в любом браузере — Safari на iPhone писал знаки строкой, и они наезжали друг на друга. */
+.menu-rain-track > span { display: block; width: 1em; padding-bottom: 28px; color: #D9D9D9; font: 18px "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif; line-height: calc(1em + 8px); text-align: center; white-space: normal; word-break: break-all; overflow-wrap: anywhere; }
 @keyframes menu-character-fall { from { transform: translateY(-50%); } to { transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) {
   .menu-rain-track { animation: none; transform: translateY(-25%); }

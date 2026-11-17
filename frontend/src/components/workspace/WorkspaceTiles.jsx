@@ -10,7 +10,7 @@ import { downloadApiFile } from '../../services/api.js';
 // открытый раздел остаётся светлым.
 function TileFace({ icon: Icon, index, title, meta }) {
   return <>
-    <MenuCharacterRain />
+    <MenuCharacterRain step={30} columns={16} seed={index} />
     <span className="signal-card-top">
       <span className="signal-card-icon"><Icon size={22} strokeWidth={1.6} /></span>
       <span className="signal-card-index">{String(index).padStart(2, '0')}</span>
