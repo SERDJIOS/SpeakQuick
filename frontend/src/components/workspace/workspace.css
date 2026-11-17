@@ -19,11 +19,6 @@
 .workspace-eyebrow { margin: 0 0 18px; color: #FFFFFF; font-size: 12px; line-height: 1.4; text-transform: uppercase; }
 .learning-workspace .workspace-intro-date { margin: 18px 0 0; color: #C9C9C9; font-size: 18px; }
 .learning-workspace .workspace-intro-date::first-letter { text-transform: uppercase; }
-.workspace-intro-status { display: flex; align-items: center; gap: 12px; }
-.workspace-connection { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 14px; border: 1px solid #EDEDED; border-radius: 999px; color: #FFFFFF; font: 12px 'IBM Plex Mono', monospace; }
-.workspace-connection.connected { color: #D9D9D9; border-color: #EDEDED; }
-.workspace-connection.connected svg { animation: workspace-live-pulse 2.4s ease-in-out infinite; }
-@keyframes workspace-live-pulse { 50% { opacity: .35; } }
 .workspace-intro .workspace-icon { border-color: #262626; color: #F5F5F5; background: #1A1A1A; }
 .workspace-intro .workspace-icon:hover:not(:disabled) { border-color: #FFFFFF; color: #111111; background: #FFFFFF; }
 .workspace-intro .workspace-icon:hover:not(:disabled) svg { transform: rotate(180deg); }
@@ -241,8 +236,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .learning-workspace .workspace-open-eye:hover svg,
-  .workspace-connection.connected svg { animation: none; }
+  .learning-workspace .workspace-open-eye:hover svg { animation: none; }
 }
 
 /* Общая тема обоих кабинетов: строки-карточки на светлом фоне, как карточки главной. */
@@ -597,17 +591,12 @@
 .schedule-add:disabled { opacity: .45; cursor: not-allowed; }
 
 .schedule-timeline {
+  /* Уроки идут сверху вниз в две колонки, без прокрутки вбок. */
   display: grid;
-  grid-auto-columns: minmax(260px, 1fr);
-  grid-auto-flow: column;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 24px;
-  /* Запас снизу оставляет место для тени приподнятой карточки внутри прокручиваемой ленты. */
-  margin-bottom: -30px;
-  padding: 10px 2px 44px;
-  overflow-x: auto;
-  scrollbar-width: none;
 }
-.schedule-timeline::-webkit-scrollbar { display: none; }
+.schedule-timeline > .schedule-empty { grid-column: 1 / -1; }
 .schedule-slot {
   position: relative;
   display: flex;
@@ -622,27 +611,27 @@
   background: #FFFFFF;
   transition: transform 380ms cubic-bezier(.2, .8, .2, 1), box-shadow 380ms ease, border-color 220ms ease;
 }
-.schedule-slot:first-child { border-color: #1A1A1A; color: #F5F5F5; background: #1A1A1A; }
+.schedule-slot.is-dark { border-color: #1A1A1A; color: #F5F5F5; background: #1A1A1A; }
 .schedule-slot-index { position: absolute; top: 22px; right: 24px; color: #595959; font-size: 11px; }
-.schedule-slot:first-child .schedule-slot-index { color: #8F8F8F; }
+.schedule-slot.is-dark .schedule-slot-index { color: #8F8F8F; }
 .schedule-slot time { display: grid; gap: 8px; }
 .schedule-slot time small { color: #333333; font: 11px 'IBM Plex Mono', monospace; text-transform: uppercase; }
 .schedule-slot time strong { font: 650 44px/1 'Space Grotesk Variable', 'Space Grotesk', 'Manrope Variable', sans-serif; transition: color 220ms ease; }
-.schedule-slot:first-child time small,
-.schedule-slot:first-child time strong { color: #FFFFFF; }
+.schedule-slot.is-dark time small,
+.schedule-slot.is-dark time strong { color: #FFFFFF; }
 .schedule-slot-main { display: grid; gap: 6px; min-width: 0; }
 .schedule-slot-main > strong { overflow: hidden; font-size: 19px; text-overflow: ellipsis; white-space: nowrap; }
 .schedule-slot-main > span { display: flex; align-items: center; gap: 6px; color: #595959; font-size: 13px; }
-.schedule-slot:first-child .schedule-slot-main > span { color: #C9C9C9; }
+.schedule-slot.is-dark .schedule-slot-main > span { color: #C9C9C9; }
 .schedule-slot-actions { display: flex; gap: 8px; min-height: 36px; margin-top: auto; padding-top: 16px; border-top: 1px solid #11111122; }
-.schedule-slot:first-child .schedule-slot-actions { border-color: #F5F5F533; }
+.schedule-slot.is-dark .schedule-slot-actions { border-color: #F5F5F533; }
 .schedule-slot-actions .workspace-icon { width: 36px; height: 36px; }
-.schedule-slot:first-child .workspace-icon { border-color: #333333; color: #EDEDED; background: #333333; }
+.schedule-slot.is-dark .workspace-icon { border-color: #333333; color: #EDEDED; background: #333333; }
 .schedule-slot .workspace-icon:hover { border-color: #0FD680; color: #111111; background: #0FD680; }
 .schedule-slot-actions .danger:hover { border-color: #B3261E; color: #111111; background: #B3261E; }
 @media (hover: hover) {
   .schedule-slot:hover { border-color: #111111; transform: translateY(-6px); box-shadow: 0 24px 46px #3333332B; }
-  .schedule-slot:not(:first-child):hover time strong { color: #333333; }
+  .schedule-slot:not(.is-dark):hover time strong { color: #333333; }
 }
 .schedule-empty { display: flex; align-items: center; gap: 14px; min-width: 300px; padding: 28px; border: 1px dashed #BDBDBD; border-radius: 8px; color: #595959; background: #FFFFFF; }
 .schedule-empty p { display: grid; gap: 3px; margin: 0; }
@@ -683,10 +672,10 @@
 .lesson-planner footer .button.primary { color: #111111; background: #0FD680; }
 .lesson-planner footer .button.primary:hover { background: #4F4F4F; }
 
-/* На телефоне лента остаётся горизонтальной, а планировщик становится одноколоночным. */
+/* На телефоне уроки идут в одну колонку, планировщик тоже одноколоночный. */
 @media (max-width: 720px) {
   .learning-workspace .schedule-overview-header h2 { font-size: 28px; }
-  .schedule-timeline { grid-auto-columns: min(280px, 86%); gap: 16px; }
+  .schedule-timeline { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .schedule-slot { min-height: 220px; padding: 20px; }
   .lesson-planner-grid { grid-template-columns: 1fr; }
 }
@@ -814,7 +803,7 @@
   .workspace-portals button:hover { border-color: #0FD680; box-shadow: 0 26px 50px #0FD68033; }
   .workspace-portals button:hover .workspace-portal-meta strong { color: #0FD680; }
   .schedule-slot:hover { border-color: #0FD680; box-shadow: 0 24px 46px #0FD68026; }
-  .schedule-slot:not(:first-child):hover time strong { color: #0FD680; }
+  .schedule-slot:not(.is-dark):hover time strong { color: #0FD680; }
 }
 .workspace-portals button.active { border-color: #0FD680; }
 .workspace-portals button.active .workspace-portal-meta strong { color: #0FD680; }
@@ -847,67 +836,149 @@
 
 /* ---------- Плитки разделов: чёрные квадраты с «живым» названием, как в футере ---------- */
 .workspace-tiles { gap: 20px; }
-.workspace-portals .workspace-tile {
-  position: relative;
-  display: grid;
-  grid-template-rows: 1fr auto;
-  aspect-ratio: 1;
-  min-width: 0;
-  padding: 22px;
-  overflow: hidden;
-  border: 1px solid #1A1A1A;
-  border-radius: 20px;
-  color: #F5F5F5;
-  background: #111111;
+/* Плитки разделов — те же карточки с иероглифами, что на главной («Уровень ученика», «Осталось уроков»). */
+.workspace-portals .workspace-tile.signal-card {
+  display: block;
+  height: 220px;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  border-radius: 8px;
+  color: inherit;
+  background: transparent;
   text-align: left;
   cursor: pointer;
-  container-type: inline-size;
-  transition: transform 380ms cubic-bezier(.2, .8, .2, 1), box-shadow 380ms ease, border-color 220ms ease;
+  transition: transform 320ms cubic-bezier(.2, .8, .2, 1);
 }
 .workspace-tile::before { display: none !important; }
-/* Крупное название растягивается на ширину плитки: чем длиннее слово, тем мельче буквы. */
-.workspace-tile-word {
-  align-self: center;
-  display: flex;
-  padding-block: .2em;
-  justify-content: space-between;
-  min-width: 0;
-  user-select: none;
-}
-.workspace-tile-word span {
-  color: #F5F5F51F;
-  font: 700 calc(122cqi / var(--letters))/0.85 'Space Grotesk Variable', 'Space Grotesk', sans-serif;
-  letter-spacing: -0.02em;
-  text-transform: uppercase;
-  transition: color 520ms ease, text-shadow 520ms ease, transform 620ms cubic-bezier(.2, .8, .2, 1);
-  transition-delay: calc(var(--letter-index) * 32ms);
-}
-.workspace-tile-meta { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 4px 12px; }
-.workspace-tile-meta small { grid-row: 1 / 3; color: #0FD680; font: 400 12px/1 'IBM Plex Mono', monospace; }
-.workspace-tile-meta strong { font: 600 18px/1.2 'Space Grotesk Variable', 'Space Grotesk', sans-serif; }
-.workspace-tile-meta em { color: #8F8F8F; font: 400 11px/1.3 'IBM Plex Mono', monospace; font-style: normal; text-transform: uppercase; }
-/* Наведение, фокус с клавиатуры и открытый раздел — буквы загораются зелёной волной. */
-.workspace-tile:is(:hover, :focus-visible, .active) .workspace-tile-word span { color: #0FD680; text-shadow: 0 0 24px #0FD68066, 0 0 64px #0FD68026; transform: translateY(-6%); }
-.workspace-tile-word span:hover { color: #5EE6AC; transform: translateY(-12%); transition-delay: 0ms; }
+.workspace-tile .signal-card-face { text-align: left; }
+.workspace-tile .signal-card-value { font-family: 'Space Grotesk Variable', 'Space Grotesk', sans-serif; font-weight: 700; letter-spacing: -0.01em; }
+.workspace-tile .signal-card-label { font-family: 'IBM Plex Mono', monospace; font-weight: 500; letter-spacing: 0.02em; }
 @media (hover: hover) {
-  .workspace-portals .workspace-tile:hover { transform: translateY(-6px); border-color: #0FD680; box-shadow: 0 24px 46px #0FD68026; }
+  .workspace-portals .workspace-tile.signal-card:hover { transform: translateY(-4px); box-shadow: none; }
 }
-.workspace-portals .workspace-tile.active { transform: none; border-color: #0FD680; }
+/* Открытый раздел: светлая сторона уже открыта, зелёная рамка толще. */
+.workspace-portals .workspace-tile.signal-card.active { transform: none; }
+.workspace-tile.active .signal-card-face--inverted { border-width: 2px; }
 .workspace-tile:focus-visible { outline: 2px solid #0FD680; outline-offset: 4px; }
 @media (max-width: 760px) {
   .workspace-tiles { grid-template-columns: 1fr; gap: 12px; }
-  .workspace-portals .workspace-tile { aspect-ratio: auto; min-height: 168px; }
-  .workspace-tile-word span { font-size: calc(112cqi / var(--letters)); }
+  .workspace-portals .workspace-tile.signal-card { height: 168px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .workspace-tile, .workspace-tile-word span { transition: none; }
+  .workspace-portals .workspace-tile.signal-card { transition: none; }
 }
 
 /* Раздел «Материалы»: группы по заданиям. */
 .workspace-materials-list { display: grid; gap: 22px; }
 .workspace-materials-group .workspace-materials { margin: 10px 0 0; }
-.workspace-materials-title { padding: 0; border: 0; color: #111111; background: transparent; font: 650 17px/1.3 'Space Grotesk Variable', 'Space Grotesk', sans-serif; text-align: left; cursor: pointer; }
-.workspace-materials-title:hover { color: #087C4A; }
-.workspace-materials-title::before { display: none !important; }
+.learning-workspace .workspace-materials-title { color: #111111; font: 650 18px/1.3 'Space Grotesk Variable', 'Space Grotesk', sans-serif; }
 .workspace-materials-empty { display: grid; justify-items: center; gap: 10px; padding: 48px 16px; border: 1px dashed #E5E5E5; border-radius: 12px; color: #595959; text-align: center; }
 .workspace-materials-empty p { margin: 0; }
+
+/* Часы из слов в шапке кабинета: погашенные буквы едва видны, текущее время светится белым. */
+.word-clock { position: relative; z-index: 1; display: grid; justify-items: center; gap: 14px; margin: 0; }
+.word-clock-grid {
+  --cols: 11;
+  display: grid;
+  grid-template-columns: repeat(var(--cols), 1fr);
+  /* Сетки на разных языках разной ширины (русская шире): размер букв подстраивается, общая ширина та же. */
+  gap: 6px calc(110px / var(--cols));
+  font: 500 max(12.5px, calc(165px / var(--cols)))/1 'IBM Plex Mono', monospace;
+  text-align: center;
+  user-select: none;
+}
+.word-clock-grid span { color: #F5F5F526; transition: color 700ms ease, text-shadow 700ms ease; }
+.word-clock-grid span.is-lit { color: #F5F5F5; text-shadow: 0 0 12px #F5F5F566; }
+.word-clock-dots { display: flex; gap: 10px; }
+.word-clock-dots i { width: 5px; height: 5px; border-radius: 50%; background: #F5F5F526; transition: background-color 700ms ease, box-shadow 700ms ease; }
+.word-clock-dots i.is-lit { background: #0FD680; box-shadow: 0 0 8px #0FD68099; }
+@media (max-width: 760px) {
+  .word-clock { justify-self: stretch; justify-items: start; }
+  .word-clock-grid { gap: 5px calc(88px / var(--cols)); font-size: max(11.5px, calc(143px / var(--cols))); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .word-clock-grid span, .word-clock-dots i { transition: none; }
+}
+/* «Показать все уроки» под сеткой, когда ближайших уроков больше шести. */
+.schedule-more {
+  justify-self: center;
+  min-height: 44px;
+  padding: 0 22px;
+  border: 1px solid #111111;
+  border-radius: 999px;
+  color: #111111;
+  background: transparent;
+  font: 600 14px/1 'Manrope Variable', sans-serif;
+  cursor: pointer;
+  transition: background-color 200ms ease, border-color 200ms ease;
+}
+.schedule-more:hover { border-color: #0FD680; background: #0FD680; }
+.schedule-more:focus-visible { outline: 2px solid #0FD680; outline-offset: 3px; }
+.schedule-lessons { display: grid; gap: 24px; min-width: 0; }
+
+/* Раздел учителя «Ученики / Группы»: карточки учеников и групп, клик — отправить задание или материал. */
+.workspace-people { display: grid; gap: 40px; }
+.people-section { display: grid; gap: 16px; }
+.people-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.learning-workspace .people-section-heading h3 { display: flex; align-items: baseline; gap: 10px; margin: 0; font-size: 24px; }
+.people-section-heading h3 small { color: #595959; font: 13px 'IBM Plex Mono', monospace; }
+.people-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.people-list--groups { grid-template-columns: minmax(0, 1fr); }
+.workspace-people .people-card {
+  display: flex; align-items: center; gap: 14px; width: 100%; min-width: 0; padding: 16px 18px;
+  border: 1px solid #E5E5E5; border-radius: 8px; color: #111111; background: #FFFFFF; text-align: left; cursor: pointer;
+  transition: border-color 180ms ease, transform 220ms ease, box-shadow 220ms ease;
+}
+.workspace-people .people-card::before { display: none; }
+.people-card-text { display: grid; gap: 3px; min-width: 0; flex: 1; }
+.people-card-text strong { overflow: hidden; font-size: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.people-card-text small { overflow: hidden; color: #595959; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.people-group { display: flex; align-items: stretch; gap: 8px; }
+.people-group .people-card { flex: 1; }
+.people-group-tools { display: grid; gap: 8px; align-content: center; }
+.people-group-avatars { display: flex; flex: none; }
+.people-group-avatars > * + * { margin-left: -10px; }
+.people-group-avatars .avatar { box-shadow: 0 0 0 2px #FFFFFF; }
+.people-empty { margin: 0; padding: 20px; border: 1px dashed #CFCFCF; border-radius: 8px; color: #595959; font-size: 14px; }
+.people-error { margin: 0; color: #B42318; font-size: 13px; font-weight: 600; }
+.people-group-editor { display: grid; gap: 16px; padding: 20px; border: 1px solid #0FD680; border-radius: 8px; background: #FFFFFF; }
+.people-field { display: grid; gap: 8px; }
+.people-field span, .people-members legend { color: #111111; font-size: 14px; font-weight: 600; }
+.people-field input { min-height: 46px; padding: 0 14px; border: 1px solid #E5E5E5; border-radius: 6px; font-size: 16px; }
+.people-field input:focus { outline: none; border-color: #111111; }
+.people-members { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; border: 0; }
+.people-members legend { margin-bottom: 8px; padding: 0; }
+.people-members label { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px 12px; border: 1px solid #E5E5E5; border-radius: 8px; cursor: pointer; transition: border-color 160ms ease, background-color 160ms ease; }
+.people-members label.is-checked { border-color: #0FD680; background: #0FD6801A; }
+.people-members input { width: 18px; height: 18px; accent-color: #0FD680; flex: none; }
+.people-members span { display: grid; min-width: 0; }
+.people-members strong { overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.people-members small { overflow: hidden; color: #595959; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.people-editor-actions { display: flex; justify-content: flex-end; gap: 10px; }
+@media (max-width: 720px) {
+  .people-list, .people-members { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Карточки учеников и групп: две отдельные отправки — задание и материал. */
+.workspace-people .people-card { cursor: default; }
+.people-card-actions { display: flex; flex: none; gap: 6px; }
+.workspace-people .people-action {
+  display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px;
+  border: 1px solid #E5E5E5; border-radius: 999px; color: #111111; background: #F2F2F2;
+  font-size: 13px; font-weight: 650; cursor: pointer; transition: background-color 180ms ease, border-color 180ms ease;
+}
+.workspace-people .people-action::before { display: none; }
+.workspace-people .people-action:hover:not(:disabled) { border-color: #0FD680; background: #0FD680; }
+.workspace-people .people-action:focus-visible { outline: 2px solid #0FD680; outline-offset: 2px; }
+.workspace-people .people-action:disabled { cursor: not-allowed; opacity: .5; }
+/* Материалы: заголовок, от кого / кому, комментарий учителя. */
+.workspace-materials-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.learning-workspace .workspace-materials-head h4 { margin: 0; }
+.workspace-materials-head small { color: #595959; font: 12px/1.4 'IBM Plex Mono', monospace; }
+.workspace-materials-note { margin: 8px 0 0; color: #333333; font-size: 14px; line-height: 1.55; white-space: pre-line; }
+@media (max-width: 720px) {
+  .workspace-people .people-card { flex-wrap: wrap; }
+  .people-card-actions { width: 100%; }
+  .workspace-people .people-action { flex: 1; justify-content: center; }
+}

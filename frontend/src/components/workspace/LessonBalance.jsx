@@ -117,7 +117,7 @@ function BalanceCard({ balance, teacher, onAddPackage, onSaved }) {
               <div className="balance-package-title">
                 <strong>{item.source === 'trial'
                   ? t('balance.trialPackage', { language: t('landing.' + item.course?.language) })
-                  : `${item.course ? `${t('landing.' + item.course.language)} ${item.course.level ?? ''} · ` : ''}${t('balance.packageOf', { count: item.lessonsTotal })}`}</strong>
+                  : `${item.course ? `${t('landing.' + item.course.language)} ${item.course.format ? `· ${t(`courses.${item.course.format}Title`)}` : item.course.level ?? ''} · ` : ''}${t('balance.packageOf', { count: item.lessonsTotal })}`}</strong>
                 <span className={`balance-badge ${state}`}>{t(`balance.state.${state}`)}</span>
               </div>
               <small>{[formatPrice(item), item.status === 'paid' ? t('balance.paidOn', { date: dateFormatter.format(new Date(item.paidAt)) }) : t(item.source === 'purchase' || item.source === 'trial' ? 'balance.orderedOn' : 'balance.createdOn', { date: dateFormatter.format(new Date(item.createdAt)) }), item.note].filter(Boolean).join(' · ')}</small>

@@ -52,7 +52,10 @@ export function CourseLanguagePage() {
                   {plan.lessons != null && <small>{t('courses.total', { price: money(plan.pricePerLesson * plan.lessons) })}</small>}</>
                 : <strong className="is-soon">{t('courses.priceSoon')}</strong>}
             </div>
-            <Link className="button primary" to="/register">{t('courses.enroll')}</Link>
+            {/* Курс с известной ценой оформляется сразу; без цены (B2) — вопрос преподавателю через форму внизу. */}
+            {plan.pricePerLesson != null && plan.lessons != null
+              ? <Link className="button primary" to={`/register?course=${language}&track=${track.id}`}>{t('courses.enroll')}</Link>
+              : <a className="button primary" href="#contact">{t('courses.askTerms')}</a>}
           </footer>
         </article>
       ); })}
@@ -73,7 +76,7 @@ export function CourseLanguagePage() {
               <strong>{money(format.pricePerPerson)}</strong>
               <small>{t('courses.perPersonNote')}</small>
             </div>
-            <Link className="button primary" to="/register">{t('courses.enroll')}</Link>
+            <Link className="button primary" to={`/register?course=${language}&format=${format.id}`}>{t('courses.enroll')}</Link>
           </footer>
         </article>
       ))}

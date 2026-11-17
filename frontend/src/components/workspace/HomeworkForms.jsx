@@ -24,20 +24,22 @@ export function AddStudentForm({ onSaved }) {
   </form>;
 }
 
-export function AssignHomeworkForm({ contacts, onSaved, onCancel }) {
+export function AssignHomeworkForm({ contacts, groups = [], initialRecipient = '', onSaved, onCancel }) {
   // Вся студия задания переводится одним словарём без дублирования разметки.
   const { t } = useI18n();
   const [error, setError] = useState('');
   // Процент загрузки файла; null — пока ничего не отправляется.
   const [progress, setProgress] = useState(null);
   const { register, handleSubmit, formState: { isSubmitting } } = useForm({
-    defaultValues: { workType: 'homework' },
+    defaultValues: { workType: 'homework', recipient: initialRecipient },
   });
   const submit = async values => {
     setError('');
     try {
       const body = new FormData();
-      body.append('studentId', values.studentId);
+      // Получатель — один ученик или вся группа: «student:<id>» / «group:<id>».
+      const [kind, id] = values.recipient.split(':');
+      body.append(kind === 'group' ? 'groupId' : 'studentId', id);
       body.append('workType', values.workType);
       body.append('title', values.title);
       body.append('instructions', values.instructions);
@@ -77,7 +79,11 @@ export function AssignHomeworkForm({ contacts, onSaved, onCancel }) {
       <aside className="assignment-settings">
         <span className="assignment-section-number">03 / {t('assignment.delivery')}</span>
         <div className="assignment-recipient">
-          <label>{t('schedule.student')}<select required {...register('studentId')} defaultValue=""><option value="" disabled>{t('schedule.selectStudent')}</option>{contacts.map(student => <option key={student.id} value={student.id}>{student.name} ({student.email})</option>)}</select></label>
+          <label>{t('assignment.recipient')}<select required {...register('recipient')}>
+            <option value="" disabled>{t('assignment.selectRecipient')}</option>
+            <optgroup label={t('people.students')}>{contacts.map(student => <option key={student.id} value={`student:${student.id}`}>{student.name} ({student.email})</option>)}</optgroup>
+            {groups.length > 0 && <optgroup label={t('people.groups')}>{groups.map(group => <option key={group.id} value={`group:${group.id}`} disabled={!group.students.length}>{t('assignment.groupOption', { name: group.name, count: group.students.length })}</option>)}</optgroup>}
+          </select></label>
           <label><span><CalendarDays size={15} aria-hidden="true" />{t('assignment.deadline')}</span><input type="datetime-local" {...register('dueAt')} /></label>
         </div>
 

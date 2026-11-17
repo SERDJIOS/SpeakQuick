@@ -26,3 +26,21 @@ export const COURSE_PLAN = {
   pricePerLesson: 22,
   currency: 'EUR',
 };
+
+// Курс для формы записи (/register?course=german&track=a1 или &format=pair). null — курс не продаётся
+// (например, B2, пока не определены уроки и цена). Окончательную цену всё равно задаёт сервер.
+export function findSiteCourse(language, { track, format } = {}) {
+  if (!COURSE_LANGUAGES.includes(language)) return null;
+  if (track && !format) {
+    const item = COURSE_TRACKS.find(entry => entry.id === track);
+    const plan = item && { ...COURSE_PLAN, ...item };
+    if (!plan || plan.lessons == null || plan.pricePerLesson == null) return null;
+    return { language, track, range: `${item.from} → ${item.to}`, lessons: plan.lessons, price: plan.lessons * plan.pricePerLesson };
+  }
+  if (format && !track) {
+    const item = COURSE_FORMATS.find(entry => entry.id === format);
+    if (!item) return null;
+    return { language, format, title: item.title, lessons: COURSE_PLAN.lessons, price: COURSE_PLAN.lessons * item.pricePerPerson };
+  }
+  return null;
+}

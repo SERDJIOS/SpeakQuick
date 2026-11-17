@@ -178,47 +178,57 @@ test('lesson packages: paid lessons are counted, consumed on completion and visi
   assert.equal(unrelated.lessonsRemaining, 0);
 });
 
-test('course purchases: server prices, pending order is linked to the default teacher and visible to both', async () => {
+test('course enrollment: site prices, pending package and notifications reach student and teacher', async () => {
   const catalog = await api.get('/api/catalog').expect(200);
-  const b1 = catalog.body.courses.find(course => course.language === 'german' && course.level === 'B1');
-  assert.deepEqual(b1.plans.map(plan => plan.lessons), [10, 20, 30]);
-  assert.equal(catalog.body.courses.find(course => course.level === 'A1').plans[0].price, 300);
+  assert.equal(catalog.body.tracks.a1.lessons, 16);
+  assert.equal(catalog.body.tracks.b1.lessons, 24);
+  assert.equal(catalog.body.formats.pair.pricePerLesson, 15);
 
-  // Новый ученик без преподавателя: покупка сама связывает его с учителем по умолчанию.
-  const buyer = (await api.post('/api/auth/register').send({ name: 'Course buyer', email: 'buyer@example.test', password: 'Buyer-password-123!' }).expect(201)).body;
+  // Новый ученик записывается на курс прямо при регистрации.
+  const buyer = (await api.post('/api/auth/register').send({
+    name: 'Course buyer', email: 'buyer@example.test', password: 'Buyer-password-123!',
+    course: { language: 'german', track: 'b1' }, locale: 'ru',
+  }).expect(201)).body;
   const buyerAuth = { Authorization: `Bearer ${buyer.token}` };
-  await api.post('/api/workspace/purchases').send({ language: 'german', level: 'B1', lessons: 10 }).expect(401);
-  await api.post('/api/workspace/purchases').set(auth(users.teacher)).send({ language: 'german', level: 'B1', lessons: 10 }).expect(403);
-  await api.post('/api/workspace/purchases').set(buyerAuth).send({ language: 'german', level: 'B1', lessons: 15 }).expect(400);
-  await api.post('/api/workspace/purchases').set(buyerAuth).send({ language: 'latin', level: 'B1', lessons: 10 }).expect(400);
+  // Неизвестный курс не создаёт аккаунт.
+  await api.post('/api/auth/register').send({ name: 'Nobody', email: 'nobody@example.test', password: 'Nobody-password-123!', course: { language: 'german', track: 'b2' } }).expect(400);
+  await api.post('/api/auth/login').send({ email: 'nobody@example.test', password: 'Nobody-password-123!' }).expect(401);
 
-  // Цена из запроса игнорируется — её задаёт каталог.
-  await api.post('/api/workspace/purchases').set(buyerAuth).send({ language: 'german', level: 'B1', lessons: 20, price: 1 }).expect(201);
   const own = (await api.get('/api/workspace').set(buyerAuth).expect(200)).body;
   assert.equal(own.contacts[0].id, users.teacher.id);
-  assert.equal(own.lessonsRemaining, 0);
-  const order = own.balances[0].packages[0];
+  const [order] = own.balances[0].packages;
   assert.equal(order.status, 'pending');
   assert.equal(order.source, 'purchase');
-  assert.deepEqual(order.course, { language: 'german', level: 'B1' });
-  assert.equal(order.price, b1.plans[1].price);
-  assert.equal(order.lessonsTotal, 20);
+  assert.deepEqual(order.course, { language: 'german', level: 'B1', track: 'b1', format: null });
+  assert.equal(order.lessonsTotal, 24);
+  assert.equal(order.price, 24 * 22);
+  assert.equal(own.notifications[0].type, 'course_confirmed');
+  assert.ok(own.notifications[0].message.includes('Немецкий B1 → B1.2') && own.notifications[0].message.includes('24 урока'));
 
   const teacher = (await api.get('/api/workspace').set(auth(users.teacher)).expect(200)).body;
-  const row = teacher.balances.find(item => item.counterpart.id === buyer.user.id);
-  assert.equal(row.awaitingPayment, 20);
+  assert.equal(teacher.balances.find(item => item.counterpart.id === buyer.user.id).awaitingPayment, 24);
+  const booked = teacher.notifications.find(item => item.type === 'course_booked');
+  assert.ok(booked.message.includes('Course buyer') && booked.message.includes('buyer@example.test'));
   const otherTeacher = (await api.get('/api/workspace').set(auth(users.otherTeacher)).expect(200)).body;
   assert.ok(!otherTeacher.balances.some(item => item.counterpart.id === buyer.user.id));
 
+  // Уже вошедший ученик записывается со страницы курса; цену из запроса сервер игнорирует.
+  await api.post('/api/workspace/purchases').send({ language: 'english', format: 'pair' }).expect(401);
+  await api.post('/api/workspace/purchases').set(auth(users.teacher)).send({ language: 'english', format: 'pair' }).expect(403);
+  await api.post('/api/workspace/purchases').set(buyerAuth).send({ language: 'latin', track: 'a1' }).expect(400);
+  await api.post('/api/workspace/purchases').set(buyerAuth).send({ language: 'english', track: 'a1', format: 'pair' }).expect(400);
+  await api.post('/api/workspace/purchases').set(buyerAuth).send({ language: 'english', format: 'pair', price: 1 }).expect(201);
+  const pair = (await api.get('/api/workspace').set(buyerAuth).expect(200)).body.balances[0].packages.find(item => item.course?.format === 'pair');
+  assert.equal(pair.price, 16 * 15);
+
   // После оплаты учитель отмечает заказ, и уроки появляются на балансе ученика.
   await api.patch(`/api/workspace/packages/${order.id}/paid`).set(auth(users.teacher)).expect(204);
-  assert.equal((await api.get('/api/workspace').set(buyerAuth).expect(200)).body.lessonsRemaining, 20);
+  assert.equal((await api.get('/api/workspace').set(buyerAuth).expect(200)).body.lessonsRemaining, 24);
 
-  // Не больше трёх неоплаченных заказов подряд.
-  for (let index = 0; index < 3; index++) {
-    await api.post('/api/workspace/purchases').set(buyerAuth).send({ language: 'english', level: 'A1', lessons: 10 }).expect(201);
-  }
-  await api.post('/api/workspace/purchases').set(buyerAuth).send({ language: 'english', level: 'A1', lessons: 10 }).expect(409);
+  // Не больше трёх неоплаченных записей подряд.
+  await api.post('/api/workspace/purchases').set(buyerAuth).send({ language: 'spanish', track: 'a2' }).expect(201);
+  await api.post('/api/workspace/purchases').set(buyerAuth).send({ language: 'spanish', format: 'group' }).expect(201);
+  await api.post('/api/workspace/purchases').set(buyerAuth).send({ language: 'spanish', track: 'a1' }).expect(409);
 });
 
 test('assignment and notification are committed together, with private live updates', async () => {
@@ -292,8 +302,10 @@ test('only the owner teacher can review; feedback and notifications reach the st
 });
 
 test('queued emails use correct recipients and escaped content; successful sends are not repeated', async () => {
-  const messages = [];
-  await deliverPendingNotifications(async (notification, recipient) => messages.push(buildHomeworkEmail(notification, recipient)));
+  const sent = [];
+  await deliverPendingNotifications(async (notification, recipient) => sent.push(buildHomeworkEmail(notification, recipient)));
+  // В очереди есть и письма о записи на курс; здесь проверяем письма о домашнем задании.
+  const messages = sent.filter(message => message.text.includes('homework='));
   assert.equal(messages.length, 3);
   assert.equal(messages.filter(message => message.to === users.student.email).length, 2);
   assert.equal(messages.filter(message => message.to === users.teacher.email).length, 1);
@@ -301,7 +313,7 @@ test('queued emails use correct recipients and escaped content; successful sends
   assert(messages.every(message => message.html.includes('&lt;practice&gt;')));
   assert(messages.every(message => message.text.includes(`homework=${homeworkId}`)));
   await deliverPendingNotifications(async () => assert.fail('Already sent email was retried'));
-  assert.equal(await Notification.countDocuments({ emailStatus: 'sent' }), 3);
+  assert.equal(await Notification.countDocuments({ emailStatus: 'sent', homework: { $exists: true } }), 3);
 });
 
 test('SMTP failures retry without losing homework, and stop after three attempts', async () => {
@@ -502,4 +514,93 @@ test('contact form: a visitor question reaches the teacher workspace and email w
   // Пятое сообщение ещё проходит, шестое за 15 минут — нет.
   await send({ name: 'Ann Visitor', email: 'ann@example.test', message: 'One more question' }).expect(201);
   await send({ name: 'Ann Visitor', email: 'ann@example.test', message: 'And another' }).expect(429);
+});
+
+test('groups: teacher groups linked students and one assignment reaches every member separately', async () => {
+  const teacherAuth = auth(users.teacher);
+  // Второй ученик для группы, связанный с учителем.
+  const second = (await api.post('/api/auth/register').send({ name: 'Group member', email: 'member@example.test', password: 'Member-password-123!' }).expect(201)).body;
+  await api.post('/api/workspace/students').set(teacherAuth).send({ email: 'member@example.test' }).expect(201);
+
+  await api.post('/api/workspace/groups').set(auth(users.student)).send({ name: 'X', studentIds: [users.student.id] }).expect(403);
+  await api.post('/api/workspace/groups').set(teacherAuth).send({ name: 'Empty', studentIds: [] }).expect(400);
+  // Чужого ученика в группу добавить нельзя.
+  const stranger = (await api.post('/api/auth/register').send({ name: 'Stranger', email: 'stranger@example.test', password: 'Stranger-password-123!' }).expect(201)).body;
+  await api.post('/api/workspace/groups').set(teacherAuth).send({ name: 'Foreign', studentIds: [stranger.user.id] }).expect(403);
+  const { id: groupId } = (await api.post('/api/workspace/groups').set(teacherAuth).send({ name: 'German A1 evening', studentIds: [users.student.id, second.user.id] }).expect(201)).body;
+
+  let workspace = (await api.get('/api/workspace').set(teacherAuth).expect(200)).body;
+  const group = workspace.groups.find(item => item.id === groupId);
+  assert.equal(group.name, 'German A1 evening');
+  assert.deepEqual(group.students.sort(), [users.student.id, second.user.id].sort());
+  // Другой учитель и ученики группы не видят.
+  assert.equal((await api.get('/api/workspace').set(auth(users.otherTeacher)).expect(200)).body.groups.length, 0);
+  assert.equal((await api.get('/api/workspace').set(auth(users.student)).expect(200)).body.groups.length, 0);
+  await api.patch(`/api/workspace/groups/${groupId}`).set(auth(users.otherTeacher)).send({ name: 'Stolen', studentIds: [users.student.id] }).expect(403);
+
+  // Одно задание группе: у каждого участника своё задание и уведомление.
+  const sent = (await api.post('/api/workspace/homework').set(teacherAuth)
+    .field('groupId', groupId).field('title', 'Group reading').field('instructions', 'Read chapter 2.')
+    .field('resourceUrl', 'https://example.test/chapter-2').expect(201)).body;
+  assert.equal(sent.count, 2);
+  for (const member of [users.student, { token: second.token }]) {
+    const own = (await api.get('/api/workspace').set(auth(member)).expect(200)).body;
+    const item = own.homework.find(entry => entry.title === 'Group reading');
+    assert.ok(item && item.resourceUrl === 'https://example.test/chapter-2');
+    assert.ok(own.notifications.some(entry => entry.homeworkId === item.id));
+  }
+  await api.post('/api/workspace/homework').set(auth(users.otherTeacher)).field('groupId', groupId).field('title', 'X').field('instructions', 'Y').expect(404);
+
+  await api.patch(`/api/workspace/groups/${groupId}`).set(teacherAuth).send({ name: 'German A1', studentIds: [second.user.id] }).expect(204);
+  workspace = (await api.get('/api/workspace').set(teacherAuth).expect(200)).body;
+  assert.deepEqual(workspace.groups.find(item => item.id === groupId).students, [second.user.id]);
+  await api.delete(`/api/workspace/groups/${groupId}`).set(auth(users.otherTeacher)).expect(404);
+  await api.delete(`/api/workspace/groups/${groupId}`).set(teacherAuth).expect(204);
+  assert.ok(!(await api.get('/api/workspace').set(teacherAuth).expect(200)).body.groups.some(item => item.id === groupId));
+  // Задания участников остаются после удаления группы.
+  assert.ok((await api.get('/api/workspace').set({ Authorization: `Bearer ${second.token}` }).expect(200)).body.homework.some(entry => entry.title === 'Group reading'));
+});
+
+test('materials: separate from homework, sent to a student or group, downloadable only by recipients', async () => {
+  const teacherAuth = auth(users.teacher);
+  const before = (await api.get('/api/workspace').set(auth(users.student)).expect(200)).body;
+  // Без файла, ссылки и записи материал не отправляется.
+  await api.post('/api/workspace/materials').set(teacherAuth).field('studentId', users.student.id).field('title', 'Empty').expect(400);
+  await api.post('/api/workspace/materials').set(auth(users.student)).field('studentId', users.student.id).field('title', 'X').field('resourceUrl', 'https://example.test').expect(403);
+
+  const sent = (await api.post('/api/workspace/materials').set(teacherAuth)
+    .field('studentId', users.student.id).field('title', 'Irregular verbs').field('note', 'Use it before Friday.')
+    .field('resourceUrl', 'https://example.test/verbs')
+    .attach('attachment', Buffer.from('verb list'), 'verbs.txt').expect(201)).body;
+  assert.equal(sent.count, 1);
+
+  const own = (await api.get('/api/workspace').set(auth(users.student)).expect(200)).body;
+  // Материал не попадает в домашние задания.
+  assert.equal(own.homework.length, before.homework.length);
+  const material = own.materials.find(item => item.id === sent.id);
+  assert.equal(material.title, 'Irregular verbs');
+  assert.equal(material.note, 'Use it before Friday.');
+  assert.equal(material.attachment.name, 'verbs.txt');
+  assert.ok(own.notifications.some(item => item.type === 'material_shared' && item.materialId === sent.id && item.homeworkId === null));
+
+  // Файл скачивают ученик и учитель; чужой ученик — нет.
+  const path = `/api/workspace/materials/${sent.id}/attachments/${material.attachment.id}`;
+  assert.equal((await api.get(path).set(auth(users.student)).expect(200)).text, 'verb list');
+  await api.get(path).set(teacherAuth).expect(200);
+  await api.get(path).set(auth(users.otherStudent)).expect(404);
+  const { url } = (await api.post(`${path}/link`).set(auth(users.student)).send({}).expect(200)).body;
+  const viaLink = await api.get(url).buffer(true).parse((res, done) => { const parts = []; res.on('data', part => parts.push(part)); res.on('end', () => done(null, Buffer.concat(parts))); }).expect(200);
+  assert.equal(viaLink.body.toString(), 'verb list');
+  const { storageName } = (await (await import('../src/models/Material.js')).Material.findById(sent.id).lean()).attachment;
+
+  // Учитель видит отправленный материал и может его удалить — у ученика он исчезает вместе с уведомлением.
+  assert.ok((await api.get('/api/workspace').set(teacherAuth).expect(200)).body.materials.some(item => item.id === sent.id));
+  await api.delete(`/api/workspace/materials/${sent.id}`).set(auth(users.otherTeacher)).expect(404);
+  await api.delete(`/api/workspace/materials/${sent.id}`).set(teacherAuth).expect(204);
+  const after = (await api.get('/api/workspace').set(auth(users.student)).expect(200)).body;
+  assert.ok(!after.materials.some(item => item.id === sent.id));
+  assert.ok(!after.notifications.some(item => item.materialId === sent.id));
+  // Файл, на который больше ничто не ссылается, удаляется с диска.
+  const { access } = await import('node:fs/promises');
+  await assert.rejects(access(join(homeworkUploadDir, storageName)));
 });

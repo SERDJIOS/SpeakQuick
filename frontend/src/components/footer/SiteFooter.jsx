@@ -1,6 +1,6 @@
 import { ArrowUp } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { siteOperator } from '../../config/site.js';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { useAuth } from '../../store/AuthProvider.jsx';
@@ -9,6 +9,8 @@ import { FooterContactForm } from './FooterContactForm.jsx';
 import './site-footer.css';
 
 const WORDMARK = 'SPEAKQUICK';
+const LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1'];
+const COURSE_LANGUAGES = ['english', 'german', 'spanish'];
 // Сколько держится подсветка после того, как палец отпустил надпись.
 const TOUCH_GLOW_MS = 1400;
 
@@ -52,6 +54,10 @@ export function SiteFooter() {
   const { t } = useI18n();
   const { user } = useAuth();
   const glow = useTouchGlow();
+  const { pathname } = useLocation();
+  const home = pathname === '/' ? '' : '/';
+  const studentHref = user?.role === 'student' ? '/student' : '/login?role=student';
+  const teacherHref = user && user.role !== 'student' ? '/teacher' : '/login?role=teacher';
   const workspaceHref = !user ? '/register' : user.role === 'student' ? '/student' : '/teacher';
 
   const toTop = () => {
@@ -63,7 +69,7 @@ export function SiteFooter() {
     <footer className="site-footer">
       <div className="site-footer-grid">
         {/* Слева вместо логотипа и списка ссылок — форма вопросов. */}
-        <section className="site-footer-ask">
+        <section className="site-footer-ask" id="contact">
           <FooterContactForm />
         </section>
 
@@ -72,6 +78,24 @@ export function SiteFooter() {
             <h2>{siteOperator.address || siteOperator.city}<br />{siteOperator.country}</h2>
             <button type="button" className="site-footer-top" onClick={toTop} aria-label={t('footer.toTop')} title={t('footer.toTop')}><ArrowUp size={20} /></button>
           </div>
+          {/* Навигация: разделы платформы и языки — языки ведут сразу на страницы курсов. */}
+          <div className="site-footer-lists">
+            <nav aria-label={t('footer.platformTitle')}>
+              <a href={`${home}#platform`}>{t('header.platform')}</a>
+              <a href={`${home}#courses`}>{t('footer.courses')}</a>
+              <Link to={studentHref}>{t('footer.studentArea')}</Link>
+              <Link to={teacherHref}>{t('footer.teacherArea')}</Link>
+              <Link to="/login">{t('header.login')}</Link>
+            </nav>
+            <nav aria-label={t('footer.coursesTitle')}>
+              {COURSE_LANGUAGES.map(language => <Link key={language} to={`/courses/${language}`}>{t('landing.' + language)}</Link>)}
+              <a href={`${home}#courses`}>{t('footer.packages')}</a>
+            </nav>
+          </div>
+          {/* Уровни курсов — кружки ведут к выбору языка на главной. */}
+          <ul className="site-footer-levels" aria-label={t('footer.levels')}>
+            {LEVELS.map(level => <li key={level}><a href={`${home}#courses`}>{level}</a></li>)}
+          </ul>
           <div className="site-footer-reach">
             <dl>
               {siteOperator.phone && <div><dt>{t('footer.phone')}</dt><dd><a href={`tel:${siteOperator.phone.replace(/\s+/g, '')}`}>{siteOperator.phone}</a></dd></div>}

@@ -11,10 +11,10 @@ import { asyncHandler } from '../utils/asyncHandler.js';
 import { ApiError } from '../utils/ApiError.js';
 
 export const register = asyncHandler(async (req, res) => {
-  const { name, email, password, trial, language, locale } = req.body;
+  const { name, email, password, trial, language, locale, course } = req.body;
   validateRequiredFields({ name, email, password });
 
-  const result = await registerStudent({ name, email, password, trial: trial === true, language, locale });
+  const result = await registerStudent({ name, email, password, trial: trial === true, language, locale, course });
   res.status(201).json(result);
 });
 

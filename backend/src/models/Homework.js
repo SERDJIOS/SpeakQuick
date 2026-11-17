@@ -5,7 +5,7 @@ export const HOMEWORK_STATUSES = ['assigned', 'submitted', 'reviewed'];
 export const HOMEWORK_TYPES = ['homework', 'classwork'];
 
 // Метаданные файла хранятся в MongoDB, а само содержимое остаётся в закрытой папке сервера.
-const homeworkAttachmentSchema = new mongoose.Schema({
+export const homeworkAttachmentSchema = new mongoose.Schema({
   storageName: { type: String, required: true },
   originalName: { type: String, required: true, maxlength: 255 },
   mimeType: { type: String, required: true, maxlength: 160 },

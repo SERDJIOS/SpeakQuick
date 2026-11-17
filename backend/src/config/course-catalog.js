@@ -1,24 +1,36 @@
 // Каталог курсов живёт на сервере: цену абонемента определяет он, а не браузер покупателя.
+// Совпадает со страницами курсов на сайте (frontend/src/config/courses.js).
 export const COURSE_LANGUAGES = ['english', 'german', 'spanish'];
 export const COURSE_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1'];
-export const PLAN_SIZES = [10, 20, 30];
 export const CATALOG_CURRENCY = 'EUR';
 // Пробный урок: один урок со скидкой 50% от обычных 22 € за урок.
 export const TRIAL_LESSON_PRICE = 11;
-const PRICE_PER_LESSON = { A1: 30, A2: 30, B1: 32, B2: 32, C1: 35 };
 
-const plansFor = level => PLAN_SIZES.map(lessons => ({
-  lessons, price: lessons * PRICE_PER_LESSON[level], currency: CATALOG_CURRENCY,
-}));
+// Индивидуальные курсы по ступеням. B2 не продаётся, пока не определены число уроков и цена.
+export const COURSE_TRACKS = {
+  a1: { level: 'A1', range: 'A1 → A1.2', lessons: 16, pricePerLesson: 22 },
+  a2: { level: 'A2', range: 'A2 → A2.2', lessons: 16, pricePerLesson: 22 },
+  b1: { level: 'B1', range: 'B1 → B1.2', lessons: 24, pricePerLesson: 22 },
+};
+// Занятия вдвоём и в группе: цена с одного человека за урок, курс — 16 уроков.
+export const COURSE_FORMATS = {
+  pair: { lessons: 16, pricePerLesson: 15 },
+  group: { lessons: 16, pricePerLesson: 12 },
+};
 
 export function getCatalog() {
-  return {
-    currency: CATALOG_CURRENCY,
-    courses: COURSE_LEVELS.flatMap(level => COURSE_LANGUAGES.map(language => ({ language, level, plans: plansFor(level) }))),
-  };
+  return { currency: CATALOG_CURRENCY, languages: COURSE_LANGUAGES, tracks: COURSE_TRACKS, formats: COURSE_FORMATS };
 }
 
-export function findPlan(language, level, lessons) {
-  if (!COURSE_LANGUAGES.includes(language) || !COURSE_LEVELS.includes(level)) return null;
-  return plansFor(level).find(plan => plan.lessons === lessons) || null;
+// Курс из запроса: язык и либо ступень (track), либо формат (format). null — такого курса нет в продаже.
+export function findCourse(language, { track, format } = {}) {
+  if (!COURSE_LANGUAGES.includes(language)) return null;
+  const option = track ? COURSE_TRACKS[track] : format ? COURSE_FORMATS[format] : null;
+  if (!option || (track && format)) return null;
+  return {
+    lessons: option.lessons,
+    price: option.lessons * option.pricePerLesson,
+    currency: CATALOG_CURRENCY,
+    course: track ? { language, level: option.level, track } : { language, format },
+  };
 }

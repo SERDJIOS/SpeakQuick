@@ -5,6 +5,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { API_BASE_URL, apiRequest } from '../services/api.js';
 import { useAuth } from '../store/AuthProvider.jsx';
+import { findSiteCourse } from '../config/courses.js';
 
 const TRIAL_LANGUAGES = ['english', 'german', 'spanish'];
 
@@ -35,8 +36,12 @@ export function RegisterPage() {
   const { t, language: locale } = useI18n();
   // Кнопка «Записаться на пробное» ведёт сюда с ?trial=1: вместе с аккаунтом создаётся пробный урок.
   const trial = searchParams.get('trial') === '1';
-  // Уже вошедшему ученику не нужен второй аккаунт — он просто выбирает язык.
-  const existingStudent = trial && user?.role === 'student';
+  // «Записаться» на странице курса ведёт сюда с ?course=german&track=a1 (или &format=pair).
+  const course = trial ? null : findSiteCourse(searchParams.get('course'), { track: searchParams.get('track'), format: searchParams.get('format') });
+  // Уже вошедшему ученику не нужен второй аккаунт — он просто подтверждает запись.
+  const existingStudent = (trial || course) && user?.role === 'student';
+  const { language: courseLanguage, track, format } = course || {};
+  const courseRequest = course && { language: courseLanguage, ...(track ? { track } : { format }) };
   const [message, setMessage] = useState('');
   const [messageType, setMessageType] = useState('info');
   const {
@@ -53,7 +58,9 @@ export function RegisterPage() {
 
     if (existingStudent) {
       try {
-        await apiRequest('/workspace/trial', { method: 'POST', body: { language: values.language, locale } });
+        await apiRequest(course ? '/workspace/purchases' : '/workspace/trial', {
+          method: 'POST', body: course ? { ...courseRequest, locale } : { language: values.language, locale },
+        });
         navigate('/student', { replace: true });
       } catch (error) {
         setMessageType('error');
@@ -66,7 +73,7 @@ export function RegisterPage() {
       const response = await fetch(`${API_BASE_URL}/auth/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(trial ? { ...values, trial: true, locale } : values),
+        body: JSON.stringify(trial ? { ...values, trial: true, locale } : course ? { ...values, course: courseRequest, locale } : values),
       });
       const data = await response.json();
 
@@ -84,9 +91,13 @@ export function RegisterPage() {
     }
   };
 
-  const title = trial ? t('auth.trialTitle') : t('auth.createAccount');
-  const intro = existingStudent ? t('auth.trialExistingIntro', { name: user.name }) : trial ? t('auth.trialIntro') : t('auth.registerIntro');
-  const submitLabel = trial ? t('auth.trialSubmit') : t('auth.createAccount');
+  const money = value => new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(value);
+  const courseName = course && `${t('landing.' + course.language)} ${course.range || '· ' + t(course.title)}`;
+  const title = trial ? t('auth.trialTitle') : course ? t('auth.courseTitle') : t('auth.createAccount');
+  const intro = course
+    ? t(existingStudent ? 'auth.courseExistingIntro' : 'auth.courseIntro', { name: user?.name })
+    : existingStudent ? t('auth.trialExistingIntro', { name: user.name }) : trial ? t('auth.trialIntro') : t('auth.registerIntro');
+  const submitLabel = trial ? t('auth.trialSubmit') : course ? t('courses.enroll') : t('auth.createAccount');
 
   return (
     <main className="page-shell auth-page">
@@ -97,6 +108,11 @@ export function RegisterPage() {
           <h1 id="auth-title">{title}</h1>
           <p>{intro}</p>
         </header>
+        {/* Что именно оформляется: курс, число уроков и цена (окончательную цену задаёт сервер). */}
+        {course && <div className="auth-course-summary">
+          <strong>{courseName}</strong>
+          <span>{t('auth.courseSummary', { lessons: course.lessons, price: money(course.price) })}</span>
+        </div>}
         {trial && <TrialLanguagePicker registration={languageField} error={errors.language} />}
         {!existingStudent && <>
           <div className="auth-field">

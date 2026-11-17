@@ -5,18 +5,28 @@ import { apiRequest } from '../../services/api.js';
 import { CalendarCard, CalendarWindow } from './LessonCalendar.jsx';
 import { LessonForm } from './LessonForm.jsx';
 import { Avatar } from '../profile/Avatar.jsx';
+import { useMediaQuery } from '../../hooks/useMediaQuery.js';
+
+// Ширина, с которой уроки идут в две колонки (на телефоне — одна).
+const TWO_COLUMNS = '(min-width: 721px)';
+// Сколько ближайших уроков видно сразу; остальные открываются кнопкой.
+const VISIBLE_LESSONS = 6;
+// Шахматный порядок: в двух колонках тёмные карточки стоят по диагонали, в одной — через одну.
+const isDarkSlot = (index, twoColumns) => (twoColumns ? (Math.floor(index / 2) + (index % 2)) % 2 === 0 : index % 2 === 0);
 
 export function ScheduleOverview({ lessons = [], lessonsScheduled = 0, lessonsAwaitingClose = 0, balances = [], contacts = [], teacher, version, onSaved }) {
   // Дни, месяцы и время форматируются по выбранному языку, а не по системе компьютера.
   const { language, t } = useI18n();
   const [plannerOpen, setPlannerOpen] = useState(false);
+  const twoColumns = useMediaQuery(TWO_COLUMNS);
+  const [showAll, setShowAll] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [error, setError] = useState('');
   const now = Date.now();
   const upcoming = lessons
     // Урок, который уже начался, держится в ленте до своего окончания.
-    .filter(lesson => lesson.status === 'scheduled' && new Date(lesson.startsAt).getTime() + lesson.durationMinutes * 60000 > now)
-    .slice(0, 4);
+    .filter(lesson => lesson.status === 'scheduled' && new Date(lesson.startsAt).getTime() + lesson.durationMinutes * 60000 > now);
+  const visible = showAll ? upcoming : upcoming.slice(0, VISIBLE_LESSONS);
   const dayFormatter = new Intl.DateTimeFormat(language, { weekday: 'short' });
   const dateFormatter = new Intl.DateTimeFormat(language, { day: '2-digit', month: 'short' });
   const timeFormatter = new Intl.DateTimeFormat(language, { hour: '2-digit', minute: '2-digit' });
@@ -41,13 +51,15 @@ export function ScheduleOverview({ lessons = [], lessonsScheduled = 0, lessonsAw
       {teacher && <button className="schedule-add" onClick={() => setPlannerOpen(true)} disabled={!contacts.length}><Plus size={18} /><span>{t('schedule.plan')}</span></button>}
     </header>
 
-    <div className={teacher ? 'schedule-layout' : undefined}>
+    {/* Уроки слева, календарь справа — у учителя и у ученика. */}
+    <div className="schedule-layout">
+    <div className="schedule-lessons">
     <div className="schedule-timeline">
-      {upcoming.length ? upcoming.map((lesson, index) => {
+      {visible.length ? visible.map((lesson, index) => {
         const startsAt = new Date(lesson.startsAt);
         const counterpart = teacher ? lesson.student : lesson.teacher;
-        return <article className="schedule-slot" key={lesson.id}>
-          <span className="schedule-slot-index">0{index + 1}</span>
+        return <article className={`schedule-slot ${isDarkSlot(index, twoColumns) ? 'is-dark' : ''}`} key={lesson.id}>
+          <span className="schedule-slot-index">{String(index + 1).padStart(2, '0')}</span>
           <time dateTime={lesson.startsAt}><small>{dayFormatter.format(startsAt)}</small><strong>{dateFormatter.format(startsAt)}</strong></time>
           <div className="schedule-slot-main"><span className="schedule-slot-person"><Avatar person={counterpart} size={34} /><strong>{counterpart?.name || t('common.accountUnavailable')}</strong></span><span><Clock3 size={14} />{timeFormatter.format(startsAt)} · {t('schedule.minutes', { count: lesson.durationMinutes })}</span></div>
           <div className="schedule-slot-actions">
@@ -58,7 +70,12 @@ export function ScheduleOverview({ lessons = [], lessonsScheduled = 0, lessonsAw
         </article>;
       }) : <div className="schedule-empty"><CalendarDays size={22} /><p><strong>{t('schedule.empty')}</strong><span>{t(teacher ? 'schedule.emptyTeacher' : 'schedule.emptyStudent')}</span></p></div>}
     </div>
-    {teacher && <CalendarCard version={version} awaitingClose={lessonsAwaitingClose} onOpen={() => setCalendarOpen(true)} />}
+    {upcoming.length > VISIBLE_LESSONS && <button type="button" className="schedule-more" onClick={() => setShowAll(value => !value)} aria-expanded={showAll}>
+      {showAll ? t('schedule.showLess') : t('schedule.showAll', { count: upcoming.length })}
+    </button>}
+    </div>
+    {/* Напоминание «отметьте прошедшие уроки» нужно только учителю. */}
+    <CalendarCard version={version} awaitingClose={teacher ? lessonsAwaitingClose : 0} onOpen={() => setCalendarOpen(true)} />
     </div>
     {error && <p className="workspace-error" role="alert">{error}</p>}
     {plannerOpen && <LessonForm contacts={contacts} onClose={() => setPlannerOpen(false)} onSaved={onSaved} />}

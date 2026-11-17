@@ -5,8 +5,10 @@ import { Homework, HOMEWORK_TYPES } from '../models/Homework.js';
 import { HOMEWORK_GRADES } from '../models/HomeworkSubmission.js';
 import { Lesson, LESSON_STATUSES } from '../models/Lesson.js';
 import { LessonPackage } from '../models/LessonPackage.js';
+import { Material } from '../models/Material.js';
 import { ContactMessage } from '../models/ContactMessage.js';
 import { Notification } from '../models/Notification.js';
+import { StudentGroup } from '../models/StudentGroup.js';
 import { StudentProfile } from '../models/StudentProfile.js';
 import { User } from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
@@ -30,7 +32,7 @@ const CALENDAR_MAX_DAYS = 62;
 
 export async function initializeWorkspace() {
   // Transactions need collections and unique indexes before the first write.
-  await Promise.all([Homework, Lesson, LessonPackage, Notification, StudentProfile, ContactMessage].map(async model => {
+  await Promise.all([Homework, Lesson, LessonPackage, Notification, StudentProfile, ContactMessage, StudentGroup, Material].map(async model => {
     await model.createCollection();
     if (model === Notification) await dropLegacyNotificationIndex();
     await model.createIndexes();
@@ -48,7 +50,7 @@ async function dropLegacyNotificationIndex() {
 
 export async function getWorkspace(user) {
   const now = new Date();
-  const [homework, lessons, awaitingClose, notifications, unreadCount, profiles] = await Promise.all([
+  const [homework, lessons, awaitingClose, notifications, unreadCount, profiles, groups, materials] = await Promise.all([
     Homework.find(ownerFilter(user)).populate('teacher student', 'name email avatarVersion').sort({ createdAt: -1 }).lean(),
     // Лента показывает только предстоящие и идущие уроки; вся история доступна в календаре.
     Lesson.find({ ...ownerFilter(user), status: 'scheduled', startsAt: { $gte: new Date(now.getTime() - LONGEST_LESSON_MS) } })
@@ -62,6 +64,8 @@ export async function getWorkspace(user) {
     Notification.countDocuments({ recipient: user.id, readAt: null }),
     StudentProfile.find(isTeacher(user) ? { teachers: user.id } : { student: user.id })
       .populate(isTeacher(user) ? 'student' : 'teachers', 'name email avatarVersion').lean(),
+    isTeacher(user) ? StudentGroup.find({ teacher: user.id }).sort({ createdAt: 1 }).lean() : [],
+    Material.find(ownerFilter(user)).populate('teacher student', 'name email avatarVersion').sort({ createdAt: -1 }).limit(200).lean(),
   ]);
   const contacts = (isTeacher(user) ? profiles.map(profile => profile.student) : profiles.flatMap(profile => profile.teachers))
     .filter(Boolean).map(person);
@@ -78,6 +82,21 @@ export async function getWorkspace(user) {
       } : null,
     })),
     contacts,
+    // Группы видит только их учитель; ученики, уже не связанные с учителем, из группы не показываются.
+    groups: groups.map(group => ({
+      id: group._id.toString(), name: group.name,
+      students: group.students.map(String).filter(id => contacts.some(contact => contact.id === id)),
+    })),
+    // Материалы отдельно от домашних заданий: без срока, ответа и проверки.
+    materials: materials.map(item => ({
+      id: item._id.toString(), title: item.title, note: item.note || null, createdAt: item.createdAt,
+      resourceUrl: item.resourceUrl || null, zoomUrl: item.zoomUrl || null, groupName: item.groupName || null,
+      teacher: person(item.teacher), student: person(item.student),
+      attachment: item.attachment ? {
+        id: item.attachment._id.toString(), name: item.attachment.originalName,
+        mimeType: item.attachment.mimeType, size: item.attachment.size,
+      } : null,
+    })),
     lessons: lessons
       .filter(item => item.startsAt.getTime() + item.durationMinutes * 60000 > now.getTime())
       .map(lessonView),
@@ -87,7 +106,8 @@ export async function getWorkspace(user) {
     lessonsScheduled: balances.reduce((sum, balance) => sum + balance.scheduled, 0),
     lessonsAwaitingClose: awaitingClose,
     notifications: notifications.map(item => ({
-      id: item._id.toString(), type: item.type, homeworkId: item.homework ? item.homework.toString() : null, title: item.title,
+      id: item._id.toString(), type: item.type, homeworkId: item.homework ? item.homework.toString() : null,
+      materialId: item.material ? item.material.toString() : null, title: item.title,
       message: item.message, readAt: item.readAt, createdAt: item.createdAt, emailStatus: item.emailStatus,
     })),
     unreadCount,
@@ -179,8 +199,9 @@ async function createNotification(homework, actor, type, session) {
   }], { session });
 }
 
+// Учитель отправляет задание или материал одному ученику (studentId) или всей группе (groupId):
+// каждый участник группы получает своё задание со своим ответом, проверкой и уведомлением.
 export async function assignHomework(teacher, values, file) {
-  const studentId = requireObjectId(values.studentId);
   const title = requireText(values.title, 'Title', 160);
   const instructions = requireText(values.instructions, 'Instructions', 10000);
   const workType = values.workType || 'homework';
@@ -192,25 +213,75 @@ export async function assignHomework(teacher, values, file) {
     if (typeof values.dueAt !== 'string' || !Number.isFinite(Date.parse(values.dueAt))) throw new ApiError(400, 'Invalid due date.');
     dueAt = new Date(values.dueAt);
   }
-  const linked = await StudentProfile.exists({ student: studentId, teachers: teacher.id });
-  if (!linked) throw new ApiError(403, 'Assign homework only to a student linked to your account.');
+  const studentIds = await resolveRecipients(teacher, values);
   // В базу попадают только безопасные метаданные; путь к файлу клиенту не раскрывается.
+  // Для группы один загруженный файл прикрепляется к заданию каждого участника.
   const attachment = file ? {
     storageName: file.filename,
     originalName: file.originalname,
     mimeType: file.mimetype,
     size: file.size,
   } : undefined;
-  const homework = await mongoose.connection.transaction(async session => {
-    const [created] = await Homework.create([{
-      teacher: teacher.id, student: studentId, workType, title, instructions, dueAt,
-      resourceUrl, zoomUrl, attachment,
-    }], { session });
-    await createNotification(created, teacher, 'assigned', session);
-    return created;
+  const created = await mongoose.connection.transaction(async session => {
+    const items = [];
+    for (const studentId of studentIds) {
+      const [homework] = await Homework.create([{
+        teacher: teacher.id, student: studentId, workType, title, instructions, dueAt,
+        resourceUrl, zoomUrl, attachment,
+      }], { session });
+      await createNotification(homework, teacher, 'assigned', session);
+      items.push(homework);
+    }
+    return items;
   });
-  publishWorkspaceUpdate([teacher.id, studentId]);
-  return homework.id;
+  publishWorkspaceUpdate([teacher.id, ...studentIds]);
+  return { id: created[0].id, count: created.length };
+}
+
+export async function resolveRecipients(teacher, values, withGroup = false) {
+  if (values.groupId) {
+    const group = await StudentGroup.findOne({ _id: requireObjectId(values.groupId), teacher: teacher.id }).lean();
+    if (!group) throw new ApiError(404, 'Group not found.');
+    const linked = await StudentProfile.find({ student: { $in: group.students }, teachers: teacher.id }).select('student').lean();
+    if (!linked.length) throw new ApiError(400, 'This group has no students yet.');
+    const ids = linked.map(profile => profile.student.toString());
+    return withGroup ? { ids, groupName: group.name } : ids;
+  }
+  const studentId = requireObjectId(values.studentId);
+  const linked = await StudentProfile.exists({ student: studentId, teachers: teacher.id });
+  if (!linked) throw new ApiError(403, 'Assign homework only to a student linked to your account.');
+  return withGroup ? { ids: [studentId], groupName: null } : [studentId];
+}
+
+// Группы: название и ученики, связанные с этим учителем.
+async function readGroup(teacher, values) {
+  const name = requireText(values.name, 'Group name', 80);
+  if (!Array.isArray(values.studentIds) || !values.studentIds.length) throw new ApiError(400, 'Select at least one student.');
+  const studentIds = [...new Set(values.studentIds.map(requireObjectId))];
+  const linked = await StudentProfile.countDocuments({ student: { $in: studentIds }, teachers: teacher.id });
+  if (linked !== studentIds.length) throw new ApiError(403, 'Add only students linked to your account.');
+  return { name, students: studentIds };
+}
+
+export async function createGroup(teacher, values) {
+  const group = await StudentGroup.create({ teacher: teacher.id, ...(await readGroup(teacher, values)) });
+  publishWorkspaceUpdate([teacher.id]);
+  return group.id;
+}
+
+export async function updateGroup(teacher, groupId, values) {
+  requireObjectId(groupId);
+  const updated = await StudentGroup.findOneAndUpdate({ _id: groupId, teacher: teacher.id }, { $set: await readGroup(teacher, values) });
+  if (!updated) throw new ApiError(404, 'Group not found.');
+  publishWorkspaceUpdate([teacher.id]);
+}
+
+// Удаление группы не трогает задания, уже отправленные её участникам.
+export async function deleteGroup(teacher, groupId) {
+  requireObjectId(groupId);
+  const removed = await StudentGroup.findOneAndDelete({ _id: groupId, teacher: teacher.id });
+  if (!removed) throw new ApiError(404, 'Group not found.');
+  publishWorkspaceUpdate([teacher.id]);
 }
 
 export async function getHomeworkAttachment(user, homeworkId, attachmentId) {

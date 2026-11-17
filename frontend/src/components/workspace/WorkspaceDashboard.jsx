@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowLeft, Eye, Pencil, Plus, RefreshCw, Radio, UserPlus, X } from 'lucide-react';
+import { ArrowLeft, Bell, BookOpenCheck, Eye, FolderOpen, Pencil, Plus, UserPlus, Users, X } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { useAuth } from '../../store/AuthProvider.jsx';
@@ -9,10 +9,12 @@ import { usePointerGlow } from '../../hooks/usePointerGlow.js';
 import { DataTable } from '../ui/DataTable.jsx';
 import { AddStudentForm, AssignHomeworkForm } from './HomeworkForms.jsx';
 import { HomeworkDetail } from './HomeworkDetail.jsx';
-import { PendingPurchase } from '../landing/CoursePurchase.jsx';
 import { LessonBalance } from './LessonBalance.jsx';
 import { ScheduleOverview } from './ScheduleOverview.jsx';
 import { WorkspaceMaterials, WorkspaceTile } from './WorkspaceTiles.jsx';
+import { WordClock } from './WordClock.jsx';
+import { TeacherPeople } from './WorkspacePeople.jsx';
+import { MaterialForm } from './MaterialForm.jsx';
 import { Avatar } from '../profile/Avatar.jsx';
 import { ProfileEditor } from '../profile/ProfileEditor.jsx';
 import './workspace.css';
@@ -26,16 +28,18 @@ export function WorkspaceDashboard() {
   const [filter, setFilter] = useState('all');
   const [activeSection, setActiveSection] = useState(search.get('homework') ? 'homework' : null);
   const [form, setForm] = useState(null);
+  // Кому отправляется новое задание: 'student:<id>' или 'group:<id>' (выбор в разделе «Ученики / Группы»).
+  const [recipient, setRecipient] = useState('');
   const [actionError, setActionError] = useState('');
   const [profileOpen, setProfileOpen] = useState(false);
   const closeProfile = useCallback(() => setProfileOpen(false), []);
   const panelBody = useRef(null);
   const homeworkListScroll = useRef(0);
   const introRef = usePointerGlow();
-  const { data, error, connected, refreshing, refresh } = useWorkspace();
+  const { data, error, refresh } = useWorkspace();
   const items = data?.homework || [];
   const selected = items.find(item => item.id === search.get('homework'));
-  const materialsCount = items.reduce((sum, item) => sum + [item.attachment, item.resourceUrl, item.zoomUrl].filter(Boolean).length, 0);
+  const materialsCount = data?.materials?.length ?? 0;
   const statusLabels = {
     assigned: t('workspace.assigned'),
     submitted: t('workspace.awaitingReview'),
@@ -112,6 +116,8 @@ export function WorkspaceDashboard() {
     if (notification.homeworkId) {
       selectHomework(notification.homeworkId);
       setActiveSection('homework');
+    } else if (notification.materialId && !teacher) {
+      setActiveSection('materials');
     }
     if (!notification.readAt) {
       try { await apiRequest(`/workspace/notifications/${notification.id}/read`, { method: 'PATCH' }); await refresh(); }
@@ -135,11 +141,8 @@ export function WorkspaceDashboard() {
           <p className="workspace-intro-date">{new Intl.DateTimeFormat(language, { weekday: 'long', day: 'numeric', month: 'long' }).format(new Date())}</p>
         </div>
       </div>
-      <div className="workspace-intro-status">
-        <span className={`workspace-connection ${connected ? 'connected' : ''}`} role="status"><Radio size={15} />{t(connected ? 'workspace.live' : 'workspace.reconnecting')}</span>
-        <button className="workspace-intro-edit" type="button" onClick={() => setProfileOpen(true)}><Pencil size={15} />{t('profile.edit')}</button>
-        <button className="workspace-icon" title={t('workspace.refresh')} aria-label={t('workspace.refresh')} disabled={refreshing} onClick={refresh}><RefreshCw size={18} /></button>
-      </div>
+      {/* Справа в шапке — часы из слов в реальном времени. */}
+      <WordClock />
     </section>
     {error && data && <p className="workspace-error" role="alert">{error}</p>}
     {actionError && <p className="workspace-error" role="alert">{actionError}</p>}
@@ -154,12 +157,12 @@ export function WorkspaceDashboard() {
       : <section className="schedule-overview schedule-overview-loading" role={error ? 'alert' : 'status'}>{error || t('workspace.loading')}</section>}
     {/* Три объёмные плитки открывают только выбранную часть кабинета. */}
     <nav className="workspace-portals workspace-tiles" aria-label={t('workspace.sections')}>
-      <WorkspaceTile index={1} title={t('workspace.homework')} meta={t('workspace.tasks', { count: items.length })} active={activeSection === 'homework'} onOpen={() => setActiveSection('homework')} />
-      <WorkspaceTile index={2} title={t('workspace.notifications')} meta={t('workspace.newCount', { count: data?.unreadCount ?? 0 })} active={activeSection === 'notifications'} onOpen={() => setActiveSection('notifications')} />
+      <WorkspaceTile index={1} icon={BookOpenCheck} title={t('workspace.homework')} meta={t('workspace.tasks', { count: items.length })} active={activeSection === 'homework'} onOpen={() => setActiveSection('homework')} />
+      <WorkspaceTile index={2} icon={Bell} title={t('workspace.notifications')} meta={t('workspace.newCount', { count: data?.unreadCount ?? 0 })} active={activeSection === 'notifications'} onOpen={() => setActiveSection('notifications')} />
       {/* Ученику третьим разделом нужны материалы уроков, учителю — список учеников. */}
       {teacher
-        ? <WorkspaceTile index={3} title={t('workspace.students')} meta={t('workspace.connected', { count: data?.contacts.length ?? 0 })} active={activeSection === 'contacts'} onOpen={() => setActiveSection('contacts')} />
-        : <WorkspaceTile index={3} title={t('workspace.materials')} meta={t('workspace.materialsCount', { count: materialsCount })} active={activeSection === 'materials'} onOpen={() => setActiveSection('materials')} />}
+        ? <WorkspaceTile index={3} icon={Users} title={t('workspace.studentsGroups')} meta={t('workspace.peopleMeta', { students: data?.contacts.length ?? 0, groups: data?.groups?.length ?? 0 })} active={activeSection === 'contacts'} onOpen={() => setActiveSection('contacts')} />
+        : <WorkspaceTile index={3} icon={FolderOpen} title={t('workspace.materials')} meta={t('workspace.materialsCount', { count: materialsCount })} active={activeSection === 'materials'} onOpen={() => setActiveSection('materials')} />}
     </nav>
 
     {/* Под обложками нет контента: выбранный раздел открывается отдельным рабочим окном. */}
@@ -173,7 +176,7 @@ export function WorkspaceDashboard() {
             <span className="workspace-panel-index">0{activeSection === 'homework' ? 1 : activeSection === 'notifications' ? 2 : 3}</span>
             <div>
               <small>{t('workspace.workspace')}</small>
-              <h2 id="workspace-panel-title">{activeSection === 'homework' ? t(selected ? 'workspace.assignment' : 'workspace.homework') : activeSection === 'notifications' ? t('workspace.notifications') : activeSection === 'materials' ? t('workspace.materials') : t(teacher ? 'workspace.students' : 'workspace.teachers')}</h2>
+              <h2 id="workspace-panel-title">{activeSection === 'homework' ? t(selected ? 'workspace.assignment' : 'workspace.homework') : activeSection === 'notifications' ? t('workspace.notifications') : activeSection === 'materials' ? t('workspace.materials') : t(teacher ? 'workspace.studentsGroups' : 'workspace.teachers')}</h2>
             </div>
           </div>
           <button className="workspace-panel-close" onClick={closeSection} aria-label={t('workspace.closeSection')}><X size={22} /></button>
@@ -201,9 +204,11 @@ export function WorkspaceDashboard() {
             </li>)}</ol> : <p>{t('workspace.noNotifications')}</p>}
           </div>}
 
-          {activeSection === 'materials' && <WorkspaceMaterials items={items} onOpenHomework={selectHomework} />}
+          {activeSection === 'materials' && <WorkspaceMaterials materials={data?.materials ?? []} />}
 
-          {activeSection === 'contacts' && <div className="workspace-contacts">
+          {activeSection === 'contacts' && teacher && <TeacherPeople contacts={data?.contacts ?? []} groups={data?.groups ?? []} materials={data?.materials ?? []} onChanged={refresh}
+            onSend={(target, kind) => { setRecipient(target); setForm(kind); }} />}
+          {activeSection === 'contacts' && !teacher && <div className="workspace-contacts">
             <div className="workspace-section-heading"><p>{t('workspace.connectedPeople', { count: data?.contacts.length ?? 0, people: t(teacher ? 'workspace.students' : 'workspace.teachers').toLocaleLowerCase(language) })}</p>{teacher && <button className="button secondary" onClick={() => setForm(form === 'student' ? null : 'student')}><UserPlus size={17} />{t('workspace.addStudent')}</button>}</div>
             {teacher && form === 'student' && <AddStudentForm onSaved={async () => { await refresh(); setForm(null); }} />}
             {data?.contacts.length ? <ul>{data.contacts.map(contact => <li key={contact.id}><strong>{contact.name}</strong><span>{contact.email}</span></li>)}</ul> : <p>{t('workspace.noPeople', { people: t(teacher ? 'workspace.students' : 'workspace.teachers').toLocaleLowerCase(language) })}</p>}
@@ -213,10 +218,10 @@ export function WorkspaceDashboard() {
     </div>}
 
     {/* Абонемент, выбранный на главной до входа, оформляется сразу после попадания в кабинет. */}
-    {!teacher && <PendingPurchase onPurchased={refresh} />}
 
     {/* Редактор задания остаётся отдельной сценой поверх окна Homework. */}
-    {teacher && form === 'homework' && <div className="assignment-studio-backdrop" role="dialog" aria-modal="true" aria-label={t('workspace.createAssignment')} onMouseDown={event => { if (event.target === event.currentTarget) setForm(null); }}><AssignHomeworkForm contacts={data.contacts} onCancel={() => setForm(null)} onSaved={async id => { await refresh(); setForm(null); selectHomework(id); }} /></div>}
+    {teacher && form === 'homework' && <div className="assignment-studio-backdrop" role="dialog" aria-modal="true" aria-label={t('workspace.createAssignment')} onMouseDown={event => { if (event.target === event.currentTarget) setForm(null); }}><AssignHomeworkForm contacts={data.contacts} groups={data.groups ?? []} initialRecipient={recipient} onCancel={() => { setForm(null); setRecipient(''); }} onSaved={async id => { await refresh(); setForm(null); setRecipient(''); setActiveSection('homework'); selectHomework(id); }} /></div>}
+    {teacher && form === 'material' && <div className="assignment-studio-backdrop" role="dialog" aria-modal="true" aria-label={t('materialForm.title')} onMouseDown={event => { if (event.target === event.currentTarget) { setForm(null); setRecipient(''); } }}><MaterialForm contacts={data.contacts} groups={data.groups ?? []} initialRecipient={recipient} onCancel={() => { setForm(null); setRecipient(''); }} onSaved={async () => { await refresh(); setForm(null); setRecipient(''); }} /></div>}
     {profileOpen && <ProfileEditor onClose={closeProfile} />}
   </main>;
 }

@@ -48,22 +48,6 @@
   .workspace-intro-avatar:hover .workspace-intro-avatar-edit { transform: scale(1.12) rotate(-12deg); }
 }
 .workspace-intro-avatar:focus-visible { outline: 2px solid #0FD680; outline-offset: 6px; }
-.workspace-intro-edit {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 38px;
-  padding: 0 16px;
-  border: 1px solid #4D4D4D;
-  border-radius: 999px;
-  color: #F5F5F5;
-  background: transparent;
-  font-size: 13px;
-  font-weight: 650;
-  cursor: pointer;
-  transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease;
-}
-.workspace-intro-edit:hover { border-color: #0FD680; color: #111111; background: #0FD680; }
 
 /* Имя собеседника всегда идёт вместе с его фото. */
 .schedule-slot-person { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -90,13 +74,12 @@
   .workspace-intro-person { gap: 18px; }
   .workspace-intro-avatar .avatar { --avatar-size: 72px !important; width: 72px; height: 72px; }
   .workspace-intro-avatar-edit { width: 26px; height: 26px; right: 0; bottom: 0; }
-  .workspace-intro-edit { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .workspace-intro-avatar .avatar, .workspace-intro-avatar-edit { transition: none; }
 }
 
 /* Глобальный блик кнопок не нужен круглым фото: он выходил за их границы. */
-.workspace-intro-avatar::before, .profile-photo-pick::before, .profile-photo-remove::before, .workspace-intro-edit::before { display: none !important; }
+.workspace-intro-avatar::before, .profile-photo-pick::before, .profile-photo-remove::before { display: none !important; }
 .learning-workspace .profile-editor input { padding: 0 12px; color: #111111; font: 500 16px/1.4 'Manrope Variable', sans-serif; text-transform: none; }
 .learning-workspace .profile-editor input:focus { box-shadow: inset 0 -2px #0FD680; }

@@ -5,7 +5,6 @@ import {
   GraduationCap,
   MessageSquareText,
   Plus,
-  ShieldCheck,
   Video,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
@@ -23,6 +22,9 @@ const pillarKeys = [
   ['landing.pillarHomeworkTitle', 'landing.pillarHomeworkCopy'],
   ['landing.pillarVideoTitle', 'landing.pillarVideoCopy'],
 ];
+
+// Подписи блоков главной: «NN / Название» по порядку сверху вниз.
+const sectionLabel = (number, text) => `${String(number).padStart(2, '0')} / ${text}`;
 
 const signalKeys = [
   { icon: GraduationCap, label: 'landing.studentLevel', value: 'A2 -> B1' },
@@ -64,7 +66,7 @@ export function LandingPage() {
         {/* Один тёмный блок: текст слева, помпон со словом дня справа. */}
         <div className="landing-hero-card">
           <div className="landing-hero-content">
-            <span className="landing-hero-eyebrow">SpeakQuick / {t('landing.platformLabel')}</span>
+            <span className="landing-hero-eyebrow section-index">{sectionLabel(1, t('landing.platformLabel'))}</span>
             <h1 id="landing-title">{t('landing.heroTitle')}</h1>
             <p>{t('landing.heroCopy')}</p>
           </div>
@@ -79,7 +81,7 @@ export function LandingPage() {
         <article className="learning-path learning-path--teacher" data-reveal="right">
           <ShaderBackground />
           <div className="learning-path-topline">
-            <span>02 / {t('landing.pathLabel')}</span>
+            <span className="section-index">{sectionLabel(3, t('landing.pathLabel'))}</span>
             <span>{t('landing.availableNow')}</span>
           </div>
           <div className="trial-offer">
@@ -106,7 +108,7 @@ export function LandingPage() {
       </section>
 
       <section className="signal-strip" aria-label={t('landing.signalsLabel')}>
-        <p className="signal-strip-intro" data-reveal="up">{t('landing.signalsLabel')}</p>
+        <p className="signal-strip-intro section-index" data-reveal="up">{sectionLabel(4, t('landing.signalsLabel'))}</p>
         {signalKeys.map((item, index) => (
           <LandingSignalCard
             key={item.label}
@@ -120,7 +122,7 @@ export function LandingPage() {
 
       <section className="platform-section" id="platform">
         <div className="section-heading" data-reveal="left">
-          <span>{t('landing.platformMap')}</span>
+          <span className="section-index">{sectionLabel(5, t('landing.platformMap'))}</span>
           <h2>{t('landing.platformTitle')}</h2>
         </div>
         <div className="platform-topics" data-reveal="right">
@@ -159,7 +161,7 @@ export function LandingPage() {
           </div>
         </div>
         <div className="preview-copy" data-reveal="right">
-          <span>{t('landing.studentFirst')}</span>
+          <span className="section-index">{sectionLabel(6, t('landing.studentFirst'))}</span>
           <h2>{t('landing.previewTitle')}</h2>
           <p>{t('landing.previewCopy')}</p>
           <Link className="inline-action" to="/student">{t('landing.openStudent')}</Link>
@@ -169,7 +171,7 @@ export function LandingPage() {
 
       <section className="teacher-band">
         <div data-reveal="left">
-          <span><ShieldCheck size={18} /> {t('workspace.teacher')}</span>
+          <span className="section-index">{sectionLabel(7, t('workspace.teacher'))}</span>
           <h2>{t('landing.teacherTitle')}</h2>
         </div>
         <Link className="button button-dark" to="/teacher" data-reveal="right">{t('landing.openTeacher')}</Link>

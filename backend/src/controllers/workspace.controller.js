@@ -3,6 +3,8 @@ import * as workspace from '../services/workspace.service.js';
 import * as attachmentLinks from '../services/attachment-link.service.js';
 import * as lessonPackages from '../services/lesson-package.service.js';
 import { bookTrialForStudent } from '../services/trial.service.js';
+import { enrollStudent } from '../services/course-enrollment.service.js';
+import * as materials from '../services/materials.service.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
 export const getWorkspace = asyncHandler(async (req, res) => res.json(await workspace.getWorkspace(req.user)));
@@ -22,12 +24,44 @@ export const createPackage = asyncHandler(async (req, res) => {
   res.status(201).json({ id });
 });
 export const purchasePackage = asyncHandler(async (req, res) => {
-  const id = await lessonPackages.purchasePackage(req.user, req.body || {});
+  const id = await enrollStudent(req.user, req.body || {});
   res.status(201).json({ id });
 });
 export const bookTrial = asyncHandler(async (req, res) => {
   const id = await bookTrialForStudent(req.user, req.body || {});
   res.status(201).json({ id });
+});
+export const createGroup = asyncHandler(async (req, res) => {
+  res.status(201).json({ id: await workspace.createGroup(req.user, req.body || {}) });
+});
+export const updateGroup = asyncHandler(async (req, res) => {
+  await workspace.updateGroup(req.user, req.params.id, req.body || {});
+  res.status(204).send();
+});
+export const deleteGroup = asyncHandler(async (req, res) => {
+  await workspace.deleteGroup(req.user, req.params.id);
+  res.status(204).send();
+});
+export const shareMaterial = asyncHandler(async (req, res) => {
+  try {
+    res.status(201).json(await materials.shareMaterial(req.user, req.body || {}, req.file));
+  } catch (error) {
+    // Если материал не сохранился, загруженный файл не остаётся сиротой на диске.
+    if (req.file?.path) await unlink(req.file.path).catch(() => {});
+    throw error;
+  }
+});
+export const deleteMaterial = asyncHandler(async (req, res) => {
+  await materials.deleteMaterial(req.user, req.params.id);
+  res.status(204).send();
+});
+export const downloadMaterialAttachment = asyncHandler(async (req, res) => {
+  const file = await materials.getMaterialAttachment(req.user, req.params.id, req.params.attachmentId);
+  res.type(file.mimeType).download(file.path, file.name);
+});
+export const createMaterialLink = asyncHandler(async (req, res) => {
+  const purpose = req.body?.purpose === 'stream' ? 'stream' : 'download';
+  res.json({ url: await attachmentLinks.createAttachmentLink(req.user, req.params.id, req.params.attachmentId, purpose, 'material') });
 });
 export const markPackagePaid = asyncHandler(async (req, res) => {
   await lessonPackages.markPackagePaid(req.user, req.params.id);
@@ -43,8 +77,8 @@ export const updateLessonStatus = asyncHandler(async (req, res) => {
 });
 export const assignHomework = asyncHandler(async (req, res) => {
   try {
-    const id = await workspace.assignHomework(req.user, req.body || {}, req.file);
-    res.status(201).json({ id });
+    // Для группы приходит id первого задания и число отправленных заданий.
+    res.status(201).json(await workspace.assignHomework(req.user, req.body || {}, req.file));
   } catch (error) {
     // Если сохранение задания сорвалось, загруженный файл не остаётся сиротой на диске.
     if (req.file?.path) await unlink(req.file.path).catch(() => {});

@@ -8,6 +8,7 @@ import { ApiError } from '../utils/ApiError.js';
 import { findDefaultTeacher } from './lesson-package.service.js';
 import { publishWorkspaceUpdate } from './realtime.service.js';
 import { createTrial, readTrialRequest } from './trial.service.js';
+import { createCourseEnrollment, readCourseRequest } from './course-enrollment.service.js';
 
 const SALT_ROUNDS = 12;
 const RESET_TOKEN_TTL_MS = 1000 * 60 * 30;
@@ -25,7 +26,7 @@ export function signAccessToken(user) {
   );
 }
 
-export async function registerStudent({ name, email, password, trial = false, language, locale }) {
+export async function registerStudent({ name, email, password, trial = false, language, locale, course }) {
   const normalizedEmail = normalizeEmail(email);
   const existingUser = await User.findOne({ email: normalizedEmail }).lean();
 
@@ -33,17 +34,19 @@ export async function registerStudent({ name, email, password, trial = false, la
     throw new ApiError(409, 'A user with this email already exists.');
   }
 
-  // Запись на пробный урок проверяется до создания аккаунта.
+  // Запись на пробный урок или на курс проверяется до создания аккаунта.
   const trialRequest = trial ? readTrialRequest({ language, locale }) : null;
-  const teacher = trialRequest ? await findDefaultTeacher() : null;
+  const courseRequest = !trial && course && typeof course === 'object' ? readCourseRequest({ ...course, locale }) : null;
+  const teacher = trialRequest || courseRequest ? await findDefaultTeacher() : null;
   const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
   const fields = { name: name.trim(), email: normalizedEmail, passwordHash, role: USER_ROLES.STUDENT };
 
-  // С пробным уроком аккаунт, абонемент и уведомления создаются одной транзакцией.
-  const user = trialRequest
+  // С пробным уроком или курсом аккаунт, абонемент и уведомления создаются одной транзакцией.
+  const user = teacher
     ? await mongoose.connection.transaction(async session => {
       const [created] = await User.create([fields], { session });
-      await createTrial(created, teacher, trialRequest, session);
+      if (trialRequest) await createTrial(created, teacher, trialRequest, session);
+      else await createCourseEnrollment(created, teacher, courseRequest, session);
       return created;
     })
     : await User.create(fields);

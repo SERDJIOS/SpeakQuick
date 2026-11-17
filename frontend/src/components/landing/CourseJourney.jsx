@@ -16,7 +16,7 @@ export function CourseJourney() {
     <section className="course-journey" id="courses" aria-labelledby="course-journey-title">
       <header className="course-journey-heading">
         <div>
-          <span className="course-journey-eyebrow">{t('landing.plannedLevels')} / {range}</span>
+          <span className="course-journey-eyebrow section-index">02 / {t('landing.plannedLevels')}</span>
           <h2 id="course-journey-title">{t('courses.languagesTitle')}</h2>
           <p>{t('courses.intro')}</p>
         </div>

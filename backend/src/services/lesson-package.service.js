@@ -1,5 +1,4 @@
 import mongoose from 'mongoose';
-import { CATALOG_CURRENCY, findPlan } from '../config/course-catalog.js';
 import { env } from '../config/env.js';
 import { Lesson } from '../models/Lesson.js';
 import { LessonPackage, PACKAGE_CURRENCIES } from '../models/LessonPackage.js';
@@ -15,10 +14,9 @@ export const packageView = item => ({
   id: item._id.toString(), lessonsTotal: item.lessonsTotal, lessonsUsed: item.lessonsUsed,
   price: item.price, currency: item.currency, status: item.status, paidAt: item.paidAt,
   note: item.note || null, createdAt: item.createdAt,
-  source: item.source || 'teacher', course: item.course ? { language: item.course.language, level: item.course.level } : null,
+  source: item.source || 'teacher',
+  course: item.course ? { language: item.course.language, level: item.course.level ?? null, track: item.course.track ?? null, format: item.course.format ?? null } : null,
 });
-
-const MAX_OPEN_ORDERS = 3;
 
 // Списывает один урок со старейшего оплаченного абонемента, где ещё остались уроки.
 export async function consumeLesson(teacherId, studentId, session) {
@@ -85,28 +83,6 @@ export async function findDefaultTeacher() {
     : await User.findOne({ role: 'teacher' }).sort({ createdAt: 1 });
   if (!teacher) throw new ApiError(503, 'Package orders are temporarily unavailable. Please try again later.');
   return teacher;
-}
-
-// Ученик оформляет заказ с главной: абонемент создаётся неоплаченным и сразу виден учителю.
-export async function purchasePackage(student, values) {
-  const plan = findPlan(values.language, values.level, Number(values.lessons));
-  if (!plan) throw new ApiError(400, 'Select a course and a package from the list.');
-  const openOrders = await LessonPackage.countDocuments({ student: student.id, source: 'purchase', status: 'pending' });
-  if (openOrders >= MAX_OPEN_ORDERS) {
-    throw new ApiError(409, 'You already have unpaid orders. Pay for them or contact your teacher before ordering more.');
-  }
-  const teacher = await findDefaultTeacher();
-  const created = await mongoose.connection.transaction(async session => {
-    // Покупка сама связывает ученика с учителем, поэтому заказ сразу появляется в обоих кабинетах.
-    await StudentProfile.updateOne({ student: student.id }, { $addToSet: { teachers: teacher._id } }, { upsert: true, session });
-    const [lessonPackage] = await LessonPackage.create([{
-      teacher: teacher._id, student: student.id, lessonsTotal: plan.lessons, price: plan.price,
-      currency: CATALOG_CURRENCY, source: 'purchase', course: { language: values.language, level: values.level },
-    }], { session });
-    return lessonPackage;
-  });
-  publishWorkspaceUpdate([teacher.id, student.id]);
-  return created.id;
 }
 
 export async function markPackagePaid(teacher, packageId) {
