@@ -23,8 +23,9 @@ services:
       - key: NODE_VERSION
         value: "20"
       # Первый адрес идёт в ссылки из писем, остальные только разрешены в CORS.
+      # Основной адрес — свой домен; адреса Firebase остаются рабочими.
       - key: CLIENT_URL
-        value: https://speakquick.web.app,https://speakquick-77d46.web.app,https://speakquick-77d46.firebaseapp.com
+        value: https://speakquick.online,https://www.speakquick.online,https://speakquick.web.app,https://speakquick-77d46.web.app,https://speakquick-77d46.firebaseapp.com
       - key: JWT_SECRET
         generateValue: true
       - key: MONGODB_URI
