@@ -44,8 +44,8 @@ export function WordClock() {
   const spoken = new Intl.DateTimeFormat(language, { hour: '2-digit', minute: '2-digit' }).format(now);
 
   return (
-    <figure className="word-clock" role="img" aria-label={spoken} lang={language}>
-      <div className="word-clock-grid" aria-hidden="true" style={{ '--cols': [...clock.grid[0]].length }}>
+    <figure className="word-clock" role="img" aria-label={spoken} lang={language} style={{ '--cols': [...clock.grid[0]].length }}>
+      <div className="word-clock-grid" aria-hidden="true">
         {clock.grid.map((row, rowIndex) => [...row].map((letter, column) => (
           <span key={`${rowIndex}:${column}`} className={lit.has(`${rowIndex}:${column}`) ? 'is-lit' : undefined}>{letter}</span>
         )))}

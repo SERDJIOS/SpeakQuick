@@ -5,15 +5,14 @@
 .workspace-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
 .workspace-intro {
   display: flex;
-  align-items: end;
+  /* Фото, приветствие и часы выровнены по центру друг относительно друга. */
+  align-items: center;
   justify-content: space-between;
-  gap: 24px;
+  gap: 32px;
   margin: 0 0 56px;
-  padding: 72px var(--gutter) 64px;
-  background:
-    radial-gradient(ellipse 38% 70% at 0% 50%, #FFFFFF55, transparent 70%),
-    radial-gradient(ellipse 34% 60% at 100% 35%, #EDEDED3D, transparent 70%),
-    #1A1A1A;
+  padding: 48px var(--gutter);
+  /* Ровный тёмный фон без световых пятен. */
+  background: #1A1A1A;
 }
 .learning-workspace .workspace-intro h1 { margin: 0; color: #F5F5F5; font-size: clamp(40px, 6vw, 64px); font-weight: 650; line-height: 1.03; }
 .workspace-eyebrow { margin: 0 0 18px; color: #FFFFFF; font-size: 12px; line-height: 1.4; text-transform: uppercase; }
@@ -204,7 +203,7 @@
 }
 @media (max-width: 600px) {
   .learning-workspace { --gutter: 20px; padding-bottom: 40px; }
-  .workspace-intro { flex-direction: column; align-items: flex-start; margin-bottom: 40px; padding-top: 44px; padding-bottom: 40px; }
+  .workspace-intro { flex-direction: column; align-items: stretch; gap: 32px; margin-bottom: 40px; padding-top: 28px; padding-bottom: 40px; }
   .learning-workspace .workspace-intro h1 { font-size: 40px; }
   .learning-workspace .workspace-intro-date { font-size: 16px; }
   .workspace-portals { grid-template-columns: 1fr; }
@@ -878,26 +877,39 @@
 .workspace-materials-empty { display: grid; justify-items: center; gap: 10px; padding: 48px 16px; border: 1px dashed #E5E5E5; border-radius: 12px; color: #595959; text-align: center; }
 .workspace-materials-empty p { margin: 0; }
 
-/* Часы из слов в шапке кабинета: погашенные буквы едва видны, текущее время светится белым. */
-.word-clock { position: relative; z-index: 1; display: grid; justify-items: center; gap: 14px; margin: 0; }
-.word-clock-grid {
+/* Часы из слов в шапке кабинета: без рамки и своего фона, прямо на тёмной шапке справа от приветствия.
+   Ширина зависит от числа букв в строке (русская сетка шире), а размер букв — от ширины блока,
+   поэтому на телефоне часы растягиваются на всю ширину и остаются читаемыми. */
+.word-clock {
   --cols: 11;
+  position: relative;
+  z-index: 1;
+  display: grid;
+  gap: 16px;
+  flex: none;
+  width: min(100%, calc(var(--cols) * 32px));
+  margin: 0;
+  padding: 0;
+  container-type: inline-size;
+}
+.word-clock-grid {
   display: grid;
   grid-template-columns: repeat(var(--cols), 1fr);
-  /* Сетки на разных языках разной ширины (русская шире): размер букв подстраивается, общая ширина та же. */
-  gap: 6px calc(110px / var(--cols));
-  font: 500 max(12.5px, calc(165px / var(--cols)))/1 'IBM Plex Mono', monospace;
+  row-gap: calc(100cqi / var(--cols) * .3);
+  font: 600 calc(100cqi / var(--cols) * .62)/1 'IBM Plex Mono', monospace;
   text-align: center;
   user-select: none;
 }
-.word-clock-grid span { color: #F5F5F526; transition: color 700ms ease, text-shadow 700ms ease; }
-.word-clock-grid span.is-lit { color: #F5F5F5; text-shadow: 0 0 12px #F5F5F566; }
-.word-clock-dots { display: flex; gap: 10px; }
-.word-clock-dots i { width: 5px; height: 5px; border-radius: 50%; background: #F5F5F526; transition: background-color 700ms ease, box-shadow 700ms ease; }
-.word-clock-dots i.is-lit { background: #0FD680; box-shadow: 0 0 8px #0FD68099; }
+/* Погашенные буквы едва видны, текущее время — чёткий белый без размытого свечения. */
+.word-clock-grid span { color: #F5F5F521; transition: color 700ms ease; }
+.word-clock-grid span.is-lit { color: #FFFFFF; }
+.word-clock-dots { display: flex; justify-content: center; gap: 12px; }
+.word-clock-dots i { width: 6px; height: 6px; border-radius: 50%; background: #F5F5F521; transition: background-color 700ms ease; }
+.word-clock-dots i.is-lit { background: #0FD680; }
 @media (max-width: 760px) {
-  .word-clock { justify-self: stretch; justify-items: start; }
-  .word-clock-grid { gap: 5px calc(88px / var(--cols)); font-size: max(11.5px, calc(143px / var(--cols))); }
+  /* Шапка перестраивается в столбик на той же ширине, где часы растягиваются во всю строку. */
+  .workspace-intro { flex-direction: column; align-items: stretch; }
+  .word-clock { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .word-clock-grid span, .word-clock-dots i { transition: none; }

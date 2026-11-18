@@ -448,7 +448,7 @@ p { color: #595959; line-height: 1.55; }
   .landing-menu-panel .nav-letter { animation: none !important; transition: none; }
   .landing-menu-close svg { animation: none; }
 }
-@media (max-width: 380px) { .landing-menu-panel nav a { font-size: 30px; } }
+
 
 
 /* Both color layers share the same geometry; only the reveal mask moves. */
@@ -1299,8 +1299,12 @@ p { color: #595959; line-height: 1.55; }
 /* Бургер-меню: никакой прокрутки вбок и видимых полос прокрутки; длинные пункты переносятся. */
 .landing-menu-panel { overflow-x: hidden; scrollbar-width: none; }
 .landing-menu-panel::-webkit-scrollbar { display: none; }
-.landing-menu-panel nav a { overflow-wrap: anywhere; }
-.landing-menu-panel .nav-label { flex-wrap: wrap; }
+/* Пункты меню не рвутся посреди слова («Преподаватель»): панель чуть шире, а размер букв
+   подстраивается под её ширину, чтобы самое длинное слово всегда помещалось в одну строку. */
+.landing-menu-panel { width: min(380px, 94vw); }
+.landing-menu-panel nav { container-type: inline-size; }
+.landing-menu-panel nav a { font-size: min(34px, 12cqi); overflow-wrap: normal; white-space: nowrap; }
+.landing-menu-panel .nav-label { flex-wrap: nowrap; }
 /* Низкий экран (телефон горизонтально): меню компактнее и целиком помещается без прокрутки. */
 @media (max-height: 560px) {
   .landing-menu-panel { padding: 72px 28px 20px; gap: 16px; }

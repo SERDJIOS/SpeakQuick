@@ -5,21 +5,37 @@ import { useAuth } from '../../store/AuthProvider.jsx';
 import { apiRequest } from '../../services/api.js';
 import { Avatar } from './Avatar.jsx';
 
-const SIDE = 320;
+// Фото хранится вертикальным 5 : 8 — так оно показывается крупно в шапке кабинета.
+// 640 × 1024 остаётся чётким на экранах Retina; в кружках браузер берёт из него середину.
+const PHOTO_WIDTH = 640;
+const PHOTO_HEIGHT = 1024;
+// Сервер принимает до 400 КБ; base64 длиннее файла на треть, поэтому оставляем запас.
+const MAX_DATA_URL_LENGTH = 500_000;
 
-// Фото обрезается по центру до квадрата и ужимается в браузере: на сервер уходит ~20–40 КБ.
-async function squareJpeg(file) {
+// Фото обрезается до 5 : 8 (по высоте — ближе к верху, где обычно лицо) и ужимается в браузере.
+async function portraitJpeg(file) {
   const bitmap = await createImageBitmap(file);
-  const side = Math.min(bitmap.width, bitmap.height);
+  const ratio = PHOTO_WIDTH / PHOTO_HEIGHT;
+  const cropWidth = Math.min(bitmap.width, bitmap.height * ratio);
+  const cropHeight = cropWidth / ratio;
+  const left = (bitmap.width - cropWidth) / 2;
+  const top = (bitmap.height - cropHeight) * 0.35;
+  // Маленькое фото не растягиваем сверх его размера, чтобы не добавлять мыла.
+  const scale = Math.min(1, PHOTO_WIDTH / cropWidth);
   const canvas = document.createElement('canvas');
-  canvas.width = SIDE;
-  canvas.height = SIDE;
+  canvas.width = Math.round(cropWidth * scale);
+  canvas.height = Math.round(cropHeight * scale);
   const context = canvas.getContext('2d');
   context.fillStyle = '#FFFFFF';
-  context.fillRect(0, 0, SIDE, SIDE);
-  context.drawImage(bitmap, (bitmap.width - side) / 2, (bitmap.height - side) / 2, side, side, 0, 0, SIDE, SIDE);
+  context.fillRect(0, 0, canvas.width, canvas.height);
+  context.imageSmoothingQuality = 'high';
+  context.drawImage(bitmap, left, top, cropWidth, cropHeight, 0, 0, canvas.width, canvas.height);
   bitmap.close?.();
-  return canvas.toDataURL('image/jpeg', 0.86);
+  for (const quality of [0.9, 0.82, 0.74, 0.65]) {
+    const url = canvas.toDataURL('image/jpeg', quality);
+    if (url.length <= MAX_DATA_URL_LENGTH) return url;
+  }
+  return canvas.toDataURL('image/jpeg', 0.55);
 }
 
 export function ProfileEditor({ onClose }) {
@@ -51,7 +67,7 @@ export function ProfileEditor({ onClose }) {
     event.target.value = '';
     if (!file) return;
     setError('');
-    try { setPhoto(await squareJpeg(file)); }
+    try { setPhoto(await portraitJpeg(file)); }
     catch { setError(t('profile.photoError')); }
   };
 

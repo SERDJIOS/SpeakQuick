@@ -132,8 +132,8 @@ export function WorkspaceDashboard() {
       <div className="workspace-intro-person">
         {/* Своё фото открывает редактор профиля: его же видит собеседник в расписании и абонементах. */}
         <button type="button" className="workspace-intro-avatar" onClick={() => setProfileOpen(true)} title={t('profile.edit')} aria-label={t('profile.edit')}>
-          <Avatar person={user} size={104} />
-          <span className="workspace-intro-avatar-edit" aria-hidden="true"><Pencil size={16} /></span>
+          <Avatar person={user} size={208} />
+          <span className="workspace-intro-avatar-edit" aria-hidden="true"><Pencil size={18} /></span>
         </button>
         <div>
           <p className="workspace-eyebrow">SpeakQuick / {t(teacher ? 'workspace.teacher' : 'workspace.student')}</p>
