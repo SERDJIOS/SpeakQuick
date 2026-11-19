@@ -3,8 +3,13 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#061B20" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#111111" />
+    <!-- Значок сайта: «S» с зелёной точкой, как в логотипе. PNG от 48 px Google показывает в результатах поиска. -->
+    <link rel="icon" href="/favicon.ico" sizes="48x48" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&amp;display=swap" rel="stylesheet" />
@@ -15,6 +20,18 @@
     <meta property="og:url" content="https://speakquick.online/" />
     <meta property="og:title" content="SpeakQuick — онлайн-уроки английского, немецкого и испанского" />
     <meta property="og:description" content="Индивидуальные, парные и групповые уроки от A1 до B1. Пробный урок со скидкой 50%." />
+    <meta property="og:image" content="https://speakquick.online/icon-512.png" />
+    <!-- Название и логотип школы для Google: подпись «SpeakQuick» и значок рядом с результатом поиска. -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          { "@type": "WebSite", "name": "SpeakQuick", "alternateName": "speakquick.online", "url": "https://speakquick.online/" },
+          { "@type": "EducationalOrganization", "name": "SpeakQuick", "url": "https://speakquick.online/", "logo": "https://speakquick.online/icon-512.png",
+            "description": "Онлайн-школа языков: английский, немецкий и испанский с преподавателем." }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

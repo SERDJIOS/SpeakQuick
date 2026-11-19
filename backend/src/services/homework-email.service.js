@@ -1,5 +1,6 @@
 import nodemailer from 'nodemailer';
 import { env } from '../config/env.js';
+import { emailBrandHtml } from './email-brand.js';
 
 let transporter;
 const WORKSPACE_BUTTON = { en: 'Open your workspace', de: 'Lernbereich öffnen', es: 'Abrir mi espacio', ru: 'Открыть кабинет' };
@@ -22,14 +23,14 @@ export function buildHomeworkEmail(notification, recipient) {
     ...(notification.replyTo ? { replyTo: notification.replyTo } : {}),
     subject: `SpeakQuick: ${notification.title}`,
     text: `${notification.title}\n\n${notification.message}\n\n${buttonLabel}:\n${url}`,
-    html: `<!doctype html><html><body style="margin:0;background:#f3f6fa;font-family:Arial,sans-serif;color:#10231e;">
+    html: `<!doctype html><html><body style="margin:0;background:#F4F4F4;font-family:Arial,Helvetica,sans-serif;color:#111111;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px;">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border:1px solid #d9e2eb;border-radius:8px;">
-      <tr><td style="padding:28px;"><p style="margin:0 0 24px;color:#0a7b55;font-size:18px;font-weight:bold;">SpeakQuick</p>
-      <h1 style="font-size:26px;line-height:1.25;margin:0 0 16px;">${title}</h1>
-      <p style="font-size:16px;line-height:1.6;overflow-wrap:anywhere;">${message}</p>
-      <a href="${link}" style="display:inline-block;padding:14px 22px;margin:16px 0;background:#10231e;border-radius:8px;color:#fff;text-decoration:none;">${button}</a>
-      <p style="font-size:12px;line-height:1.6;color:#65747d;word-break:break-all;">${link}</p>
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#FFFFFF;border:1px solid #E5E5E5;border-radius:12px;">
+      <tr><td style="padding:28px;">${emailBrandHtml()}
+      <h1 style="font-size:26px;line-height:1.25;margin:28px 0 16px;color:#111111;">${title}</h1>
+      <p style="font-size:16px;line-height:1.6;color:#333333;overflow-wrap:anywhere;">${message}</p>
+      <a href="${link}" style="display:inline-block;padding:14px 22px;margin:16px 0;background:#0FD680;border-radius:8px;color:#111111;font-weight:bold;text-decoration:none;">${button}</a>
+      <p style="font-size:12px;line-height:1.6;color:#6B6B6B;word-break:break-all;">${link}</p>
       </td></tr></table></td></tr></table></body></html>`,
   };
 }
