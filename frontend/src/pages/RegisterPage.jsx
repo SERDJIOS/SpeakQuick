@@ -73,7 +73,7 @@ export function RegisterPage() {
       const response = await fetch(`${API_BASE_URL}/auth/register`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(trial ? { ...values, trial: true, locale } : course ? { ...values, course: courseRequest, locale } : values),
+        body: JSON.stringify(trial ? { ...values, trial: true, locale } : course ? { ...values, course: courseRequest, locale } : { ...values, locale }),
       });
       const data = await response.json();
 

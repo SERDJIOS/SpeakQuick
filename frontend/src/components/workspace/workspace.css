@@ -14,7 +14,7 @@
   /* Ровный тёмный фон без световых пятен. */
   background: #1A1A1A;
 }
-.learning-workspace .workspace-intro h1 { margin: 0; color: #F5F5F5; font-size: clamp(40px, 6vw, 64px); font-weight: 650; line-height: 1.03; }
+.learning-workspace .workspace-intro h1 { margin: 0; color: #F5F5F5; font-size: clamp(40px, 6vw, 64px); font-weight: 650; line-height: 1.03; overflow-wrap: break-word; }
 .workspace-eyebrow { margin: 0 0 18px; color: #FFFFFF; font-size: 12px; line-height: 1.4; text-transform: uppercase; }
 .learning-workspace .workspace-intro-date { margin: 18px 0 0; color: #C9C9C9; font-size: 18px; }
 .learning-workspace .workspace-intro-date::first-letter { text-transform: uppercase; }
@@ -698,6 +698,8 @@
 }
 .workspace-panel {
   display: grid;
+  /* Колонка не шире окна: длинное содержимое (адреса, имена) сокращается, а не растягивает окно. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   width: min(1320px, 100%);
   height: min(760px, calc(100dvh - 160px));
@@ -886,8 +888,9 @@
   z-index: 1;
   display: grid;
   gap: 16px;
-  flex: none;
-  width: min(100%, calc(var(--cols) * 32px));
+  /* Часы уступают место приветствию и сжимаются (буквы масштабируются вместе с ними), но не мельче 24 px на букву. */
+  flex: 0 1 calc(var(--cols) * 32px);
+  min-width: calc(var(--cols) * 24px);
   margin: 0;
   padding: 0;
   container-type: inline-size;
@@ -906,9 +909,12 @@
 .word-clock-dots { display: flex; justify-content: center; gap: 12px; }
 .word-clock-dots i { width: 6px; height: 6px; border-radius: 50%; background: #F5F5F521; transition: background-color 700ms ease; }
 .word-clock-dots i.is-lit { background: #0FD680; }
-@media (max-width: 760px) {
-  /* Шапка перестраивается в столбик на той же ширине, где часы растягиваются во всю строку. */
+/* На планшете приветствию и часам тесно в одной строке: часы переходят под приветствие. */
+@media (max-width: 1100px) {
   .workspace-intro { flex-direction: column; align-items: stretch; }
+  .word-clock { flex: none; width: min(100%, calc(var(--cols) * 32px)); min-width: 0; }
+}
+@media (max-width: 760px) {
   .word-clock { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -932,7 +938,7 @@
 .schedule-lessons { display: grid; gap: 24px; min-width: 0; }
 
 /* Раздел учителя «Ученики / Группы»: карточки учеников и групп, клик — отправить задание или материал. */
-.workspace-people { display: grid; gap: 40px; }
+.workspace-people { display: block; }
 .people-section { display: grid; gap: 16px; }
 .people-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .learning-workspace .people-section-heading h3 { display: flex; align-items: baseline; gap: 10px; margin: 0; font-size: 24px; }
@@ -995,4 +1001,354 @@
   .workspace-people .people-card { flex-wrap: wrap; }
   .people-card-actions { width: 100%; }
   .workspace-people .people-action { flex: 1; justify-content: center; }
+}
+
+/* ---------- Список заданий: карточки вместо широкой таблицы, без прокрутки вправо ---------- */
+.hw-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.hw-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.hw-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid #E5E5E5;
+  border-radius: 999px;
+  color: #333333;
+  background: #FFFFFF;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+}
+.hw-filter span { color: #8A8A8A; font: 500 12px/1 'IBM Plex Mono', monospace; }
+.hw-filter:hover { border-color: #BDBDBD; }
+.hw-filter[aria-pressed="true"] { border-color: #111111; color: #FFFFFF; background: #111111; }
+.hw-filter[aria-pressed="true"] span { color: #0FD680; }
+.learning-workspace .hw-create { min-height: 42px; border-color: #0FD680; color: #111111; background: #0FD680; }
+.learning-workspace .hw-create:hover:not(:disabled) { border-color: #111111; color: #FFFFFF; background: #111111; }
+
+.hw-list { display: grid; gap: 10px; margin: 20px 0 0; padding: 0; list-style: none; }
+.hw-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 220px) auto auto;
+  grid-template-areas: "main person status open";
+  align-items: center;
+  gap: 12px 24px;
+  padding: 18px 20px;
+  border: 1px solid #E5E5E5;
+  border-left: 3px solid #C7C7C7;
+  border-radius: 12px;
+  background: #FFFFFF;
+  transition: border-color 160ms ease;
+}
+.hw-card:hover { border-top-color: #BDBDBD; border-right-color: #BDBDBD; border-bottom-color: #BDBDBD; }
+/* Полоса слева подсказывает статус: ждёт проверки — зелёная, проверено — чёрная. */
+.hw-card.is-submitted { border-left-color: #0FD680; }
+.hw-card.is-reviewed { border-left-color: #111111; }
+.hw-card-main { grid-area: main; min-width: 0; }
+.learning-workspace .hw-card-main h3 { margin: 0 0 6px; color: #111111; font-size: 18px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+.hw-card-main p { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; color: #6B6B6B; font-size: 13px; line-height: 1.4; }
+.hw-card-files { display: inline-flex; align-items: center; gap: 4px; }
+.hw-card-person { grid-area: person; display: flex; align-items: center; gap: 10px; min-width: 0; color: #333333; font-size: 14px; }
+.hw-card-person > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hw-card .homework-status { grid-area: status; justify-self: start; }
+.hw-card-open {
+  grid-area: open;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid #111111;
+  border-radius: 8px;
+  color: #FFFFFF;
+  background: #111111;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+.hw-card-open:hover { border-color: #0FD680; color: #111111; background: #0FD680; }
+.hw-empty { margin: 20px 0 0; padding: 48px 16px; border: 1px dashed #D9D9D9; border-radius: 12px; color: #595959; text-align: center; }
+
+/* Планшет: название и статус сверху, собеседник и кнопка снизу. */
+@media (max-width: 900px) {
+  .hw-card { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "main status" "person open"; }
+  .hw-card .homework-status { justify-self: end; }
+}
+/* Телефон: всё в столбик, кнопка «Открыть» во всю ширину под большой палец. */
+@media (max-width: 560px) {
+  .hw-toolbar { flex-direction: column-reverse; align-items: stretch; }
+  .hw-filter { min-height: 36px; padding: 0 12px; font-size: 13px; }
+  .hw-card { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "main main" "person status" "open open"; padding: 16px; }
+  .hw-card-open { min-height: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hw-filter, .hw-card, .hw-card-open { transition: none; }
+}
+
+/* ---------- Уведомления: те же фильтры и карточки, что у заданий ---------- */
+.nt-bulk { display: flex; flex-wrap: wrap; gap: 8px; }
+.nt-bulk-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 14px;
+  border: 1px solid #E5E5E5;
+  border-radius: 8px;
+  color: #333333;
+  background: #FFFFFF;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+}
+.nt-bulk-button:hover { border-color: #0FD680; color: #111111; background: #0FD680; }
+.nt-bulk-button.danger:hover { border-color: #B3261E; color: #FFFFFF; background: #B3261E; }
+
+.hw-card.nt-card { grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "icon main actions"; align-items: start; }
+/* Непрочитанное — зелёная полоса и тёмный значок; прочитанное становится тише. */
+.nt-card.is-unread { border-left-color: #0FD680; }
+.nt-card.is-read { border-left-color: #E5E5E5; }
+.nt-icon { grid-area: icon; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 10px; color: #FFFFFF; background: #111111; }
+.nt-card.is-read .nt-icon { color: #6B6B6B; background: #F3F3F3; }
+.learning-workspace .nt-card.is-read .hw-card-main h3 { color: #4D4D4D; }
+.hw-card-main .nt-message { display: block; margin: 0 0 8px; color: #333333; font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; white-space: pre-line; }
+.nt-email-failed { color: #B3261E; font-weight: 600; }
+.nt-actions { grid-area: actions; display: flex; align-items: center; gap: 8px; align-self: center; }
+.nt-actions a.hw-card-open { display: inline-flex; align-items: center; }
+.hw-card-open.is-quiet { border-color: #E5E5E5; color: #333333; background: #FFFFFF; }
+.hw-card-open.is-quiet:hover { border-color: #0FD680; color: #111111; background: #0FD680; }
+.nt-delete {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid #E5E5E5;
+  border-radius: 8px;
+  color: #6B6B6B;
+  background: #FFFFFF;
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+}
+.nt-delete:hover { border-color: #B3261E; color: #FFFFFF; background: #B3261E; }
+
+@media (max-width: 900px) {
+  .hw-card.nt-card { grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "icon main" "actions actions"; }
+  .nt-actions { justify-content: flex-end; }
+}
+@media (max-width: 560px) {
+  .hw-card.nt-card { grid-template-areas: "icon main" "actions actions"; }
+  .nt-icon { width: 34px; height: 34px; }
+  .nt-actions .hw-card-open { flex: 1; justify-content: center; min-height: 44px; }
+  .nt-actions a.hw-card-open { justify-content: center; }
+  .nt-delete { width: 44px; height: 44px; flex: none; }
+  .nt-bulk { width: 100%; }
+  .nt-bulk-button { flex: 1; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nt-bulk-button, .nt-delete { transition: none; }
+}
+
+/* ---------- Шапка кабинета на планшетах (iPad mini, Air, Pro в портрете) ----------
+   Фото слева на всю высоту блока, справа приветствие и под ним часы — без пустоты и без гигантских букв. */
+@media (min-width: 600px) and (max-width: 1100px) {
+  .learning-workspace .workspace-intro {
+    --intro-photo: clamp(220px, 34vw, 360px);
+    display: grid;
+    grid-template-columns: var(--intro-photo) minmax(0, 1fr);
+    grid-template-areas: "photo text" "photo clock";
+    grid-template-rows: auto 1fr;
+    align-items: start;
+    gap: 28px clamp(28px, 4vw, 44px);
+  }
+  .learning-workspace .workspace-intro .workspace-intro-person { display: contents; }
+  .learning-workspace .workspace-intro .workspace-intro-avatar { grid-area: photo; align-self: center; }
+  .learning-workspace .workspace-intro .workspace-intro-avatar .avatar { width: var(--intro-photo); height: calc(var(--intro-photo) * 1.6); font-size: calc(var(--intro-photo) * .38); }
+  .learning-workspace .workspace-intro .workspace-intro-person > div { grid-area: text; min-width: 0; }
+  .learning-workspace .workspace-intro .word-clock { grid-area: clock; align-self: end; width: min(100%, calc(var(--cols) * 44px)); }
+  .learning-workspace .workspace-intro h1 { font-size: clamp(38px, 5.4vw, 56px); }
+}
+
+/* ---------- «Ученики / Группы» и материалы: те же вкладки и карточки, что у заданий и уведомлений ---------- */
+.hw-card.people-row { align-items: center; border-left-color: #111111; }
+.people-row > .avatar,
+.people-row > .people-group-avatars { grid-area: icon; }
+.people-row .people-group-avatars { min-width: 44px; }
+.people-row .hw-card-main p span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.people-row .hw-card-main p { flex-wrap: nowrap; min-width: 0; }
+.nt-delete.is-edit:hover { border-color: #0FD680; color: #111111; background: #0FD680; }
+.hw-card-open:disabled { cursor: not-allowed; opacity: .45; }
+.people-panel { margin: 20px 0 0; padding: 20px; border: 1px solid #E5E5E5; border-left: 3px solid #0FD680; border-radius: 12px; background: #FFFFFF; list-style: none; }
+.hw-list > .people-panel { margin: 0; }
+.people-panel .people-group-editor { padding: 0; border: 0; background: none; }
+.workspace-panel-body .people-panel .workspace-link-form { padding: 0; border: 0; background: none; }
+
+.hw-card.material-card { border-left-color: #111111; }
+.material-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.material-links > :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid #E5E5E5;
+  border-radius: 8px;
+  color: #111111;
+  background: #F7F7F7;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+.material-links > :is(a, button):hover { border-color: #0FD680; background: #FFFFFF; }
+.material-links span { flex: 0 1 auto; min-width: 4em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Адрес сайта — подсказка: он сокращается первым, название кнопки остаётся читаемым. */
+.material-links small { flex: 0 10 auto; min-width: 0; overflow: hidden; color: #6B6B6B; font: 500 11px 'IBM Plex Mono', monospace; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 560px) {
+  .material-links > :is(a, button) { width: 100%; }
+  /* На телефоне адрес сайта не нужен — название кнопки помещается целиком. */
+  .material-links small { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .material-links > :is(a, button) { transition: none; }
+}
+
+/* ---------- Карточка урока на планшете (iPad mini … iPad Pro вертикально) ----------
+   Уроки идут по одному во всю ширину — как календарь под ними. Внутри: собеседник с крупным фото слева,
+   день недели и дата справа, кнопки внизу. */
+.schedule-slot-body { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+@media (min-width: 600px) and (max-width: 1100px) {
+  .schedule-layout { grid-template-columns: minmax(0, 1fr); }
+  .calendar-card { margin-top: 0; }
+  .schedule-timeline { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .schedule-slot { min-height: 0; gap: 22px; padding: clamp(24px, 3.4vw, 34px) clamp(24px, 3.8vw, 38px); }
+  .schedule-slot-index { display: none; }
+  .schedule-slot-body { flex-direction: row-reverse; align-items: center; justify-content: space-between; gap: 32px; }
+  .schedule-slot time { flex: none; justify-items: end; gap: 6px; text-align: right; }
+  .schedule-slot time small { font-size: 13px; }
+  .schedule-slot time strong { font-size: clamp(46px, 6.4vw, 64px); white-space: nowrap; }
+  .schedule-slot-main { flex: 1; gap: 12px; }
+  .schedule-slot .schedule-slot-person { gap: 16px; }
+  .schedule-slot-person .avatar { --avatar-size: clamp(56px, 7vw, 72px) !important; width: var(--avatar-size); height: var(--avatar-size); }
+  .schedule-slot .schedule-slot-person strong { font-size: clamp(22px, 3vw, 30px); }
+  /* Время и длительность выровнены по имени, под фото не уходят. */
+  .schedule-slot-main > span:not(.schedule-slot-person) { padding-left: calc(clamp(56px, 7vw, 72px) + 16px); font-size: clamp(14px, 1.8vw, 17px); }
+  .schedule-slot-actions { padding-top: 18px; }
+}
+
+/* ---------- Отправка задания и материала: одна простая форма в стиле окон кабинета ---------- */
+.send-sheet {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  width: min(760px, 100%);
+  max-height: calc(100dvh - 130px);
+  overflow: hidden;
+  border: 1px solid #E5E5E5;
+  border-radius: 12px;
+  background: #F4F4F4;
+  box-shadow: 0 38px 110px rgba(0, 0, 0, 0.28);
+  animation: workspace-panel-enter 320ms cubic-bezier(.2, .8, .2, 1) both;
+}
+.send-sheet-head { display: flex; align-items: center; gap: 14px; padding: 18px 22px; border-bottom: 1px solid #E5E5E5; background: #FFFFFF; }
+.learning-workspace .send-sheet-head h2 { flex: 1; margin: 0; color: #111111; font-size: clamp(22px, 3vw, 28px); line-height: 1.15; }
+.send-sheet-body { display: grid; gap: 18px; min-height: 0; padding: 24px; overflow-y: auto; overscroll-behavior: contain; }
+.send-type .hw-filter input { position: absolute; opacity: 0; pointer-events: none; }
+.send-type .hw-filter { position: relative; }
+.send-type .hw-filter:has(input:checked) { border-color: #111111; color: #FFFFFF; background: #111111; }
+.send-type .hw-filter:has(input:focus-visible) { outline: 2px solid #0FD680; outline-offset: 2px; }
+.send-field { display: grid; gap: 8px; color: #111111; font-size: 14px; font-weight: 600; }
+.send-field small, .send-attach legend small { margin-left: 6px; color: #8A8A8A; font-size: 12px; font-weight: 500; }
+.send-field :is(input, select, textarea),
+.send-attach-card input[type="url"] {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  border: 1px solid #E5E5E5;
+  border-radius: 8px;
+  color: #111111;
+  background: #FFFFFF;
+  font: 400 15px/1.4 inherit;
+  font-family: inherit;
+}
+.send-field textarea { min-height: 110px; padding: 12px 14px; resize: vertical; }
+.send-field :is(input, select, textarea):focus,
+.send-attach-card input[type="url"]:focus { outline: none; border-color: #0FD680; box-shadow: 0 0 0 3px #0FD68033; }
+.send-attach { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.send-attach legend { margin-bottom: 10px; padding: 0; color: #111111; font-size: 14px; font-weight: 600; }
+.send-attach-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.send-attach-card { display: grid; align-content: start; gap: 10px; min-width: 0; padding: 14px; border: 1px solid #E5E5E5; border-radius: 12px; background: #FFFFFF; }
+.send-attach-card.is-filled { border-color: #0FD680; }
+.send-attach-card input[type="url"] { min-height: 40px; padding: 0 10px; font-size: 14px; }
+.send-attach-label { display: inline-flex; align-items: center; gap: 8px; color: #111111; font-size: 14px; font-weight: 600; }
+.send-file-pick {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 40px;
+  border: 1px dashed #BDBDBD;
+  border-radius: 8px;
+  color: #333333;
+  background: #F7F7F7;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+.send-file-pick:hover { border-color: #0FD680; background: #FFFFFF; }
+.send-file-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.send-file-pick:has(input:focus-visible) { outline: 2px solid #0FD680; outline-offset: 2px; }
+.send-file { display: flex; align-items: center; gap: 8px; min-height: 40px; min-width: 0; font-size: 13px; font-weight: 600; }
+.send-file > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.send-file small { flex: none; color: #6B6B6B; font: 500 11px 'IBM Plex Mono', monospace; }
+.send-file button { display: grid; place-items: center; flex: none; width: 28px; height: 28px; margin-left: auto; padding: 0; border: 1px solid #E5E5E5; border-radius: 6px; color: #555555; background: #FFFFFF; cursor: pointer; }
+.send-file button:hover { border-color: #B3261E; color: #FFFFFF; background: #B3261E; }
+.send-sheet-foot { display: grid; gap: 10px; padding: 16px 22px; border-top: 1px solid #E5E5E5; background: #FFFFFF; }
+.send-sheet-foot .workspace-error { margin: 0; }
+.send-sheet-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.send-sheet-actions .button { min-height: 46px; }
+@media (max-width: 720px) {
+  .send-sheet { width: 100%; max-height: none; height: 100%; border: 0; border-radius: 0; }
+  .send-sheet-body { padding: 18px 16px; }
+  .send-attach-grid { grid-template-columns: minmax(0, 1fr); }
+  .send-sheet-actions .button { flex: 1; justify-content: center; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .send-sheet { animation: none; }
+  .send-file-pick { transition: none; }
+}
+
+/* «Кому» и «Срок сдачи» рядом — форма задания помещается без прокрутки. */
+.send-row { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 14px; }
+.send-field > span { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0 6px; }
+.send-field > span small { margin-left: 0; }
+@media (max-width: 720px) {
+  .send-row { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  /* Пока открыта форма, плавающие кнопки языка и cookie не закрывают «Отправить». */
+  body:has(.send-sheet) :is(.language-switcher, .privacy-trigger) { display: none; }
+  .send-sheet-actions .button.secondary { flex: 0 0 auto; }
+  .send-sheet-actions .button { white-space: nowrap; }
+}
+
+/* ---------- Шапка кабинета на телефонах (iPhone mini … Pro Max) ----------
+   Фото слева, приветствие справа от него (без пустоты сбоку), часы ниже во всю ширину. */
+@media (max-width: 599px) {
+  .learning-workspace .workspace-intro {
+    --intro-photo: clamp(104px, 30vw, 136px);
+    display: grid;
+    grid-template-columns: var(--intro-photo) minmax(0, 1fr);
+    grid-template-areas: "photo text" "clock clock";
+    align-items: center;
+    gap: 28px 18px;
+  }
+  .learning-workspace .workspace-intro .workspace-intro-person { display: contents; }
+  .learning-workspace .workspace-intro .workspace-intro-avatar { grid-area: photo; }
+  .learning-workspace .workspace-intro .workspace-intro-avatar .avatar { width: var(--intro-photo); height: calc(var(--intro-photo) * 1.6); font-size: calc(var(--intro-photo) * .38); }
+  .learning-workspace .workspace-intro .workspace-intro-avatar-edit { width: 30px; height: 30px; right: -8px; bottom: -8px; }
+  .learning-workspace .workspace-intro .workspace-intro-person > div { grid-area: text; min-width: 0; }
+  .learning-workspace .workspace-intro .workspace-eyebrow { margin-bottom: 10px; font-size: 11px; }
+  .learning-workspace .workspace-intro h1 { font-size: clamp(28px, 8vw, 38px); }
+  .learning-workspace .workspace-intro .workspace-intro-date { margin-top: 10px; font-size: 15px; }
+  .learning-workspace .workspace-intro .word-clock { grid-area: clock; width: 100%; }
 }

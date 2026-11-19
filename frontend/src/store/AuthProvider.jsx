@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { apiRequest } from '../services/api.js';
+import { useI18n } from '../i18n/I18nProvider.jsx';
 import { clearAccessToken, getAccessToken, saveAccessToken } from './authStore.js';
 
 const AuthContext = createContext(null);
@@ -33,6 +34,22 @@ export function AuthProvider({ children }) {
       .finally(() => { if (!controller.signal.aborted) setLoading(false); });
     return () => controller.abort();
   }, [token, retry, logout]);
+
+  // Сервер пишет письма на языке сайта и указывает время уроков по часам пользователя,
+  // поэтому сайт сообщает ему язык и часовой пояс, когда они расходятся с сохранёнными.
+  const { language } = useI18n();
+  useEffect(() => {
+    if (!user) return;
+    const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const changes = {
+      ...(user.locale !== language ? { locale: language } : {}),
+      ...(timeZone && user.timeZone !== timeZone ? { timeZone } : {}),
+    };
+    if (!Object.keys(changes).length) return;
+    apiRequest('/auth/me', { method: 'PATCH', body: changes })
+      .then(data => setUser(current => (current?.id === data.user.id ? { ...current, locale: data.user.locale, timeZone: data.user.timeZone } : current)))
+      .catch(() => {});
+  }, [user?.id, user?.locale, user?.timeZone, language]);
 
   const acceptSession = data => {
     saveAccessToken(data.token);

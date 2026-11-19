@@ -2,7 +2,7 @@ import * as profile from '../services/profile.service.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
 export const updateProfile = asyncHandler(async (req, res) => {
-  res.json({ user: await profile.updateProfile(req.user.id, { name: req.body?.name }) });
+  res.json({ user: await profile.updateProfile(req.user.id, { name: req.body?.name, locale: req.body?.locale, timeZone: req.body?.timeZone }) });
 });
 
 export const setAvatar = asyncHandler(async (req, res) => {

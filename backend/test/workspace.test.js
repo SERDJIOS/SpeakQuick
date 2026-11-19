@@ -243,6 +243,7 @@ test('assignment and notification are committed together, with private live upda
   const unrelatedSocket = await connect(users.otherStudent);
   let unrelatedUpdates = 0;
   unrelatedSocket.on('workspace:updated', () => unrelatedUpdates++);
+  const before = await api.get('/api/workspace').set(auth(users.student)).expect(200);
   const teacherUpdated = once(teacherSocket, 'workspace:updated');
   const studentUpdated = once(studentSocket, 'workspace:updated');
   const result = await api.post('/api/workspace/homework').set(auth(users.teacher)).send({ studentId: users.student.id, title: 'Writing <practice>', instructions: 'Write two sentences.' }).expect(201);
@@ -251,8 +252,9 @@ test('assignment and notification are committed together, with private live upda
   assert.equal(unrelatedUpdates, 0);
   const own = await api.get('/api/workspace').set(auth(users.student)).expect(200);
   assert.equal(own.body.homework[0].id, homeworkId);
-  assert.equal(own.body.notifications.length, 1);
-  assert.equal(own.body.unreadCount, 1);
+  // Ученик уже получал уведомления об уроках и абонементе; задание добавляет ровно одно.
+  assert.equal(own.body.notifications.filter(item => item.homeworkId === homeworkId).length, 1);
+  assert.equal(own.body.unreadCount, before.body.unreadCount + 1);
   for (const user of [users.otherStudent, users.otherTeacher]) {
     const unrelated = await api.get('/api/workspace').set(auth(user)).expect(200);
     assert.equal(unrelated.body.homework.length, 0);
@@ -293,17 +295,21 @@ test('only the owner teacher can review; feedback and notifications reach the st
   const student = await api.get('/api/workspace').set(auth(users.student)).expect(200);
   assert.equal(student.body.homework[0].status, 'reviewed');
   assert.equal(student.body.homework[0].submission.grade, 'excellent');
-  assert.equal(student.body.notifications.length, 2);
-  const notification = student.body.notifications[0];
+  const about = student.body.notifications.filter(item => item.homeworkId === homeworkId);
+  assert.deepEqual(about.map(item => item.type), ['reviewed', 'assigned']);
+  const notification = about[0];
   await api.patch(`/api/workspace/notifications/${notification.id}/read`).set(auth(users.otherStudent)).expect(404);
   await api.patch(`/api/workspace/notifications/${notification.id}/read`).set(auth(users.student)).expect(204);
   const read = await api.get('/api/workspace').set(auth(users.student)).expect(200);
-  assert.equal(read.body.unreadCount, 1);
+  assert.equal(read.body.unreadCount, student.body.unreadCount - 1);
 });
 
 test('queued emails use correct recipients and escaped content; successful sends are not repeated', async () => {
   const sent = [];
-  await deliverPendingNotifications(async (notification, recipient) => sent.push(buildHomeworkEmail(notification, recipient)));
+  // Отправщик берёт до 20 писем за проход; в очереди есть и письма об уроках и абонементах.
+  for (let pass = 0; pass < 10 && await Notification.exists({ emailStatus: 'queued' }); pass++) {
+    await deliverPendingNotifications(async (notification, recipient) => sent.push(buildHomeworkEmail(notification, recipient)));
+  }
   // В очереди есть и письма о записи на курс; здесь проверяем письма о домашнем задании.
   const messages = sent.filter(message => message.text.includes('homework='));
   assert.equal(messages.length, 3);
@@ -322,9 +328,9 @@ test('SMTP failures retry without losing homework, and stop after three attempts
   let attempts = 0;
   for (let index = 0; index < 3; index++) {
     await Notification.updateOne({ _id: notification._id }, { $set: { nextAttemptAt: new Date(0) } });
-    await deliverPendingNotifications(async () => { attempts++; throw new Error('SMTP unavailable'); });
+    await deliverPendingNotifications(async item => { if (item.id === notification.id) attempts++; throw new Error('SMTP unavailable'); });
   }
-  await deliverPendingNotifications(async () => { attempts++; });
+  await deliverPendingNotifications(async item => { if (item.id === notification.id) attempts++; });
   assert.equal(attempts, 3);
   assert.equal((await Notification.findById(notification._id)).emailStatus, 'failed');
   assert.equal((await Homework.findById(homeworkId)).status, 'reviewed');
@@ -603,4 +609,95 @@ test('materials: separate from homework, sent to a student or group, downloadabl
   // Файл, на который больше ничто не ссылается, удаляется с диска.
   const { access } = await import('node:fs/promises');
   await assert.rejects(access(join(homeworkUploadDir, storageName)));
+});
+
+test('notifications: subject and actor are shown; one or all can be read and cleared without losing emails', async () => {
+  const homework = await Homework.findById(homeworkId).lean();
+  const before = await api.get('/api/workspace').set(auth(users.teacher)).expect(200);
+  const answer = before.body.notifications.find(item => item.type === 'submitted' && item.homeworkId === homeworkId);
+  assert.ok(answer, 'teacher sees the student answer');
+  assert.equal(answer.subject, homework.title);
+  assert.ok(answer.actorName);
+  assert.match(answer.message, /ответ на задание/);
+  const studentBefore = await api.get('/api/workspace').set(auth(users.student)).expect(200);
+  const stored = await Notification.countDocuments({ recipient: (await Notification.findById(answer.id)).recipient });
+
+  // Чужое уведомление убрать нельзя; своё исчезает из кабинета, но остаётся в базе с письмом.
+  await api.delete(`/api/workspace/notifications/${answer.id}`).set(auth(users.student)).expect(404);
+  await api.delete(`/api/workspace/notifications/${answer.id}`).set(auth(users.teacher)).expect(204);
+  await api.delete(`/api/workspace/notifications/${answer.id}`).set(auth(users.teacher)).expect(404);
+  const dismissed = await Notification.findById(answer.id).lean();
+  assert.ok(dismissed.dismissedAt);
+  assert.ok(dismissed.readAt);
+  const afterOne = await api.get('/api/workspace').set(auth(users.teacher)).expect(200);
+  assert.equal(afterOne.body.notifications.some(item => item.id === answer.id), false);
+  assert.equal(afterOne.body.notifications.length, before.body.notifications.length - 1);
+
+  await api.patch('/api/workspace/notifications/read-all').set(auth(users.teacher)).expect(204);
+  const afterRead = await api.get('/api/workspace').set(auth(users.teacher)).expect(200);
+  assert.equal(afterRead.body.unreadCount, 0);
+  assert.equal(afterRead.body.notifications.length, afterOne.body.notifications.length);
+
+  await api.delete('/api/workspace/notifications').set(auth(users.teacher)).expect(204);
+  const cleared = await api.get('/api/workspace').set(auth(users.teacher)).expect(200);
+  assert.equal(cleared.body.notifications.length, 0);
+  assert.equal(cleared.body.unreadCount, 0);
+  assert.equal(await Notification.countDocuments({ recipient: dismissed.recipient }), stored);
+
+  // У ученика уведомления не тронуты.
+  const studentAfter = await api.get('/api/workspace').set(auth(users.student)).expect(200);
+  assert.equal(studentAfter.body.notifications.length, studentBefore.body.notifications.length);
+});
+
+test('every action notifies the other side in their language and time zone, by email too', async () => {
+  // Сайт сохраняет язык и часовой пояс ученика; неверные значения отклоняются.
+  await api.patch('/api/auth/me').set(auth(users.student)).send({ locale: 'xx' }).expect(400);
+  await api.patch('/api/auth/me').set(auth(users.student)).send({ timeZone: 'Mars/Base' }).expect(400);
+  const me = await api.patch('/api/auth/me').set(auth(users.student)).send({ locale: 'de', timeZone: 'Europe/Berlin' }).expect(200);
+  assert.equal(me.body.user.locale, 'de');
+  assert.equal(me.body.user.timeZone, 'Europe/Berlin');
+  const latest = async (user, type) => (await api.get('/api/workspace').set(auth(user)).expect(200)).body.notifications.find(item => item.type === type);
+
+  // Урок: назначен — со временем по часам ученика, затем отменён.
+  const lesson = await api.post('/api/workspace/lessons').set(auth(users.teacher))
+    .send({ studentId: users.student.id, startsAt: '2030-01-15T10:00:00.000Z', durationMinutes: 45, zoomUrl: 'https://zoom.us/j/555' }).expect(201);
+  const scheduled = await latest(users.student, 'lesson_scheduled');
+  assert.equal(scheduled.title, 'Neue Lektion geplant');
+  assert.match(scheduled.message, /11:00/);
+  assert.match(scheduled.message, /45 Min/);
+  assert.match(scheduled.message, /zoom\.us\/j\/555/);
+  await api.patch(`/api/workspace/lessons/${lesson.body.id}/status`).set(auth(users.teacher)).send({ status: 'cancelled' }).expect(204);
+  assert.equal((await latest(users.student, 'lesson_cancelled')).title, 'Lektion abgesagt');
+
+  // Абонемент: добавлен с ожиданием оплаты, затем оплата подтверждена.
+  const lessonPackage = await api.post('/api/workspace/packages').set(auth(users.teacher))
+    .send({ studentId: users.student.id, lessonsTotal: 4, price: 88, currency: 'EUR' }).expect(201);
+  assert.match((await latest(users.student, 'package_added')).message, /4 Lektionen.*Zahlung ausstehend/);
+  await api.patch(`/api/workspace/packages/${lessonPackage.body.id}/paid`).set(auth(users.teacher)).expect(204);
+  assert.equal((await latest(users.student, 'payment_confirmed')).title, 'Zahlung erhalten');
+
+  // Новый ученик без записи: преподаватель узнаёт о регистрации, ученик — о том, что его добавили (один раз).
+  const fresh = await api.post('/api/auth/register').send({ name: 'Lucía Gómez', email: 'lucia@example.test', password: 'long-password-1', locale: 'es' }).expect(201);
+  const registered = await latest(users.teacher, 'student_registered');
+  assert.equal(registered.title, 'Новый ученик');
+  assert.match(registered.message, /lucia@example\.test/);
+  await api.post('/api/workspace/students').set(auth(users.teacher)).send({ email: 'lucia@example.test' }).expect(201);
+  await api.post('/api/workspace/students').set(auth(users.teacher)).send({ email: 'lucia@example.test' }).expect(201);
+  const freshUser = { token: fresh.body.token };
+  const linked = (await api.get('/api/workspace').set(auth(freshUser)).expect(200)).body.notifications.filter(item => item.type === 'student_linked');
+  assert.equal(linked.length, 1);
+  assert.equal(linked[0].title, 'Ya tienes profesor');
+
+  // Письма: тот же текст и кнопка на языке получателя.
+  const sent = [];
+  for (let pass = 0; pass < 10 && await Notification.exists({ emailStatus: 'queued' }); pass++) {
+    await deliverPendingNotifications(async (notification, recipient) => sent.push(buildHomeworkEmail(notification, recipient)));
+  }
+  const lessonEmail = sent.find(message => message.subject === 'SpeakQuick: Neue Lektion geplant');
+  assert.equal(lessonEmail.to, users.student.email);
+  assert.match(lessonEmail.text, /Lernbereich öffnen/);
+  const teacherEmail = sent.find(message => message.subject === 'SpeakQuick: Новый ученик');
+  assert.equal(teacherEmail.to, users.teacher.email);
+  assert.match(teacherEmail.text, /Открыть кабинет/);
+  assert.ok(sent.find(message => message.to === 'lucia@example.test' && message.subject === 'SpeakQuick: Ya tienes profesor'));
 });

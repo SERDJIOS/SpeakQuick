@@ -5,6 +5,7 @@ import { HOMEWORK_UPLOAD_DIR } from '../config/uploads.js';
 import { Homework } from '../models/Homework.js';
 import { Material } from '../models/Material.js';
 import { Notification } from '../models/Notification.js';
+import { queueNotification } from './notification.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { optionalHttpUrl, requireObjectId, requireText } from '../utils/validation.js';
 import { publishWorkspaceUpdate } from './realtime.service.js';
@@ -27,10 +28,10 @@ export async function shareMaterial(teacher, values, file) {
       const [material] = await Material.create([{
         teacher: teacher.id, student: studentId, title, note, resourceUrl, zoomUrl, attachment, groupName,
       }], { session });
-      await Notification.create([{
-        recipient: studentId, material: material._id, type: 'material_shared',
-        title: 'New material', message: `${teacher.name} shared "${title}".`,
-      }], { session });
+      await queueNotification({
+        recipient: studentId, type: 'material_shared', refs: { material: material._id }, session,
+        values: { teacher: teacher.name, title },
+      });
       items.push(material);
     }
     return items;

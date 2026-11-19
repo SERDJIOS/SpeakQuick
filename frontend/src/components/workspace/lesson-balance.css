@@ -19,6 +19,8 @@
 @media (hover: hover) {
   .balance-card:hover { border-color: #111111; box-shadow: 0 24px 46px #3333331F; }
 }
+/* Длинное имя ученика сокращается, а не растягивает карточку шире экрана. */
+.balance-card > * { min-width: 0; }
 .balance-card-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .balance-card-header small { display: block; color: #333333; font: 11px 'IBM Plex Mono', monospace; text-transform: uppercase; }
 .balance-card-header strong { display: block; margin-top: 4px; overflow: hidden; color: #111111; font: 600 22px/1.2 'Space Grotesk Variable', 'Space Grotesk', 'Manrope Variable', sans-serif; text-overflow: ellipsis; white-space: nowrap; }

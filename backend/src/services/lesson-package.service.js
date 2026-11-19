@@ -7,6 +7,7 @@ import { User } from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
 import { requireObjectId, requireText } from '../utils/validation.js';
 import { publishWorkspaceUpdate } from './realtime.service.js';
+import { queueNotification } from './notification.service.js';
 
 const objectId = value => new mongoose.Types.ObjectId(value);
 
@@ -71,6 +72,10 @@ export async function createPackage(teacher, values) {
       status: paid ? 'paid' : 'pending', paidAt: paid ? new Date() : null,
     }], { session });
     if (paid) await settleUnpaidLessons(lessonPackage, session);
+    await queueNotification({
+      recipient: studentId, type: 'package_added', refs: { lessonPackage: lessonPackage._id }, session,
+      values: { teacher: teacher.name, paid, lessonCount: fields.lessonsTotal, amount: fields.price, currency: fields.currency },
+    });
     return lessonPackage;
   });
   publishWorkspaceUpdate([teacher.id, studentId]);
@@ -95,6 +100,10 @@ export async function markPackagePaid(teacher, packageId) {
     );
     if (!updated) throw new ApiError(409, 'This package is unavailable or already paid.');
     await settleUnpaidLessons(updated, session);
+    await queueNotification({
+      recipient: updated.student, type: 'payment_confirmed', refs: { lessonPackage: updated._id }, session,
+      values: { lessonCount: updated.lessonsTotal, amount: updated.price, currency: updated.currency },
+    });
     return updated;
   });
   publishWorkspaceUpdate([teacher.id, lessonPackage.student.toString()]);

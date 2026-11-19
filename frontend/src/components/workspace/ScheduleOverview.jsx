@@ -7,8 +7,8 @@ import { LessonForm } from './LessonForm.jsx';
 import { Avatar } from '../profile/Avatar.jsx';
 import { useMediaQuery } from '../../hooks/useMediaQuery.js';
 
-// Ширина, с которой уроки идут в две колонки (на телефоне — одна).
-const TWO_COLUMNS = '(min-width: 721px)';
+// Ширина, с которой уроки идут в две колонки (на телефоне и планшете — одна, во всю ширину как календарь).
+const TWO_COLUMNS = '(min-width: 1101px)';
 // Сколько ближайших уроков видно сразу; остальные открываются кнопкой.
 const VISIBLE_LESSONS = 6;
 // Шахматный порядок: в двух колонках тёмные карточки стоят по диагонали, в одной — через одну.
@@ -60,8 +60,11 @@ export function ScheduleOverview({ lessons = [], lessonsScheduled = 0, lessonsAw
         const counterpart = teacher ? lesson.student : lesson.teacher;
         return <article className={`schedule-slot ${isDarkSlot(index, twoColumns) ? 'is-dark' : ''}`} key={lesson.id}>
           <span className="schedule-slot-index">{String(index + 1).padStart(2, '0')}</span>
-          <time dateTime={lesson.startsAt}><small>{dayFormatter.format(startsAt)}</small><strong>{dateFormatter.format(startsAt)}</strong></time>
-          <div className="schedule-slot-main"><span className="schedule-slot-person"><Avatar person={counterpart} size={34} /><strong>{counterpart?.name || t('common.accountUnavailable')}</strong></span><span><Clock3 size={14} />{timeFormatter.format(startsAt)} · {t('schedule.minutes', { count: lesson.durationMinutes })}</span></div>
+          {/* На планшете карточка во всю ширину: собеседник с фото слева, дата справа. */}
+          <div className="schedule-slot-body">
+            <time dateTime={lesson.startsAt}><small>{dayFormatter.format(startsAt)}</small><strong>{dateFormatter.format(startsAt)}</strong></time>
+            <div className="schedule-slot-main"><span className="schedule-slot-person"><Avatar person={counterpart} size={34} /><strong>{counterpart?.name || t('common.accountUnavailable')}</strong></span><span><Clock3 size={14} />{timeFormatter.format(startsAt)} · {t('schedule.minutes', { count: lesson.durationMinutes })}</span></div>
+          </div>
           <div className="schedule-slot-actions">
             {lesson.zoomUrl && <a href={lesson.zoomUrl} target="_blank" rel="noreferrer" className="workspace-icon" title={t('schedule.openZoom')} aria-label={t('schedule.openZoom')}><Video size={17} /></a>}
             {teacher && <button className="workspace-icon" title={t('schedule.complete')} aria-label={t('schedule.complete')} onClick={() => closeLesson(lesson.id, 'completed')}><Check size={17} /></button>}

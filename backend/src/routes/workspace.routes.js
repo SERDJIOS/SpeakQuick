@@ -36,4 +36,7 @@ workspaceRouter.get('/homework/:id/attachments/:attachmentId', controller.downlo
 workspaceRouter.post('/homework/:id/attachments/:attachmentId/link', controller.createAttachmentLink);
 workspaceRouter.post('/homework/:id/submit', roleMiddleware('student'), controller.submitHomework);
 workspaceRouter.post('/homework/:id/review', roleMiddleware('teacher', 'admin'), controller.reviewHomework);
+workspaceRouter.patch('/notifications/read-all', controller.readAllNotifications);
 workspaceRouter.patch('/notifications/:id/read', controller.readNotification);
+workspaceRouter.delete('/notifications', controller.dismissAllNotifications);
+workspaceRouter.delete('/notifications/:id', controller.dismissNotification);

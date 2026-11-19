@@ -15,6 +15,7 @@ import { ApiError } from '../utils/ApiError.js';
 import { optionalHttpUrl, requireEmail, requireObjectId, requireText } from '../utils/validation.js';
 import { consumeLesson, getBalances } from './lesson-package.service.js';
 import { publishWorkspaceUpdate } from './realtime.service.js';
+import { queueNotification } from './notification.service.js';
 
 const isTeacher = user => ['teacher', 'admin'].includes(user.role);
 const ownerFilter = user => ({ [isTeacher(user) ? 'teacher' : 'student']: user.id });
@@ -60,8 +61,12 @@ export async function getWorkspace(user) {
       ...ownerFilter(user), status: 'scheduled',
       $expr: { $lt: [{ $add: ['$startsAt', { $multiply: ['$durationMinutes', 60000] }] }, now] },
     }),
-    Notification.find({ recipient: user.id }).sort({ createdAt: -1 }).limit(30).lean(),
-    Notification.countDocuments({ recipient: user.id, readAt: null }),
+    // Тема уведомления (задание или материал) и участники нужны, чтобы показать текст на языке сайта.
+    Notification.find({ recipient: user.id, dismissedAt: null }).sort({ createdAt: -1 }).limit(50)
+      .populate({ path: 'homework', select: 'title teacher student', populate: { path: 'teacher student', select: 'name' } })
+      .populate({ path: 'material', select: 'title teacher', populate: { path: 'teacher', select: 'name' } })
+      .lean(),
+    Notification.countDocuments({ recipient: user.id, readAt: null, dismissedAt: null }),
     StudentProfile.find(isTeacher(user) ? { teachers: user.id } : { student: user.id })
       .populate(isTeacher(user) ? 'student' : 'teachers', 'name email avatarVersion').lean(),
     isTeacher(user) ? StudentGroup.find({ teacher: user.id }).sort({ createdAt: 1 }).lean() : [],
@@ -105,11 +110,20 @@ export async function getWorkspace(user) {
     lessonsRemaining: balances.reduce((sum, balance) => sum + balance.remaining, 0),
     lessonsScheduled: balances.reduce((sum, balance) => sum + balance.scheduled, 0),
     lessonsAwaitingClose: awaitingClose,
-    notifications: notifications.map(item => ({
-      id: item._id.toString(), type: item.type, homeworkId: item.homework ? item.homework.toString() : null,
-      materialId: item.material ? item.material.toString() : null, title: item.title,
-      message: item.message, readAt: item.readAt, createdAt: item.createdAt, emailStatus: item.emailStatus,
-    })),
+    notifications: notifications.map(item => {
+      const source = item.homework || item.material;
+      // Кто совершил действие: ученик — для ответа на задание, преподаватель — для остального.
+      const actor = item.type === 'submitted' ? item.homework?.student : source?.teacher;
+      return {
+        id: item._id.toString(), type: item.type,
+        homeworkId: item.homework ? (item.homework._id ?? item.homework).toString() : null,
+        materialId: item.material ? (item.material._id ?? item.material).toString() : null,
+        subject: source?.title || null, actorName: actor?.name || null,
+        // Адрес автора вопроса с сайта — чтобы ответить ему одной кнопкой.
+        replyTo: item.type === 'contact_message' ? item.replyTo || null : null,
+        title: item.title, message: item.message, readAt: item.readAt, createdAt: item.createdAt, emailStatus: item.emailStatus,
+      };
+    }),
     unreadCount,
   };
 }
@@ -143,7 +157,15 @@ export async function createLesson(teacher, values) {
   ));
   if (conflict) throw new ApiError(409, 'This time overlaps another scheduled lesson.');
 
-  const lesson = await Lesson.create({ teacher: teacher.id, student: studentId, startsAt, durationMinutes, zoomUrl, notes });
+  // Урок и письмо ученику сохраняются вместе.
+  const lesson = await mongoose.connection.transaction(async session => {
+    const [created] = await Lesson.create([{ teacher: teacher.id, student: studentId, startsAt, durationMinutes, zoomUrl, notes }], { session });
+    await queueNotification({
+      recipient: studentId, type: 'lesson_scheduled', refs: { lesson: created._id }, session,
+      values: { teacher: teacher.name, lessonAt: startsAt, minutes: durationMinutes, zoomUrl },
+    });
+    return created;
+  });
   publishWorkspaceUpdate([teacher.id, studentId]);
   return lesson.id;
 }
@@ -176,6 +198,10 @@ export async function updateLessonStatus(teacher, lessonId, status) {
       closed.package = await consumeLesson(closed.teacher, closed.student, session);
       await closed.save({ session });
     }
+    await queueNotification({
+      recipient: closed.student, type: status === 'completed' ? 'lesson_completed' : 'lesson_cancelled',
+      refs: { lesson: closed._id }, values: { lessonAt: closed.startsAt }, session,
+    });
     return closed;
   });
   publishWorkspaceUpdate([teacher.id, lesson.student.toString()]);
@@ -184,19 +210,23 @@ export async function updateLessonStatus(teacher, lessonId, status) {
 export async function linkStudent(teacher, email) {
   const student = await User.findOne({ email: requireEmail(email), role: 'student' });
   if (!student) throw new ApiError(404, 'No registered student with this email.');
+  // Письмо только при первой привязке, повторное добавление ученика ничего не шлёт.
+  const alreadyLinked = await StudentProfile.exists({ student: student._id, teachers: teacher.id });
   await StudentProfile.updateOne({ student: student._id }, { $addToSet: { teachers: teacher.id } }, { upsert: true });
+  if (!alreadyLinked) {
+    await queueNotification({ recipient: student._id, type: 'student_linked', values: { teacher: teacher.name } });
+  }
   publishWorkspaceUpdate([teacher.id, student.id]);
   return person(student);
 }
 
 async function createNotification(homework, actor, type, session) {
+  // Ответ ученика уходит преподавателю, назначение и проверка — ученику.
   const recipient = type === 'submitted' ? homework.teacher : homework.student;
-  const titles = { assigned: 'New homework', submitted: 'Homework submitted', reviewed: 'Homework reviewed' };
-  const actions = { assigned: 'assigned', submitted: 'submitted an answer to', reviewed: 'reviewed' };
-  await Notification.create([{
-    recipient, homework: homework._id, type, title: titles[type],
-    message: `${actor.name} ${actions[type]} "${homework.title}".`,
-  }], { session });
+  await queueNotification({
+    recipient, type, refs: { homework: homework._id }, session,
+    values: { title: homework.title, ...(type === 'submitted' ? { student: actor.name } : { teacher: actor.name }) },
+  });
 }
 
 // Учитель отправляет задание или материал одному ученику (studentId) или всей группе (groupId):
@@ -326,6 +356,32 @@ export async function reviewHomework(teacher, homeworkId, values) {
     return updated;
   });
   publishWorkspaceUpdate([teacher.id, homework.student.toString()]);
+}
+
+export async function readAllNotifications(user) {
+  await Notification.updateMany({ recipient: user.id, readAt: null, dismissedAt: null }, { $set: { readAt: new Date() } });
+  publishWorkspaceUpdate([user.id]);
+}
+
+// Уведомление скрывается из кабинета, но остаётся в базе: письмо по нему не теряется.
+export async function dismissNotification(user, notificationId) {
+  requireObjectId(notificationId);
+  const now = new Date();
+  const result = await Notification.updateOne(
+    { _id: notificationId, recipient: user.id, dismissedAt: null },
+    [{ $set: { dismissedAt: now, readAt: { $ifNull: ['$readAt', now] } } }],
+  );
+  if (!result.matchedCount) throw new ApiError(404, 'Notification not found.');
+  publishWorkspaceUpdate([user.id]);
+}
+
+export async function dismissAllNotifications(user) {
+  const now = new Date();
+  await Notification.updateMany(
+    { recipient: user.id, dismissedAt: null },
+    [{ $set: { dismissedAt: now, readAt: { $ifNull: ['$readAt', now] } } }],
+  );
+  publishWorkspaceUpdate([user.id]);
 }
 
 export async function readNotification(user, notificationId) {

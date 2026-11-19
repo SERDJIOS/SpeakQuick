@@ -119,6 +119,18 @@ export const reviewHomework = asyncHandler(async (req, res) => {
   await workspace.reviewHomework(req.user, req.params.id, req.body || {});
   res.status(204).send();
 });
+export const readAllNotifications = asyncHandler(async (req, res) => {
+  await workspace.readAllNotifications(req.user);
+  res.status(204).send();
+});
+export const dismissNotification = asyncHandler(async (req, res) => {
+  await workspace.dismissNotification(req.user, req.params.id);
+  res.status(204).send();
+});
+export const dismissAllNotifications = asyncHandler(async (req, res) => {
+  await workspace.dismissAllNotifications(req.user);
+  res.status(204).send();
+});
 export const readNotification = asyncHandler(async (req, res) => {
   await workspace.readNotification(req.user, req.params.id);
   res.status(204).send();

@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /student
+Disallow: /teacher
+Disallow: /reset-password/
+
+Sitemap: https://speakquick.online/sitemap.xml

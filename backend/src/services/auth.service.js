@@ -6,6 +6,8 @@ import { env } from '../config/env.js';
 import { User, USER_ROLES } from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
 import { findDefaultTeacher } from './lesson-package.service.js';
+import { queueNotification } from './notification.service.js';
+import { NOTIFICATION_LOCALES } from './notification-texts.js';
 import { publishWorkspaceUpdate } from './realtime.service.js';
 import { createTrial, readTrialRequest } from './trial.service.js';
 import { createCourseEnrollment, readCourseRequest } from './course-enrollment.service.js';
@@ -37,16 +39,22 @@ export async function registerStudent({ name, email, password, trial = false, la
   // Запись на пробный урок или на курс проверяется до создания аккаунта.
   const trialRequest = trial ? readTrialRequest({ language, locale }) : null;
   const courseRequest = !trial && course && typeof course === 'object' ? readCourseRequest({ ...course, locale }) : null;
-  const teacher = trialRequest || courseRequest ? await findDefaultTeacher() : null;
+  const booking = Boolean(trialRequest || courseRequest);
+  // Без записи на урок преподаватель всё равно узнаёт о новом ученике; если преподавателя нет — регистрация не ломается.
+  const teacher = booking ? await findDefaultTeacher() : await findDefaultTeacher().catch(() => null);
   const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
-  const fields = { name: name.trim(), email: normalizedEmail, passwordHash, role: USER_ROLES.STUDENT };
+  const fields = {
+    name: name.trim(), email: normalizedEmail, passwordHash, role: USER_ROLES.STUDENT,
+    ...(NOTIFICATION_LOCALES.includes(locale) ? { locale } : {}),
+  };
 
-  // С пробным уроком или курсом аккаунт, абонемент и уведомления создаются одной транзакцией.
+  // Аккаунт, запись и уведомления (они же письма) создаются одной транзакцией.
   const user = teacher
     ? await mongoose.connection.transaction(async session => {
       const [created] = await User.create([fields], { session });
       if (trialRequest) await createTrial(created, teacher, trialRequest, session);
-      else await createCourseEnrollment(created, teacher, courseRequest, session);
+      else if (courseRequest) await createCourseEnrollment(created, teacher, courseRequest, session);
+      else await queueNotification({ recipient: teacher._id, type: 'student_registered', values: { student: created.name, email: created.email }, session });
       return created;
     })
     : await User.create(fields);

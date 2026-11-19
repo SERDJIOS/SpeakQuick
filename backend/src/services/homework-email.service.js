@@ -3,6 +3,7 @@ import { env } from '../config/env.js';
 
 let transporter;
 const WORKSPACE_BUTTON = { en: 'Open your workspace', de: 'Lernbereich öffnen', es: 'Abrir mi espacio', ru: 'Открыть кабинет' };
+const HOMEWORK_BUTTON = { en: 'Open homework', de: 'Aufgabe öffnen', es: 'Abrir la tarea', ru: 'Открыть задание' };
 const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
 
 export function buildHomeworkEmail(notification, recipient) {
@@ -10,7 +11,8 @@ export function buildHomeworkEmail(notification, recipient) {
   const url = new URL(`/${route}`, env.clientUrl);
   if (notification.homework) url.searchParams.set('homework', notification.homework.toString());
   const workspaceLabel = WORKSPACE_BUTTON[notification.locale] || WORKSPACE_BUTTON.en;
-  const button = escapeHtml(notification.homework ? 'Open homework' : workspaceLabel);
+  const buttonLabel = notification.homework ? HOMEWORK_BUTTON[notification.locale] || HOMEWORK_BUTTON.en : workspaceLabel;
+  const button = escapeHtml(buttonLabel);
   const title = escapeHtml(notification.title);
   const message = escapeHtml(notification.message);
   const link = escapeHtml(url.toString());
@@ -19,7 +21,7 @@ export function buildHomeworkEmail(notification, recipient) {
     to: notification.emailTo || recipient.email,
     ...(notification.replyTo ? { replyTo: notification.replyTo } : {}),
     subject: `SpeakQuick: ${notification.title}`,
-    text: `${notification.title}\n\n${notification.message}\n\n${notification.homework ? 'Open your workspace' : workspaceLabel}:\n${url}`,
+    text: `${notification.title}\n\n${notification.message}\n\n${buttonLabel}:\n${url}`,
     html: `<!doctype html><html><body style="margin:0;background:#f3f6fa;font-family:Arial,sans-serif;color:#10231e;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px;">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#fff;border:1px solid #d9e2eb;border-radius:8px;">

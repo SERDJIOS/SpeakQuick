@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Download, ExternalLink, FolderOpen, Link2, MonitorPlay, Trash2 } from 'lucide-react';
+import { Download, FolderOpen, Link2, MonitorPlay, Trash2 } from 'lucide-react';
 import { MenuCharacterRain } from '../navigation/MenuCharacterRain.jsx';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { downloadApiFile } from '../../services/api.js';
@@ -54,6 +54,17 @@ const fileSize = bytes => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} M
 
 // Материалы от учителя (не домашние задания): файл, ссылка или запись урока с комментарием.
 // Ученик видит полученные материалы; учитель — отправленные, с адресатом и кнопкой удаления.
+// Копии одного группового материала: та же группа, то же название и отправка в одну минуту.
+export function groupCopies(materials) {
+  const groups = new Map();
+  for (const item of materials) {
+    const key = item.groupName ? `${item.groupName}|${item.title}|${String(item.createdAt).slice(0, 16)}` : item.id;
+    if (groups.has(key)) groups.get(key).copies.push(item);
+    else groups.set(key, { ...item, copies: [item] });
+  }
+  return [...groups.values()];
+}
+
 export function WorkspaceMaterials({ materials, teacher = false, onDelete }) {
   const { t, language } = useI18n();
   const [error, setError] = useState('');
@@ -67,36 +78,39 @@ export function WorkspaceMaterials({ materials, teacher = false, onDelete }) {
   const remove = async item => {
     if (!window.confirm(t('materials.deleteConfirm', { title: item.title }))) return;
     setError('');
-    try { await onDelete(item); } catch (failure) { setError(failure.message); }
+    try { for (const copy of item.copies) await onDelete(copy); } catch (failure) { setError(failure.message); }
   };
 
+  // У учителя материал, отправленный группе, — одна карточка на всю группу, а не копия на каждого ученика.
+  const items = teacher ? groupCopies(materials) : materials.map(item => ({ ...item, copies: [item] }));
   if (!materials.length) {
-    return <div className="workspace-materials-empty"><FolderOpen size={26} strokeWidth={1.5} /><p>{t(teacher ? 'materials.noneSent' : 'workspace.noMaterials')}</p></div>;
+    return <p className="hw-empty">{t(teacher ? 'materials.noneSent' : 'workspace.noMaterials')}</p>;
   }
-  return <div className="workspace-materials-list">
+  return <div className="hw">
     {error && <p className="workspace-error" role="alert">{error}</p>}
-    {materials.map(item => <section key={item.id} className="workspace-materials-group">
-      <header className="workspace-materials-head">
-        <div>
-          <h4 className="workspace-materials-title">{item.title}</h4>
-          <small>{teacher
-            ? t('materials.sentTo', { name: item.groupName ? `${item.groupName} · ${item.student?.name ?? ''}` : item.student?.name ?? '', date: date(item.createdAt) })
-            : t('materials.from', { name: item.teacher?.name ?? '', date: date(item.createdAt) })}</small>
+    <ul className="hw-list">
+      {items.map(item => <li key={item.id} className="hw-card nt-card material-card">
+        <span className="nt-icon" aria-hidden="true"><FolderOpen size={19} /></span>
+        <div className="hw-card-main">
+          <h3>{item.title}</h3>
+          {item.note && <p className="nt-message">{item.note}</p>}
+          <p><span>{teacher
+            ? t('materials.sentTo', { name: item.groupName ? `${item.groupName} (${item.copies.length})` : item.student?.name ?? '', date: date(item.createdAt) })
+            : t('materials.from', { name: item.teacher?.name ?? '', date: date(item.createdAt) })}</span></p>
+          <div className="material-links">
+            {item.attachment && <button type="button" onClick={() => download(item)}>
+              <Download size={16} aria-hidden="true" /><span>{item.attachment.name}</span><small>{fileSize(item.attachment.size)}</small>
+            </button>}
+            {item.resourceUrl && <a href={item.resourceUrl} target="_blank" rel="noreferrer">
+              <Link2 size={16} aria-hidden="true" /><span>{t('detail.openMaterial')}</span><small>{host(item.resourceUrl)}</small>
+            </a>}
+            {item.zoomUrl && <a href={item.zoomUrl} target="_blank" rel="noreferrer">
+              <MonitorPlay size={16} aria-hidden="true" /><span>{t('detail.watchZoom')}</span><small>{host(item.zoomUrl)}</small>
+            </a>}
+          </div>
         </div>
-        {teacher && <button type="button" className="workspace-icon danger" onClick={() => remove(item)} title={t('people.delete')} aria-label={t('materials.delete', { title: item.title })}><Trash2 size={16} /></button>}
-      </header>
-      {item.note && <p className="workspace-materials-note">{item.note}</p>}
-      <div className="workspace-materials">
-        {item.attachment && <button type="button" onClick={() => download(item)}>
-          <Download size={18} /><span><strong>{item.attachment.name}</strong><small>{fileSize(item.attachment.size)}</small></span>
-        </button>}
-        {item.resourceUrl && <a href={item.resourceUrl} target="_blank" rel="noreferrer">
-          <Link2 size={18} /><span><strong>{t('detail.openMaterial')}</strong><small>{host(item.resourceUrl)}</small></span><ExternalLink size={16} />
-        </a>}
-        {item.zoomUrl && <a href={item.zoomUrl} target="_blank" rel="noreferrer">
-          <MonitorPlay size={18} /><span><strong>{t('detail.watchZoom')}</strong><small>{host(item.zoomUrl)}</small></span><ExternalLink size={16} />
-        </a>}
-      </div>
-    </section>)}
+        {teacher && <div className="nt-actions"><button type="button" className="nt-delete" onClick={() => remove(item)} title={t('people.delete')} aria-label={t('materials.delete', { title: item.title })}><Trash2 size={17} /></button></div>}
+      </li>)}
+    </ul>
   </div>;
 }

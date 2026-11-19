@@ -1,3 +1,4 @@
+import { NOTIFICATION_LOCALES, isValidTimeZone } from './notification-texts.js';
 import { User } from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
 import { requireObjectId, requireText } from '../utils/validation.js';
@@ -34,13 +35,23 @@ async function notifyContacts(user) {
 export async function updateProfile(userId, values) {
   const user = await User.findById(userId);
   if (!user) throw new ApiError(404, 'User not found.');
+  const nameChanged = values.name !== undefined && values.name !== user.name;
   if (values.name !== undefined) {
     const name = requireText(values.name, 'Name', 80);
     if (name.length < 2) throw new ApiError(400, 'Name must contain at least 2 characters.');
     user.name = name;
   }
+  // Сайт сам сообщает язык и часовой пояс — по ним составляются письма.
+  if (values.locale !== undefined) {
+    if (!NOTIFICATION_LOCALES.includes(values.locale)) throw new ApiError(400, 'Select a supported language.');
+    user.locale = values.locale;
+  }
+  if (values.timeZone !== undefined) {
+    if (!isValidTimeZone(values.timeZone)) throw new ApiError(400, 'Select a valid time zone.');
+    user.timeZone = values.timeZone;
+  }
   await user.save();
-  await notifyContacts(user);
+  if (nameChanged) await notifyContacts(user);
   return user.toSafeJSON();
 }
 

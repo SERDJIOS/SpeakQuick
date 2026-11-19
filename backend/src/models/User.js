@@ -49,6 +49,9 @@ const userSchema = new mongoose.Schema(
     lastLoginAt: {
       type: Date,
     },
+    // Язык сайта и часовой пояс: письма приходят на этом языке, время уроков — по этим часам.
+    locale: { type: String, enum: ['en', 'de', 'es', 'ru'] },
+    timeZone: { type: String, maxlength: 64 },
     // Фото профиля хранится в базе: диск сервера на хостинге не переживает перезапуск.
     // Клиент заранее ужимает его до небольшого квадрата, поэтому документ остаётся лёгким.
     avatar: {
@@ -74,6 +77,8 @@ userSchema.methods.toSafeJSON = function toSafeJSON() {
     role: this.role,
     emailVerified: this.emailVerified,
     avatarVersion: this.avatarVersion ?? null,
+    locale: this.locale ?? null,
+    timeZone: this.timeZone ?? null,
     lastLoginAt: this.lastLoginAt,
     createdAt: this.createdAt,
     updatedAt: this.updatedAt,

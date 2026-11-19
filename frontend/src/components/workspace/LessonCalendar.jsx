@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AlertCircle, ArrowUpRight, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, Plus, Video, X } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { apiRequest } from '../../services/api.js';
@@ -41,6 +41,22 @@ function useMonthLessons(month, version) {
     return groups;
   }, {}), [state.lessons]);
   return { days, byDay, lessons: state.lessons, loading: state.month !== month, error: state.error };
+}
+
+// Все запланированные уроки на два месяца вперёд — список под календарём.
+const UPCOMING_DAYS = 60;
+function useUpcomingLessons(version) {
+  const [state, setState] = useState({ lessons: [], loaded: false });
+  useEffect(() => {
+    const controller = new AbortController();
+    const from = new Date(Date.now() - 4 * 3600000);
+    const to = new Date(Date.now() + UPCOMING_DAYS * 86400000);
+    apiRequest(`/workspace/lessons?${new URLSearchParams({ from: from.toISOString(), to: to.toISOString() })}`, { signal: controller.signal })
+      .then(result => setState({ lessons: result.lessons.filter(lesson => lesson.status === 'scheduled'), loaded: true }))
+      .catch(error => { if (error.name !== 'AbortError') setState(current => ({ ...current, loaded: true })); });
+    return () => controller.abort();
+  }, [version]);
+  return state;
 }
 
 function useWeekdays(language) {
@@ -90,6 +106,8 @@ export function CalendarWindow({ teacher, contacts = [], balances = [], version,
   const [actionError, setActionError] = useState('');
   const [busyLesson, setBusyLesson] = useState(null);
   const { days, byDay, lessons, loading, error } = useMonthLessons(month, version);
+  const upcoming = useUpcomingLessons(version);
+  const bodyRef = useRef(null);
   const weekdays = useWeekdays(language);
   const today = dayKey(new Date());
   const timeFormatter = new Intl.DateTimeFormat(language, { hour: '2-digit', minute: '2-digit' });
@@ -131,6 +149,13 @@ export function CalendarWindow({ teacher, contacts = [], balances = [], version,
   const selectDay = day => {
     setSelected(dayKey(day));
     if (day.getMonth() !== month.getMonth()) setMonth(startOfMonth(day));
+  };
+  // Урок из списка ниже открывает свой день в календаре и возвращает окно наверх.
+  const showLessonDay = lesson => {
+    const day = new Date(lesson.startsAt);
+    setSelected(dayKey(day));
+    setMonth(startOfMonth(day));
+    bodyRef.current?.scrollTo({ top: 0, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   };
   // На сегодня форма предлагает ближайший целый час, на другие дни — 10:00.
   const openPlanner = () => {
@@ -178,7 +203,8 @@ export function CalendarWindow({ teacher, contacts = [], balances = [], version,
         </div>
       </header>
 
-      <div className="calendar-body">
+      <div className="calendar-body" ref={bodyRef}>
+        <div className="calendar-top">
         <div className="calendar-month">
           <p className="calendar-summary" aria-live="polite">
             <span><i className="scheduled" />{t('calendar.summaryScheduled', { count: summary.scheduled })}</span>
@@ -195,13 +221,13 @@ export function CalendarWindow({ teacher, contacts = [], balances = [], version,
                 aria-label={`${new Intl.DateTimeFormat(language, { dateStyle: 'full' }).format(day)} — ${t('calendar.dayLessons', { count: items.length })}`}>
                 <span className="calendar-day-number">{day.getDate()}</span>
                 <span className="calendar-day-lessons">
-                  {items.slice(0, 3).map(lesson => {
+                  {items.slice(0, 2).map(lesson => {
                     const counterpart = teacher ? lesson.student : lesson.teacher;
                     return <span key={lesson.id} className={`calendar-chip ${needsClosing(lesson) ? 'awaiting' : lesson.status}`}>
                       <b>{timeFormatter.format(new Date(lesson.startsAt))}</b> {counterpart?.name?.split(' ')[0]}
                     </span>;
                   })}
-                  {items.length > 3 && <span className="calendar-chip more">{t('calendar.more', { count: items.length - 3 })}</span>}
+                  {items.length > 2 && <span className="calendar-chip more">{t('calendar.more', { count: items.length - 2 })}</span>}
                 </span>
               </button>;
             })}
@@ -247,6 +273,34 @@ export function CalendarWindow({ teacher, contacts = [], balances = [], version,
             })}
           </ol> : <div className="calendar-agenda-empty"><CalendarDays size={22} /><p>{t(loading ? 'common.loading' : 'calendar.emptyDay')}</p></div>}
         </aside>
+        </div>
+
+        {/* Ниже календаря — все запланированные уроки по порядку; нажатие открывает день урока. */}
+        <section className="calendar-upcoming" aria-labelledby="calendar-upcoming-title">
+          <h3 id="calendar-upcoming-title">{t('calendar.upcoming')} <span>{upcoming.lessons.length}</span></h3>
+          {upcoming.lessons.length ? <ol className="calendar-upcoming-list">
+            {upcoming.lessons.map(lesson => {
+              const startsAt = new Date(lesson.startsAt);
+              const counterpart = teacher ? lesson.student : lesson.teacher;
+              return <li key={lesson.id} className={`calendar-upcoming-item ${dayKey(startsAt) === selected ? 'is-selected' : ''}`}>
+                <button type="button" className="calendar-upcoming-open" onClick={() => showLessonDay(lesson)}>
+                  <span className="calendar-upcoming-date">
+                    <strong>{startsAt.getDate()}</strong>
+                    <small>{new Intl.DateTimeFormat(language, { month: 'short' }).format(startsAt)}</small>
+                  </span>
+                  <span className="calendar-upcoming-main">
+                    <strong>{counterpart?.name || t('common.accountUnavailable')}</strong>
+                    <span>{new Intl.DateTimeFormat(language, { weekday: 'long' }).format(startsAt)}, {timeFormatter.format(startsAt)}–{timeFormatter.format(new Date(lessonEnd(lesson)))}</span>
+                  </span>
+                </button>
+                <span className="calendar-upcoming-actions">
+                  {lesson.zoomUrl && <a href={lesson.zoomUrl} target="_blank" rel="noreferrer" className="workspace-icon" title={t('schedule.openZoom')} aria-label={t('schedule.openZoom')}><Video size={17} /></a>}
+                  {teacher && <button type="button" className="workspace-icon danger" disabled={busyLesson === lesson.id} title={t('schedule.cancelLesson')} aria-label={t('schedule.cancelLesson')} onClick={() => closeLesson(lesson.id, 'cancelled')}><X size={17} /></button>}
+                </span>
+              </li>;
+            })}
+          </ol> : <p className="calendar-upcoming-empty">{t(upcoming.loaded ? 'schedule.empty' : 'common.loading')}</p>}
+        </section>
       </div>
     </section>
   </div>
