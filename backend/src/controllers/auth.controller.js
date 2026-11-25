@@ -42,7 +42,13 @@ export const forgotPassword = asyncHandler(async (req, res) => {
   const resetData = await createPasswordResetToken(email);
 
   if (resetData) {
-    await sendPasswordResetEmail(resetData);
+    try {
+      await sendPasswordResetEmail(resetData);
+    } catch (error) {
+      // Посетителю — понятное сообщение, техническая причина — только в логе сервера.
+      console.error(`Password reset email failed: ${error.message}`);
+      throw new ApiError(503, 'We could not send the email right now. Please try again in a few minutes.');
+    }
   } else if (!env.isProduction) {
     // Клиенту ответ одинаковый, чтобы не раскрывать, какие адреса зарегистрированы; разработчику причина видна в логе.
     console.info(`Password reset skipped: no account for ${email}`);

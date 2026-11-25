@@ -1,4 +1,4 @@
-import nodemailer from 'nodemailer';
+import { createSmtpTransport } from './smtp.service.js';
 import { env } from '../config/env.js';
 import { emailBrandHtml } from './email-brand.js';
 
@@ -8,15 +8,7 @@ export async function sendPasswordResetEmail({ email, resetUrl }) {
     return { sent: false, reason: 'smtp_not_configured' };
   }
 
-  const transporter = nodemailer.createTransport({
-    host: env.smtpHost,
-    port: env.smtpPort,
-    secure: env.smtpSecure,
-    auth: {
-      user: env.smtpUser,
-      pass: env.smtpPass,
-    },
-  });
+  const transporter = await createSmtpTransport();
 
   const info = await transporter.sendMail({
     from: env.mailFrom || env.smtpUser,

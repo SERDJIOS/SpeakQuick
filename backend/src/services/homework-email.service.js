@@ -1,8 +1,7 @@
-import nodemailer from 'nodemailer';
+import { createSmtpTransport } from './smtp.service.js';
 import { env } from '../config/env.js';
 import { emailBrandHtml } from './email-brand.js';
 
-let transporter;
 const WORKSPACE_BUTTON = { en: 'Open your workspace', de: 'Lernbereich öffnen', es: 'Abrir mi espacio', ru: 'Открыть кабинет' };
 const HOMEWORK_BUTTON = { en: 'Open homework', de: 'Aufgabe öffnen', es: 'Abrir la tarea', ru: 'Открыть задание' };
 const escapeHtml = value => String(value).replace(/[&<>"']/g, character => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
@@ -37,11 +36,7 @@ export function buildHomeworkEmail(notification, recipient) {
 
 export async function sendHomeworkEmail(notification, recipient) {
   if (!env.smtpUser || !env.smtpPass) throw new Error('SMTP is not configured.');
-  transporter ||= nodemailer.createTransport({
-    host: env.smtpHost, port: env.smtpPort, secure: env.smtpSecure,
-    auth: { user: env.smtpUser, pass: env.smtpPass },
-    connectionTimeout: 8000, greetingTimeout: 8000, socketTimeout: 10000,
-  });
+  const transporter = await createSmtpTransport();
   const info = await transporter.sendMail(buildHomeworkEmail(notification, recipient));
   if (!info.accepted?.length) throw new Error('SMTP did not accept the recipient.');
   return info;
