@@ -201,7 +201,7 @@ test('course enrollment: site prices, pending package and notifications reach st
   assert.equal(order.source, 'purchase');
   assert.deepEqual(order.course, { language: 'german', level: 'B1', track: 'b1', format: null });
   assert.equal(order.lessonsTotal, 24);
-  assert.equal(order.price, 24 * 22);
+  assert.equal(order.price, 24 * 20);
   assert.equal(own.notifications[0].type, 'course_confirmed');
   assert.ok(own.notifications[0].message.includes('Немецкий B1 → B1.2') && own.notifications[0].message.includes('24 урока'));
 
@@ -444,7 +444,7 @@ test('trial lesson: registration books one 50% lesson, links the teacher and not
   const [lesson] = own.balances[0].packages;
   assert.equal(lesson.source, 'trial');
   assert.equal(lesson.lessonsTotal, 1);
-  assert.equal(lesson.price, 11);
+  assert.equal(lesson.price, 10);
   assert.equal(lesson.status, 'pending');
   assert.equal(lesson.course.language, 'german');
   assert.equal(own.notifications.length, 1);

@@ -23,7 +23,7 @@ export const COURSE_PLAN = {
   minutes: 60,
   perWeek: 2,
   months: 2,
-  pricePerLesson: 22,
+  pricePerLesson: 20,
   currency: 'EUR',
 };
 

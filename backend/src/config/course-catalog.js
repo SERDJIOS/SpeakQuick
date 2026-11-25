@@ -3,14 +3,14 @@
 export const COURSE_LANGUAGES = ['english', 'german', 'spanish'];
 export const COURSE_LEVELS = ['A1', 'A2', 'B1', 'B2', 'C1'];
 export const CATALOG_CURRENCY = 'EUR';
-// Пробный урок: один урок со скидкой 50% от обычных 22 € за урок.
-export const TRIAL_LESSON_PRICE = 11;
+// Пробный урок: один урок со скидкой 50% от обычных 20 € за урок.
+export const TRIAL_LESSON_PRICE = 10;
 
 // Индивидуальные курсы по ступеням. B2 не продаётся, пока не определены число уроков и цена.
 export const COURSE_TRACKS = {
-  a1: { level: 'A1', range: 'A1 → A1.2', lessons: 16, pricePerLesson: 22 },
-  a2: { level: 'A2', range: 'A2 → A2.2', lessons: 16, pricePerLesson: 22 },
-  b1: { level: 'B1', range: 'B1 → B1.2', lessons: 24, pricePerLesson: 22 },
+  a1: { level: 'A1', range: 'A1 → A1.2', lessons: 16, pricePerLesson: 20 },
+  a2: { level: 'A2', range: 'A2 → A2.2', lessons: 16, pricePerLesson: 20 },
+  b1: { level: 'B1', range: 'B1 → B1.2', lessons: 24, pricePerLesson: 20 },
 };
 // Занятия вдвоём и в группе: цена с одного человека за урок, курс — 16 уроков.
 export const COURSE_FORMATS = {
