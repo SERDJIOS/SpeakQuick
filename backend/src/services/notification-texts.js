@@ -44,7 +44,7 @@ const TEXTS = {
       ? ['Lesson package added', `${v.teacher} added a paid package: ${v.lessons}, ${v.price}.`]
       : ['New lesson package', `${v.teacher} added a package: ${v.lessons}, ${v.price}. It is awaiting payment.`],
     payment_confirmed: v => ['Payment received', `Payment for ${v.lessons} (${v.price}) has been confirmed. Thank you!`],
-    student_registered: v => ['New student registered', `${v.student} (${v.email}) created an account.`],
+    student_registered: v => ['New student registered', `${v.student} (${v.email}) created an account. Open Students / Groups and press Add to accept the request.`],
   },
   de: {
     assigned: v => v.classwork
@@ -61,7 +61,7 @@ const TEXTS = {
       ? ['Lektionspaket hinzugefügt', `${v.teacher} hat ein bezahltes Paket hinzugefügt: ${v.lessons}, ${v.price}.`]
       : ['Neues Lektionspaket', `${v.teacher} hat ein Paket hinzugefügt: ${v.lessons}, ${v.price}. Zahlung ausstehend.`],
     payment_confirmed: v => ['Zahlung erhalten', `Die Zahlung für ${v.lessons} (${v.price}) wurde bestätigt. Vielen Dank!`],
-    student_registered: v => ['Neue Anmeldung', `${v.student} (${v.email}) hat ein Konto erstellt.`],
+    student_registered: v => ['Neue Anmeldung', `${v.student} (${v.email}) hat ein Konto erstellt. Öffne „Schüler / Gruppen“ und tippe auf „Hinzufügen“, um die Anfrage anzunehmen.`],
   },
   es: {
     assigned: v => v.classwork
@@ -78,7 +78,7 @@ const TEXTS = {
       ? ['Paquete de clases añadido', `${v.teacher} añadió un paquete pagado: ${v.lessons}, ${v.price}.`]
       : ['Nuevo paquete de clases', `${v.teacher} añadió un paquete: ${v.lessons}, ${v.price}. Pendiente de pago.`],
     payment_confirmed: v => ['Pago recibido', `Se confirmó el pago de ${v.lessons} (${v.price}). ¡Gracias!`],
-    student_registered: v => ['Nuevo estudiante', `${v.student} (${v.email}) creó una cuenta.`],
+    student_registered: v => ['Nuevo estudiante', `${v.student} (${v.email}) creó una cuenta. Abre «Estudiantes / Grupos» y pulsa «Añadir» para aceptar la solicitud.`],
   },
   ru: {
     assigned: v => v.classwork
@@ -95,7 +95,7 @@ const TEXTS = {
       ? ['Добавлен абонемент', `${v.teacher} добавил(а) оплаченный абонемент: ${v.lessons}, ${v.price}.`]
       : ['Новый абонемент', `${v.teacher} добавил(а) абонемент: ${v.lessons}, ${v.price}. Ждёт оплаты.`],
     payment_confirmed: v => ['Оплата получена', `Оплата за ${v.lessons} (${v.price}) подтверждена. Спасибо!`],
-    student_registered: v => ['Новый ученик', `${v.student} (${v.email}) зарегистрировался(-ась) на сайте. Добавьте ученика в разделе «Ученики / Группы», чтобы назначать уроки.`],
+    student_registered: v => ['Новый ученик', `${v.student} (${v.email}) зарегистрировался(-ась) на сайте. Откройте «Ученики / Группы» и нажмите «Добавить» у заявки — ученик сразу появится в вашем списке.`],
   },
 };
 

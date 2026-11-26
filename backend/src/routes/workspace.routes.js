@@ -9,6 +9,10 @@ export const workspaceRouter = Router();
 workspaceRouter.use(requireDatabase, authMiddleware);
 workspaceRouter.get('/', controller.getWorkspace);
 workspaceRouter.post('/students', roleMiddleware('teacher', 'admin'), controller.linkStudent);
+workspaceRouter.delete('/students/:id', roleMiddleware('teacher', 'admin'), controller.unlinkStudent);
+// Заявки новых учеников: добавить одной кнопкой или скрыть.
+workspaceRouter.post('/requests/:id/accept', roleMiddleware('teacher', 'admin'), controller.acceptStudentRequest);
+workspaceRouter.delete('/requests/:id', roleMiddleware('teacher', 'admin'), controller.declineStudentRequest);
 // Группы учеников: задание, отправленное группе, получает каждый участник.
 workspaceRouter.post('/groups', roleMiddleware('teacher', 'admin'), controller.createGroup);
 workspaceRouter.patch('/groups/:id', roleMiddleware('teacher', 'admin'), controller.updateGroup);

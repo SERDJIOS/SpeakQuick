@@ -25,7 +25,8 @@ async function startServer() {
   // Большие видео и архивы на обычном соединении грузятся дольше стандартных 5 минут Node.
   server.requestTimeout = 2 * 60 * 60 * 1000;
   realtime = attachRealtime(server);
-  stopNotifications = startNotificationWorker();
+  if (env.emailWorker) stopNotifications = startNotificationWorker();
+  else console.log('Email queue: off on this machine (only the live server sends notification emails).');
 }
 
 async function shutdown(signal) {

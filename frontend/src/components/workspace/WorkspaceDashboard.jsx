@@ -113,7 +113,7 @@ export function WorkspaceDashboard() {
     <WorkspaceTile index={2} icon={Bell} title={t('workspace.notifications')} meta={t('workspace.newCount', { count: data?.unreadCount ?? 0 })} active={activeSection === 'notifications'} onOpen={() => setActiveSection('notifications')} />
     {/* Ученику третьим разделом нужны материалы уроков, учителю — список учеников. */}
     {teacher
-      ? <WorkspaceTile index={3} icon={Users} title={t('workspace.studentsGroups')} meta={t('workspace.peopleMeta', { students: data?.contacts.length ?? 0, groups: data?.groups?.length ?? 0 })} active={activeSection === 'contacts'} onOpen={() => setActiveSection('contacts')} />
+      ? <WorkspaceTile index={3} icon={Users} title={t('workspace.studentsGroups')} meta={data?.studentRequests?.length ? t('people.requestsMeta', { count: data.studentRequests.length }) : t('workspace.peopleMeta', { students: data?.contacts.length ?? 0, groups: data?.groups?.length ?? 0 })} active={activeSection === 'contacts'} onOpen={() => setActiveSection('contacts')} />
       : <WorkspaceTile index={3} icon={FolderOpen} title={t('workspace.materials')} meta={t('workspace.materialsCount', { count: materialsCount })} active={activeSection === 'materials'} onOpen={() => setActiveSection('materials')} />}
   </nav>;
 
@@ -185,7 +185,7 @@ export function WorkspaceDashboard() {
 
           {activeSection === 'materials' && <WorkspaceMaterials materials={data?.materials ?? []} />}
 
-          {activeSection === 'contacts' && teacher && <TeacherPeople contacts={data?.contacts ?? []} groups={data?.groups ?? []} materials={data?.materials ?? []} onChanged={refresh}
+          {activeSection === 'contacts' && teacher && <TeacherPeople contacts={data?.contacts ?? []} requests={data?.studentRequests ?? []} groups={data?.groups ?? []} materials={data?.materials ?? []} onChanged={refresh}
             onSend={(target, kind) => { setRecipient(target); setForm(kind); }} />}
           {activeSection === 'contacts' && !teacher && <div className="workspace-contacts">
             <div className="workspace-section-heading"><p>{t('workspace.connectedPeople', { count: data?.contacts.length ?? 0, people: t(teacher ? 'workspace.students' : 'workspace.teachers').toLocaleLowerCase(language) })}</p>{teacher && <button className="button secondary" onClick={() => setForm(form === 'student' ? null : 'student')}><UserPlus size={17} />{t('workspace.addStudent')}</button>}</div>

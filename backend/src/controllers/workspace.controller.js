@@ -38,6 +38,17 @@ export const updateGroup = asyncHandler(async (req, res) => {
   await workspace.updateGroup(req.user, req.params.id, req.body || {});
   res.status(204).send();
 });
+export const acceptStudentRequest = asyncHandler(async (req, res) => {
+  res.status(201).json({ student: await workspace.acceptStudentRequest(req.user, req.params.id) });
+});
+export const declineStudentRequest = asyncHandler(async (req, res) => {
+  await workspace.declineStudentRequest(req.user, req.params.id);
+  res.status(204).send();
+});
+export const unlinkStudent = asyncHandler(async (req, res) => {
+  await workspace.unlinkStudent(req.user, req.params.id);
+  res.status(204).send();
+});
 export const deleteGroup = asyncHandler(async (req, res) => {
   await workspace.deleteGroup(req.user, req.params.id);
   res.status(204).send();

@@ -46,4 +46,7 @@ export const env = {
   // Отправка через Resend (по HTTPS): бесплатный Render закрывает почтовые порты, а HTTPS — нет.
   // Если ключ задан, письма уходят через Resend от адреса MAIL_FROM на домене speakquick.online; иначе — по SMTP.
   resendApiKey: optionalEnv('RESEND_API_KEY', ''),
+  // Письма из очереди уведомлений рассылает только сервер сайта (Render). Копия на компьютере
+  // подключена к той же базе и иначе перехватывала бы письма со ссылками на localhost.
+  emailWorker: optionalEnv('EMAIL_WORKER', isProduction ? 'on' : 'off') === 'on',
 };

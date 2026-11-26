@@ -74,7 +74,10 @@ export async function getWorkspace(user) {
   ]);
   const contacts = (isTeacher(user) ? profiles.map(profile => profile.student) : profiles.flatMap(profile => profile.teachers))
     .filter(Boolean).map(person);
-  const balances = await getBalances(user, isTeacher(user), contacts);
+  const [balances, studentRequests] = await Promise.all([
+    getBalances(user, isTeacher(user), contacts),
+    isTeacher(user) ? findStudentRequests() : [],
+  ]);
   return {
     homework: homework.map(item => ({
       id: item._id.toString(), title: item.title, instructions: item.instructions,
@@ -87,6 +90,7 @@ export async function getWorkspace(user) {
       } : null,
     })),
     contacts,
+    ...(isTeacher(user) ? { studentRequests } : {}),
     // Группы видит только их учитель; ученики, уже не связанные с учителем, из группы не показываются.
     groups: groups.map(group => ({
       id: group._id.toString(), name: group.name,
@@ -210,9 +214,39 @@ export async function updateLessonStatus(teacher, lessonId, status) {
 export async function linkStudent(teacher, email) {
   const student = await User.findOne({ email: requireEmail(email), role: 'student' });
   if (!student) throw new ApiError(404, 'No registered student with this email.');
+  return linkStudentAccount(teacher, student);
+}
+
+// Заявки: ученики, которые зарегистрировались сами и ещё не привязаны ни к одному учителю.
+// Учитель добавляет их одной кнопкой, без копирования email.
+async function findStudentRequests() {
+  const taken = await StudentProfile.find({ $or: [{ 'teachers.0': { $exists: true } }, { requestDeclinedAt: { $ne: null } }] }).select('student').lean();
+  const students = await User.find({ role: 'student', _id: { $nin: taken.map(profile => profile.student) } })
+    .select('name email avatarVersion createdAt').sort({ createdAt: -1 }).limit(50).lean();
+  return students.map(student => ({ ...person(student), registeredAt: student.createdAt }));
+}
+
+async function requestedStudent(studentId) {
+  requireObjectId(studentId);
+  const student = await User.findOne({ _id: studentId, role: 'student' });
+  if (!student) throw new ApiError(404, 'Student not found.');
+  return student;
+}
+
+export async function acceptStudentRequest(teacher, studentId) {
+  return linkStudentAccount(teacher, await requestedStudent(studentId));
+}
+
+export async function declineStudentRequest(teacher, studentId) {
+  const student = await requestedStudent(studentId);
+  await StudentProfile.updateOne({ student: student._id }, { $set: { requestDeclinedAt: new Date() } }, { upsert: true });
+  publishWorkspaceUpdate([teacher.id]);
+}
+
+async function linkStudentAccount(teacher, student) {
   // Письмо только при первой привязке, повторное добавление ученика ничего не шлёт.
   const alreadyLinked = await StudentProfile.exists({ student: student._id, teachers: teacher.id });
-  await StudentProfile.updateOne({ student: student._id }, { $addToSet: { teachers: teacher.id } }, { upsert: true });
+  await StudentProfile.updateOne({ student: student._id }, { $addToSet: { teachers: teacher.id }, $set: { requestDeclinedAt: null } }, { upsert: true });
   if (!alreadyLinked) {
     await queueNotification({ recipient: student._id, type: 'student_linked', values: { teacher: teacher.name } });
   }
@@ -307,6 +341,18 @@ export async function updateGroup(teacher, groupId, values) {
 }
 
 // Удаление группы не трогает задания, уже отправленные её участникам.
+// Учитель убирает ученика из своего списка и из своих групп. Аккаунт ученика, его задания,
+// уроки и оплаты остаются: если добавить ученика снова, вся история вернётся.
+export async function unlinkStudent(teacher, studentId) {
+  requireObjectId(studentId);
+  const result = await StudentProfile.updateOne({ student: studentId, teachers: teacher.id }, { $pull: { teachers: teacher.id } });
+  if (!result.modifiedCount) throw new ApiError(404, 'Student not found.');
+  await StudentGroup.updateMany({ teacher: teacher.id, students: studentId }, { $pull: { students: studentId } });
+  // Убранный ученик не должен снова всплыть в заявках.
+  await StudentProfile.updateOne({ student: studentId, teachers: { $size: 0 } }, { $set: { requestDeclinedAt: new Date() } });
+  publishWorkspaceUpdate([teacher.id, studentId]);
+}
+
 export async function deleteGroup(teacher, groupId) {
   requireObjectId(groupId);
   const removed = await StudentGroup.findOneAndDelete({ _id: groupId, teacher: teacher.id });

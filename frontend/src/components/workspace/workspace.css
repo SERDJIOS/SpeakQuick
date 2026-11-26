@@ -1352,3 +1352,34 @@
   .learning-workspace .workspace-intro .workspace-intro-date { margin-top: 10px; font-size: 15px; }
   .learning-workspace .workspace-intro .word-clock { grid-area: clock; width: 100%; }
 }
+
+/* Ученики / Группы: «Удалить» рядом с «Добавить», в строках — красная кнопка удаления. */
+.people-actions { align-items: center; }
+.nt-bulk-button.is-done { border-color: #111111; color: #FFFFFF; background: #111111; }
+.nt-bulk-button.is-done:hover { border-color: #111111; color: #FFFFFF; background: #333333; }
+.people-remove-hint { margin: 14px 0 0; color: #B3261E; font-size: 14px; font-weight: 600; }
+.people-row.is-removing { border-left-color: #B3261E; }
+.people-remove { display: inline-flex; align-items: center; gap: 7px; min-height: 40px; padding: 0 16px; border: 1px solid #B3261E; border-radius: 999px; color: #B3261E; background: #FFFFFF; font-weight: 700; cursor: pointer; }
+.people-remove:hover { color: #FFFFFF; background: #B3261E; }
+.people-remove:focus-visible { outline: 2px solid #B3261E; outline-offset: 2px; }
+@media (max-width: 560px) {
+  .people-actions .hw-create, .people-actions .nt-bulk-button { flex: 1; justify-content: center; min-height: 44px; padding: 0 12px; font-size: 14px; white-space: nowrap; }
+  .people-remove { width: 100%; justify-content: center; min-height: 44px; }
+}
+
+/* Заявки новых учеников над списком: зелёная полоса и кнопка «Добавить». */
+.people-requests { margin: 20px 0 8px; padding: 16px; border: 1px solid #BDEFD7; border-radius: 12px; background: #EEFBF4; }
+.people-requests > h3 { display: flex; align-items: center; gap: 8px; margin: 0 0 12px; color: #111111; font-size: 16px; }
+.people-requests > h3 span { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 7px; border-radius: 999px; background: #0FD680; color: #111111; -webkit-text-fill-color: #111111; font-size: 12px; }
+.people-row.is-request .hw-card-main p { flex-wrap: wrap; }
+.people-row.is-request .hw-card-main p span { white-space: normal; overflow-wrap: anywhere; }
+.people-requests .hw-list { margin: 0; }
+.hw-card.people-row.is-request { border-left-color: #0FD680; }
+.learning-workspace .people-accept { display: inline-flex; align-items: center; gap: 7px; border-color: #0FD680; color: #111111; background: #0FD680; }
+.learning-workspace .people-accept:hover:not(:disabled) { border-color: #111111; color: #FFFFFF; background: #111111; }
+@media (max-width: 560px) {
+  .people-requests { padding: 12px; }
+  .people-accept { flex: 1; justify-content: center; }
+}
+.people-list-title { margin: 22px 0 0; color: #111111; font-size: 16px; }
+.people-list-title + .hw-list { margin-top: 12px; }

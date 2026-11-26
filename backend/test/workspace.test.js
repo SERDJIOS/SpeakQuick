@@ -701,3 +701,55 @@ test('every action notifies the other side in their language and time zone, by e
   assert.match(teacherEmail.text, /Открыть кабинет/);
   assert.ok(sent.find(message => message.to === 'lucia@example.test' && message.subject === 'SpeakQuick: Ya tienes profesor'));
 });
+
+test('teacher removes a student from the list and groups; history stays and re-adding restores it', async () => {
+  const teacherAuth = auth(users.teacher);
+  await api.post('/api/workspace/students').set(teacherAuth).send({ email: users.otherStudent.email }).expect(201);
+  const group = await api.post('/api/workspace/groups').set(teacherAuth).send({ name: 'Removal check', studentIds: [users.student.id, users.otherStudent.id] }).expect(201);
+  const homework = await api.post('/api/workspace/homework').set(teacherAuth).send({ studentId: users.otherStudent.id, title: 'Kept after removal', instructions: 'Stays in history.' }).expect(201);
+
+  await api.delete(`/api/workspace/students/${users.otherStudent.id}`).set(auth(users.student)).expect(403);
+  await api.delete(`/api/workspace/students/${users.otherStudent.id}`).set(auth(users.otherTeacher)).expect(404);
+  await api.delete(`/api/workspace/students/${users.otherStudent.id}`).set(teacherAuth).expect(204);
+  await api.delete(`/api/workspace/students/${users.otherStudent.id}`).set(teacherAuth).expect(404);
+
+  const workspace = await api.get('/api/workspace').set(teacherAuth).expect(200);
+  assert.ok(!workspace.body.contacts.some(contact => contact.id === users.otherStudent.id));
+  assert.deepEqual(workspace.body.groups.find(item => item.id === group.body.id).students, [users.student.id]);
+  await api.post('/api/workspace/homework').set(teacherAuth).send({ studentId: users.otherStudent.id, title: 'Not allowed', instructions: 'Unlinked.' }).expect(403);
+  assert.ok(await Homework.exists({ _id: homework.body.id }));
+
+  await api.post('/api/workspace/students').set(teacherAuth).send({ email: users.otherStudent.email }).expect(201);
+  const again = await api.get('/api/workspace').set(teacherAuth).expect(200);
+  assert.ok(again.body.contacts.some(contact => contact.id === users.otherStudent.id));
+  await api.delete(`/api/workspace/groups/${group.body.id}`).set(teacherAuth).expect(204);
+});
+
+test('a self-registered student appears as a request; the teacher adds or declines it with one button', async () => {
+  const teacherAuth = auth(users.teacher);
+  const register = async email => (await api.post('/api/auth/register').send({ name: 'Request ' + email, email, password: 'Request-pass-123!' }).expect(201)).body.user.id;
+  const requests = async () => (await api.get('/api/workspace').set(teacherAuth).expect(200)).body.studentRequests.map(item => item.id);
+  const first = await register('request-one@example.test');
+  const second = await register('request-two@example.test');
+  assert.ok((await requests()).includes(first));
+  assert.ok((await requests()).includes(second));
+  const studentView = await api.get('/api/workspace').set(auth(users.student)).expect(200);
+  assert.equal(studentView.body.studentRequests, undefined);
+
+  await api.post(`/api/workspace/requests/${first}/accept`).set(auth(users.student)).expect(403);
+  await api.post(`/api/workspace/requests/${users.teacher.id}/accept`).set(teacherAuth).expect(404);
+  await api.post(`/api/workspace/requests/${first}/accept`).set(teacherAuth).expect(201);
+  const workspace = await api.get('/api/workspace').set(teacherAuth).expect(200);
+  assert.ok(workspace.body.contacts.some(contact => contact.id === first));
+  assert.ok(!workspace.body.studentRequests.some(item => item.id === first));
+  // Принятый одним учителем ученик пропадает из заявок и у других.
+  const other = await api.get('/api/workspace').set(auth(users.otherTeacher)).expect(200);
+  assert.ok(!other.body.studentRequests.some(item => item.id === first));
+
+  await api.delete(`/api/workspace/requests/${second}`).set(teacherAuth).expect(204);
+  assert.ok(!(await requests()).includes(second));
+  // Добавить по email всё равно можно, а убранный из списка ученик не возвращается в заявки.
+  await api.post('/api/workspace/students').set(teacherAuth).send({ email: 'request-two@example.test' }).expect(201);
+  await api.delete(`/api/workspace/students/${second}`).set(teacherAuth).expect(204);
+  assert.ok(!(await requests()).includes(second));
+});
