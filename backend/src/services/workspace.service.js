@@ -225,7 +225,7 @@ async function createNotification(homework, actor, type, session) {
   const recipient = type === 'submitted' ? homework.teacher : homework.student;
   await queueNotification({
     recipient, type, refs: { homework: homework._id }, session,
-    values: { title: homework.title, ...(type === 'submitted' ? { student: actor.name } : { teacher: actor.name }) },
+    values: { title: homework.title, classwork: homework.workType === 'classwork', ...(type === 'submitted' ? { student: actor.name } : { teacher: actor.name }) },
   });
 }
 

@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { AlertCircle, BadgeCheck, Plus, Ticket, Trash2, X } from 'lucide-react';
+import { AlertCircle, BadgeCheck, Landmark, Plus, Ticket, Trash2, X } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { apiRequest } from '../../services/api.js';
 import { Avatar } from '../profile/Avatar.jsx';
+import { PaymentDetails } from './PaymentDetails.jsx';
 import './lesson-balance.css';
 
 const CURRENCIES = ['EUR', 'USD', 'GBP', 'RUB'];
@@ -67,6 +68,7 @@ function BalanceCard({ balance, teacher, onAddPackage, onSaved }) {
   const [expanded, setExpanded] = useState(false);
   const [busy, setBusy] = useState(null);
   const [error, setError] = useState('');
+  const [paying, setPaying] = useState(null);
   const dateFormatter = new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short', year: 'numeric' });
   const formatPrice = item => item.price == null ? null
     : new Intl.NumberFormat(language, { style: 'currency', currency: item.currency, maximumFractionDigits: 2 }).format(item.price);
@@ -113,11 +115,12 @@ function BalanceCard({ balance, teacher, onAddPackage, onSaved }) {
           {packages.map(item => {
             const left = item.lessonsTotal - item.lessonsUsed;
             const state = item.status === 'pending' ? 'pending' : left > 0 ? 'active' : 'finished';
+            const name = item.source === 'trial'
+              ? t('balance.trialPackage', { language: t('landing.' + item.course?.language) })
+              : `${item.course ? `${t('landing.' + item.course.language)} ${item.course.format ? `· ${t(`courses.${item.course.format}Title`)}` : item.course.level ?? ''} · ` : ''}${t('balance.packageOf', { count: item.lessonsTotal })}`;
             return <li key={item.id} className={`balance-package ${state}`}>
               <div className="balance-package-title">
-                <strong>{item.source === 'trial'
-                  ? t('balance.trialPackage', { language: t('landing.' + item.course?.language) })
-                  : `${item.course ? `${t('landing.' + item.course.language)} ${item.course.format ? `· ${t(`courses.${item.course.format}Title`)}` : item.course.level ?? ''} · ` : ''}${t('balance.packageOf', { count: item.lessonsTotal })}`}</strong>
+                <strong>{name}</strong>
                 <span className={`balance-badge ${state}`}>{t(`balance.state.${state}`)}</span>
               </div>
               <small>{[formatPrice(item), item.status === 'paid' ? t('balance.paidOn', { date: dateFormatter.format(new Date(item.paidAt)) }) : t(item.source === 'purchase' || item.source === 'trial' ? 'balance.orderedOn' : 'balance.createdOn', { date: dateFormatter.format(new Date(item.createdAt)) }), item.note].filter(Boolean).join(' · ')}</small>
@@ -126,6 +129,7 @@ function BalanceCard({ balance, teacher, onAddPackage, onSaved }) {
               </div>
               <div className="balance-package-foot">
                 <span>{t('balance.usedOf', { used: item.lessonsUsed, total: item.lessonsTotal })}</span>
+                {!teacher && item.status === 'pending' && <button type="button" className="balance-pay is-student" onClick={() => setPaying({ amount: formatPrice(item), packageName: name })}><Landmark size={15} aria-hidden="true" />{t('payment.pay')}</button>}
                 {teacher && <span className="balance-package-actions">
                   {item.status === 'pending' && <button type="button" className="balance-pay" disabled={busy === item.id} onClick={() => act(item, 'paid')}><BadgeCheck size={15} />{t('balance.markPaid')}</button>}
                   {item.lessonsUsed === 0 && <button type="button" className="workspace-icon danger" disabled={busy === item.id} title={t('balance.delete')} aria-label={t('balance.delete')} onClick={() => act(item, 'delete')}><Trash2 size={15} /></button>}
@@ -138,6 +142,7 @@ function BalanceCard({ balance, teacher, onAddPackage, onSaved }) {
       </div> : <div className="balance-packages-empty"><Ticket size={20} /><p>{t(teacher ? 'balance.noPackagesTeacher' : 'balance.noPackagesStudent')}</p></div>}
     </div>
     {error && <p className="workspace-error" role="alert">{error}</p>}
+    {paying && <PaymentDetails {...paying} onClose={() => setPaying(null)} />}
   </article>;
 }
 

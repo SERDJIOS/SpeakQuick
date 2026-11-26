@@ -30,7 +30,9 @@ const when = (locale, date, timeZone) => new Intl.DateTimeFormat(locale, {
 
 const TEXTS = {
   en: {
-    assigned: v => ['New homework', `${v.teacher} assigned "${v.title}".`],
+    assigned: v => v.classwork
+      ? ['New classwork', `Your teacher ${v.teacher} sent you classwork: "${v.title}".`]
+      : ['New homework', `Your teacher ${v.teacher} sent you homework: "${v.title}".`],
     submitted: v => ['Homework answer', `${v.student} submitted an answer to "${v.title}".`],
     reviewed: v => ['Homework reviewed', `${v.teacher} reviewed "${v.title}". Open it to see the feedback.`],
     material_shared: v => ['New material', `${v.teacher} shared "${v.title}".`],
@@ -45,7 +47,9 @@ const TEXTS = {
     student_registered: v => ['New student registered', `${v.student} (${v.email}) created an account.`],
   },
   de: {
-    assigned: v => ['Neue Aufgabe', `${v.teacher} hat „${v.title}“ aufgegeben.`],
+    assigned: v => v.classwork
+      ? ['Neue Unterrichtsaufgabe', `Deine Lehrkraft ${v.teacher} hat dir eine Unterrichtsaufgabe geschickt: „${v.title}“.`]
+      : ['Neue Hausaufgabe', `Deine Lehrkraft ${v.teacher} hat dir eine Hausaufgabe geschickt: „${v.title}“.`],
     submitted: v => ['Antwort auf Aufgabe', `${v.student} hat eine Antwort auf „${v.title}“ abgegeben.`],
     reviewed: v => ['Aufgabe geprüft', `${v.teacher} hat „${v.title}“ geprüft. Öffne sie, um das Feedback zu sehen.`],
     material_shared: v => ['Neues Material', `${v.teacher} hat „${v.title}“ geteilt.`],
@@ -60,7 +64,9 @@ const TEXTS = {
     student_registered: v => ['Neue Anmeldung', `${v.student} (${v.email}) hat ein Konto erstellt.`],
   },
   es: {
-    assigned: v => ['Nueva tarea', `${v.teacher} te asignó «${v.title}».`],
+    assigned: v => v.classwork
+      ? ['Nuevo trabajo de clase', `Tu profesor/a ${v.teacher} te envió un trabajo de clase: «${v.title}».`]
+      : ['Nueva tarea', `Tu profesor/a ${v.teacher} te envió una tarea: «${v.title}».`],
     submitted: v => ['Respuesta a la tarea', `${v.student} envió una respuesta a «${v.title}».`],
     reviewed: v => ['Tarea revisada', `${v.teacher} revisó «${v.title}». Ábrela para ver los comentarios.`],
     material_shared: v => ['Nuevo material', `${v.teacher} compartió «${v.title}».`],
@@ -75,7 +81,9 @@ const TEXTS = {
     student_registered: v => ['Nuevo estudiante', `${v.student} (${v.email}) creó una cuenta.`],
   },
   ru: {
-    assigned: v => ['Новое задание', `${v.teacher}: новое задание «${v.title}».`],
+    assigned: v => v.classwork
+      ? ['Новая классная работа', `Вам пришла классная работа от преподавателя ${v.teacher}: «${v.title}».`]
+      : ['Новое домашнее задание', `Вам пришло домашнее задание от преподавателя ${v.teacher}: «${v.title}».`],
     submitted: v => ['Ответ на задание', `${v.student} отправил(а) ответ на задание «${v.title}».`],
     reviewed: v => ['Задание проверено', `${v.teacher} проверил(а) задание «${v.title}». Откройте его, чтобы увидеть отзыв.`],
     material_shared: v => ['Новый материал', `${v.teacher}: новый материал «${v.title}».`],

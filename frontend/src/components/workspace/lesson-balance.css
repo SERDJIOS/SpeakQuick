@@ -116,3 +116,30 @@
 .package-sizes button:hover { border-color: #0FD680; color: #0FD680; }
 .package-sizes button.active:hover { color: #111111; }
 .balance-meter span { background: linear-gradient(90deg, #087C4A, #0FD680); }
+
+/* Кнопка «Оплатить» у ученика и окно с реквизитами. */
+.balance-pay.is-student { margin-left: auto; border-color: #0FD680; background: #0FD680; font-weight: 700; }
+.balance-pay.is-student:hover { background: #0BC274; border-color: #0BC274; }
+.lesson-planner.pay-sheet { width: min(560px, 100%); max-height: calc(100dvh - 40px); overflow-y: auto; }
+.pay-amount { display: grid; gap: 2px; margin: 0; padding: 16px 18px; border-radius: 8px; background: #111111; color: #FFFFFF; }
+.pay-amount small { color: #BDBDBD; font-size: 12px; }
+.pay-amount strong { font-size: 32px; line-height: 1.1; }
+.pay-details { display: grid; gap: 0; margin: 0; border: 1px solid #E5E5E5; border-radius: 8px; background: #FFFFFF; }
+.pay-row { display: grid; gap: 4px; padding: 12px 14px; }
+.pay-row + .pay-row { border-top: 1px solid #EEEEEE; }
+.pay-row dt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; color: #595959; font-size: 12px; font-weight: 700; }
+.pay-row dt small { color: #8A8A8A; font-weight: 500; }
+.pay-row dd { display: flex; align-items: center; gap: 10px; margin: 0; }
+.pay-row dd > span { flex: 1; min-width: 0; color: #111111; font-size: 17px; font-weight: 700; overflow-wrap: anywhere; user-select: all; }
+.pay-copy { display: inline-flex; flex-shrink: 0; align-items: center; gap: 5px; height: 32px; padding: 0 11px; border: 1px solid #E5E5E5; border-radius: 999px; background: #FFFFFF; color: #111111; font-size: 13px; font-weight: 600; cursor: pointer; }
+.pay-copy:hover { border-color: #111111; }
+.pay-copy.is-copied { border-color: #0FD680; background: #E7FBF2; }
+.pay-copy:focus-visible { outline: 2px solid #111111; outline-offset: 2px; }
+.pay-note { margin: 0; color: #444444; font-size: 14px; line-height: 1.55; }
+.pay-sheet footer { display: flex; justify-content: flex-end; }
+@media (max-width: 520px) {
+  .lesson-planner.pay-sheet { padding: 20px; }
+  .learning-workspace .lesson-planner.pay-sheet header h2 { font-size: 26px; }
+  .pay-amount strong { font-size: 28px; }
+  .pay-copy { width: 36px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
+}

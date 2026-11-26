@@ -107,6 +107,16 @@ export function WorkspaceDashboard() {
     if (!notification.readAt) await notificationRequest(`/workspace/notifications/${notification.id}/read`, 'PATCH');
   };
 
+  // Три объёмные плитки открывают только выбранную часть кабинета. У учителя они стоят сразу под шапкой, у ученика — под расписанием.
+  const tiles = <nav className="workspace-portals workspace-tiles" aria-label={t('workspace.sections')}>
+    <WorkspaceTile index={1} icon={BookOpenCheck} title={t('workspace.homework')} meta={t('workspace.tasks', { count: items.length })} active={activeSection === 'homework'} onOpen={() => setActiveSection('homework')} />
+    <WorkspaceTile index={2} icon={Bell} title={t('workspace.notifications')} meta={t('workspace.newCount', { count: data?.unreadCount ?? 0 })} active={activeSection === 'notifications'} onOpen={() => setActiveSection('notifications')} />
+    {/* Ученику третьим разделом нужны материалы уроков, учителю — список учеников. */}
+    {teacher
+      ? <WorkspaceTile index={3} icon={Users} title={t('workspace.studentsGroups')} meta={t('workspace.peopleMeta', { students: data?.contacts.length ?? 0, groups: data?.groups?.length ?? 0 })} active={activeSection === 'contacts'} onOpen={() => setActiveSection('contacts')} />
+      : <WorkspaceTile index={3} icon={FolderOpen} title={t('workspace.materials')} meta={t('workspace.materialsCount', { count: materialsCount })} active={activeSection === 'materials'} onOpen={() => setActiveSection('materials')} />}
+  </nav>;
+
   // Отдельный класс позволяет улучшать teacher-интерфейс, не меняя кабинет ученика.
   return <main className={`learning-workspace ${teacher ? 'teacher-workspace' : 'student-workspace'}`}>
     {/* Тёмная шапка повторяет hero главной страницы: моно-подпись, крупное приветствие и дата. */}
@@ -126,6 +136,7 @@ export function WorkspaceDashboard() {
       {/* Справа в шапке — часы из слов в реальном времени. */}
       <WordClock />
     </section>
+    {teacher && tiles}
     {error && data && <p className="workspace-error" role="alert">{error}</p>}
     {actionError && <p className="workspace-error" role="alert">{actionError}</p>}
     {/* Расписание всегда видно в обоих кабинетах до перехода в рабочие разделы. */}
@@ -137,15 +148,7 @@ export function WorkspaceDashboard() {
         <LessonBalance balances={data.balances} contacts={data.contacts} teacher={teacher} onSaved={refresh} />
       </>
       : <section className="schedule-overview schedule-overview-loading" role={error ? 'alert' : 'status'}>{error || t('workspace.loading')}</section>}
-    {/* Три объёмные плитки открывают только выбранную часть кабинета. */}
-    <nav className="workspace-portals workspace-tiles" aria-label={t('workspace.sections')}>
-      <WorkspaceTile index={1} icon={BookOpenCheck} title={t('workspace.homework')} meta={t('workspace.tasks', { count: items.length })} active={activeSection === 'homework'} onOpen={() => setActiveSection('homework')} />
-      <WorkspaceTile index={2} icon={Bell} title={t('workspace.notifications')} meta={t('workspace.newCount', { count: data?.unreadCount ?? 0 })} active={activeSection === 'notifications'} onOpen={() => setActiveSection('notifications')} />
-      {/* Ученику третьим разделом нужны материалы уроков, учителю — список учеников. */}
-      {teacher
-        ? <WorkspaceTile index={3} icon={Users} title={t('workspace.studentsGroups')} meta={t('workspace.peopleMeta', { students: data?.contacts.length ?? 0, groups: data?.groups?.length ?? 0 })} active={activeSection === 'contacts'} onOpen={() => setActiveSection('contacts')} />
-        : <WorkspaceTile index={3} icon={FolderOpen} title={t('workspace.materials')} meta={t('workspace.materialsCount', { count: materialsCount })} active={activeSection === 'materials'} onOpen={() => setActiveSection('materials')} />}
-    </nav>
+    {!teacher && tiles}
 
     {/* Под обложками нет контента: выбранный раздел открывается отдельным рабочим окном. */}
     {activeSection && <div className="workspace-panel-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) closeSection(); }}>
