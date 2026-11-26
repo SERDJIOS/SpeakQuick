@@ -1,17 +1,15 @@
-import { createSmtpTransport } from './smtp.service.js';
+import { mailConfigured, mailSender, sendMail } from './mail.service.js';
 import { env } from '../config/env.js';
 import { emailBrandHtml } from './email-brand.js';
 
 export async function sendPasswordResetEmail({ email, resetUrl }) {
-  if (!env.smtpUser || !env.smtpPass) {
+  if (!mailConfigured()) {
     console.warn(`SMTP is not configured. Password reset link for ${email}: ${resetUrl}`);
     return { sent: false, reason: 'smtp_not_configured' };
   }
 
-  const transporter = await createSmtpTransport();
-
-  const info = await transporter.sendMail({
-    from: env.mailFrom || env.smtpUser,
+  const info = await sendMail({
+    from: mailSender(),
     to: email,
     subject: 'Your SpeakQuick password reset link',
     text: buildPasswordResetText(resetUrl),

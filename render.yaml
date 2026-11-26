@@ -36,6 +36,9 @@ services:
         sync: false
       - key: MAIL_FROM
         sync: false
+      # Resend: бесплатный Render закрывает почтовые порты, поэтому письма идут через HTTPS.
+      - key: RESEND_API_KEY
+        sync: false
       # Диск бесплатного Render очищается при перезапуске, поэтому крупные файлы пока ограничены.
       - key: UPLOAD_MAX_MB
         value: "500"

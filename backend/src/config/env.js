@@ -43,4 +43,7 @@ export const env = {
   smtpUser: optionalEnv('SMTP_USER', ''),
   smtpPass: optionalEnv('SMTP_PASS', ''),
   mailFrom: optionalEnv('MAIL_FROM', optionalEnv('SMTP_USER', '')),
+  // Отправка через Resend (по HTTPS): бесплатный Render закрывает почтовые порты, а HTTPS — нет.
+  // Если ключ задан, письма уходят через Resend от адреса MAIL_FROM на домене speakquick.online; иначе — по SMTP.
+  resendApiKey: optionalEnv('RESEND_API_KEY', ''),
 };

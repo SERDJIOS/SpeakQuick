@@ -1,4 +1,4 @@
-import { createSmtpTransport } from './smtp.service.js';
+import { mailConfigured, mailSender, sendMail } from './mail.service.js';
 import { env } from '../config/env.js';
 import { emailBrandHtml } from './email-brand.js';
 
@@ -17,7 +17,7 @@ export function buildHomeworkEmail(notification, recipient) {
   const message = escapeHtml(notification.message);
   const link = escapeHtml(url.toString());
   return {
-    from: env.mailFrom || env.smtpUser,
+    from: mailSender(),
     to: notification.emailTo || recipient.email,
     ...(notification.replyTo ? { replyTo: notification.replyTo } : {}),
     subject: `SpeakQuick: ${notification.title}`,
@@ -35,9 +35,6 @@ export function buildHomeworkEmail(notification, recipient) {
 }
 
 export async function sendHomeworkEmail(notification, recipient) {
-  if (!env.smtpUser || !env.smtpPass) throw new Error('SMTP is not configured.');
-  const transporter = await createSmtpTransport();
-  const info = await transporter.sendMail(buildHomeworkEmail(notification, recipient));
-  if (!info.accepted?.length) throw new Error('SMTP did not accept the recipient.');
-  return info;
+  if (!mailConfigured()) throw new Error('Email is not configured.');
+  return sendMail(buildHomeworkEmail(notification, recipient));
 }
