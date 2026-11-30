@@ -1,10 +1,10 @@
-# Сервер SpeakQuick на Render: бесплатный тариф, регион Франкфурт (ближе всего к Молдове).
+# Сервер SpeakQuick на Render: тариф Starter (7 $ в месяц, без засыпания), регион Франкфурт (ближе всего к Молдове).
 # Секреты (sync: false) Render спросит при первом создании сервиса из этого файла.
 services:
   - type: web
     name: speakquick-api
     runtime: node
-    plan: free
+    plan: starter
     region: frankfurt
     branch: main
     buildCommand: npm ci --workspace backend --omit=dev --no-audit --no-fund
@@ -39,6 +39,6 @@ services:
       # Resend: бесплатный Render закрывает почтовые порты, поэтому письма идут через HTTPS.
       - key: RESEND_API_KEY
         sync: false
-      # Диск бесплатного Render очищается при перезапуске, поэтому крупные файлы пока ограничены.
+      # Диск Render (и на Starter тоже) очищается при перезапуске, поэтому крупные файлы пока ограничены.
       - key: UPLOAD_MAX_MB
         value: "500"
