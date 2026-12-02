@@ -1282,9 +1282,15 @@
 .send-attach-card.is-filled { border-color: #0FD680; }
 .send-attach-card input[type="url"] { min-height: 40px; padding: 0 10px; font-size: 14px; }
 .send-attach-label { display: inline-flex; align-items: center; gap: 8px; color: #111111; font-size: 14px; font-weight: 600; }
-/* Карточка файла под полем ответа ученика. */
-.answer-attach { max-width: 420px; margin-top: 12px; }
-.answer-attach .send-attach-label small { color: #8A8A8A; font-size: 12px; font-weight: 500; }
+/* Ответ ученика: «Отправить ответ» и «Прикрепить файл» в одном ряду, выбранный файл — карточкой над ними. */
+.answer-attach { max-width: 420px; margin-top: 12px; padding: 8px 10px 8px 14px; }
+.answer-attach .send-file svg { flex: none; color: #0FD680; }
+.answer-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
+.workspace-detail form .answer-actions .button { margin-top: 0; }
+.answer-attach-pick { position: relative; cursor: pointer; }
+.answer-attach-pick input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.answer-attach-pick:has(input:focus-visible) { outline: 2px solid #0FD680; outline-offset: 2px; }
+.answer-attach-pick.is-hidden { display: none; }
 .workspace-submission .workspace-materials { margin: 12px 0 0; }
 .send-file-pick {
   position: relative;

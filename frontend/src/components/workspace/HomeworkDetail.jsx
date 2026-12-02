@@ -112,17 +112,21 @@ export function HomeworkDetail({ homework, teacher, onSaved }) {
         <label>{t('detail.feedback')}<textarea rows={5} required maxLength={10000} {...register('feedback')} /></label>
       </> : <>
         <label>{t('detail.yourAnswer')}<textarea rows={7} maxLength={20000} {...register('answer')} /></label>
-        {/* Файл к ответу: фото тетради, аудио, документ. Тот же вид, что у вложений при отправке задания. */}
-        <div className={`send-attach-card answer-attach ${answerFile ? 'is-filled' : ''}`}>
-          <span className="send-attach-label"><Paperclip size={16} aria-hidden="true" />{t('detail.attachFile')}<small>{t('assignment.optional')}</small></span>
-          {answerFile
-            ? <span className="send-file"><span>{answerFile.name}</span><small>{formatFileSize(answerFile.size)}</small>
-              <button type="button" disabled={isSubmitting} onClick={() => setValue('attachment', null)} aria-label={t('send.removeFile')}><X size={15} /></button></span>
-            : <label className="send-file-pick">{t('send.chooseFile')}<input type="file" {...register('attachment')} /></label>}
-        </div>
+        {/* Выбранный файл показывается карточкой над кнопками, его можно убрать до отправки. */}
+        {answerFile && <div className="send-attach-card answer-attach is-filled">
+          <span className="send-file"><Paperclip size={16} aria-hidden="true" /><span>{answerFile.name}</span><small>{formatFileSize(answerFile.size)}</small>
+            <button type="button" disabled={isSubmitting} onClick={() => setValue('attachment', null)} aria-label={t('send.removeFile')}><X size={15} /></button></span>
+        </div>}
       </>}
       {error && <p className="workspace-error" role="alert">{error}</p>}
-      <button className="button primary" disabled={isSubmitting}>{teacher ? <CheckCheck size={17} /> : <Send size={17} />}{t(isSubmitting ? 'auth.saving' : teacher ? 'detail.sendFeedback' : 'detail.submitAnswer')}{uploading}</button>
+      <div className="answer-actions">
+        <button className="button primary" disabled={isSubmitting}>{teacher ? <CheckCheck size={17} /> : <Send size={17} />}{t(isSubmitting ? 'auth.saving' : teacher ? 'detail.sendFeedback' : 'detail.submitAnswer')}{uploading}</button>
+        {/* Файл к ответу: фото тетради, аудио, документ — рядом с кнопкой отправки. */}
+        {!teacher && <label className={`button secondary answer-attach-pick ${answerFile ? 'is-hidden' : ''}`}>
+          <Paperclip size={17} aria-hidden="true" />{t('detail.attachFile')}
+          <input type="file" disabled={isSubmitting} {...register('attachment')} />
+        </label>}
+      </div>
     </form>}
   </section>;
 }
