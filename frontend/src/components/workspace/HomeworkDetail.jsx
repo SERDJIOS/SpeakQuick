@@ -122,7 +122,7 @@ export function HomeworkDetail({ homework, teacher, onSaved }) {
       <div className="answer-actions">
         <button className="button primary" disabled={isSubmitting}>{teacher ? <CheckCheck size={17} /> : <Send size={17} />}{t(isSubmitting ? 'auth.saving' : teacher ? 'detail.sendFeedback' : 'detail.submitAnswer')}{uploading}</button>
         {/* Файл к ответу: фото тетради, аудио, документ — рядом с кнопкой отправки. */}
-        {!teacher && <label className={`button secondary answer-attach-pick ${answerFile ? 'is-hidden' : ''}`}>
+        {!teacher && <label className={`button primary answer-attach-pick ${answerFile ? 'is-hidden' : ''}`}>
           <Paperclip size={17} aria-hidden="true" />{t('detail.attachFile')}
           <input type="file" disabled={isSubmitting} {...register('attachment')} />
         </label>}
