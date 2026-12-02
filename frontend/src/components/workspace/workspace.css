@@ -1282,6 +1282,10 @@
 .send-attach-card.is-filled { border-color: #0FD680; }
 .send-attach-card input[type="url"] { min-height: 40px; padding: 0 10px; font-size: 14px; }
 .send-attach-label { display: inline-flex; align-items: center; gap: 8px; color: #111111; font-size: 14px; font-weight: 600; }
+/* Карточка файла под полем ответа ученика. */
+.answer-attach { max-width: 420px; margin-top: 12px; }
+.answer-attach .send-attach-label small { color: #8A8A8A; font-size: 12px; font-weight: 500; }
+.workspace-submission .workspace-materials { margin: 12px 0 0; }
 .send-file-pick {
   position: relative;
   display: grid;

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { CheckCheck, Download, ExternalLink, Link2, MonitorPlay, PlayCircle, Send } from 'lucide-react';
+import { CheckCheck, Download, ExternalLink, Link2, MonitorPlay, Paperclip, PlayCircle, Send, X } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
-import { apiRequest, createFileLink, downloadApiFile } from '../../services/api.js';
+import { apiRequest, createFileLink, downloadApiFile, uploadApiForm } from '../../services/api.js';
 
 export function HomeworkDetail({ homework, teacher, onSaved }) {
   // Детали, оценки и дата задания синхронизированы с выбранным языком.
@@ -14,14 +14,28 @@ export function HomeworkDetail({ homework, teacher, onSaved }) {
   const formatDate = value => value
     ? new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value))
     : t('workspace.noDueDate');
-  const { register, handleSubmit, formState: { isSubmitting } } = useForm();
+  const { register, handleSubmit, watch, setValue, formState: { isSubmitting } } = useForm();
+  const [progress, setProgress] = useState(null);
+  const answerFile = watch('attachment')?.[0];
   const submit = async values => {
     setError('');
     try {
-      await apiRequest(`/workspace/homework/${homework.id}/${teacher ? 'review' : 'submit'}`, { method: 'POST', body: values });
+      if (teacher) {
+        await apiRequest(`/workspace/homework/${homework.id}/review`, { method: 'POST', body: values });
+      } else {
+        // Ответ уходит формой: текст и, если выбран, файл. С файлом текст можно не писать.
+        const file = values.attachment?.[0];
+        if (!file && !values.answer?.trim()) { setError(t('detail.answerOrFile')); return; }
+        const body = new FormData();
+        body.append('answer', values.answer || '');
+        if (file) body.append('attachment', file);
+        await uploadApiForm(`/workspace/homework/${homework.id}/submit`, body, setProgress);
+      }
       await onSaved();
     } catch (error) { setError(error.message); }
+    finally { setProgress(null); }
   };
+  const uploading = isSubmitting && progress !== null && progress < 100 ? ` · ${progress}%` : '';
   const attachmentPath = homework.attachment && `/workspace/homework/${homework.id}/attachments/${homework.attachment.id}`;
   const media = homework.attachment && mediaKind(homework.attachment);
   const [mediaSrc, setMediaSrc] = useState('');
@@ -38,12 +52,13 @@ export function HomeworkDetail({ homework, teacher, onSaved }) {
       .catch(error => { if (!cancelled) setPlaybackFailed(error.message || true); });
     return () => { cancelled = true; };
   }, [attachmentPath, media]);
-  const downloadAttachment = async () => {
+  const downloadAttachment = async (path = attachmentPath) => {
     setError('');
     try {
-      await downloadApiFile(attachmentPath);
+      await downloadApiFile(path);
     } catch (error) { setError(error.message); }
   };
+  const answerAttachment = homework.submission?.attachment;
 
   return <section className="workspace-detail" aria-label={t('detail.label')}>
     <div className="workspace-detail-badges">
@@ -66,7 +81,7 @@ export function HomeworkDetail({ homework, teacher, onSaved }) {
     {/* Материалы показываются одинаково учителю и назначенному ученику. */}
     {(homework.attachment || homework.resourceUrl || homework.zoomUrl) && <div className="workspace-materials">
       <h3>{t('detail.lessonMaterials')}</h3>
-      {homework.attachment && <button type="button" onClick={downloadAttachment}>
+      {homework.attachment && <button type="button" onClick={() => downloadAttachment()}>
         <Download size={18} /><span><strong>{homework.attachment.name}</strong><small>{formatFileSize(homework.attachment.size)}</small></span>
       </button>}
       {homework.resourceUrl && <a href={homework.resourceUrl} target="_blank" rel="noreferrer">
@@ -79,7 +94,13 @@ export function HomeworkDetail({ homework, teacher, onSaved }) {
     {homework.submission && <div className="workspace-submission">
       <h3>{t('detail.studentAnswer')}</h3>
       <p className="workspace-meta">{formatDate(homework.submission.submittedAt)}</p>
-      <p className="workspace-content">{homework.submission.answer}</p>
+      {homework.submission.answer && <p className="workspace-content">{homework.submission.answer}</p>}
+      {answerAttachment && <div className="workspace-materials">
+        <button type="button" onClick={() => downloadAttachment(`/workspace/homework/${homework.id}/attachments/${answerAttachment.id}`)}
+          aria-label={t('detail.downloadAnswerFile', { name: answerAttachment.name })}>
+          <Download size={18} /><span><strong>{answerAttachment.name}</strong><small>{formatFileSize(answerAttachment.size)}</small></span>
+        </button>
+      </div>}
     </div>}
     {homework.status === 'reviewed' && <div className="workspace-feedback">
       <h3>{t('detail.teacherFeedback')} <span className="homework-status reviewed">{gradeLabels[homework.submission.grade]}</span></h3>
@@ -89,9 +110,19 @@ export function HomeworkDetail({ homework, teacher, onSaved }) {
       {teacher ? <>
         <label>{t('detail.grade')}<select required defaultValue="good" {...register('grade')}>{Object.entries(gradeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
         <label>{t('detail.feedback')}<textarea rows={5} required maxLength={10000} {...register('feedback')} /></label>
-      </> : <label>{t('detail.yourAnswer')}<textarea rows={7} required maxLength={20000} {...register('answer')} /></label>}
+      </> : <>
+        <label>{t('detail.yourAnswer')}<textarea rows={7} maxLength={20000} {...register('answer')} /></label>
+        {/* Файл к ответу: фото тетради, аудио, документ. Тот же вид, что у вложений при отправке задания. */}
+        <div className={`send-attach-card answer-attach ${answerFile ? 'is-filled' : ''}`}>
+          <span className="send-attach-label"><Paperclip size={16} aria-hidden="true" />{t('detail.attachFile')}<small>{t('assignment.optional')}</small></span>
+          {answerFile
+            ? <span className="send-file"><span>{answerFile.name}</span><small>{formatFileSize(answerFile.size)}</small>
+              <button type="button" disabled={isSubmitting} onClick={() => setValue('attachment', null)} aria-label={t('send.removeFile')}><X size={15} /></button></span>
+            : <label className="send-file-pick">{t('send.chooseFile')}<input type="file" {...register('attachment')} /></label>}
+        </div>
+      </>}
       {error && <p className="workspace-error" role="alert">{error}</p>}
-      <button className="button primary" disabled={isSubmitting}>{teacher ? <CheckCheck size={17} /> : <Send size={17} />}{t(isSubmitting ? 'auth.saving' : teacher ? 'detail.sendFeedback' : 'detail.submitAnswer')}</button>
+      <button className="button primary" disabled={isSubmitting}>{teacher ? <CheckCheck size={17} /> : <Send size={17} />}{t(isSubmitting ? 'auth.saving' : teacher ? 'detail.sendFeedback' : 'detail.submitAnswer')}{uploading}</button>
     </form>}
   </section>;
 }

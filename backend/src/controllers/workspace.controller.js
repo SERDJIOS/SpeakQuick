@@ -123,7 +123,13 @@ export const downloadByLink = asyncHandler(async (req, res) => {
   res.sendFile(file.path);
 });
 export const submitHomework = asyncHandler(async (req, res) => {
-  await workspace.submitHomework(req.user, req.params.id, req.body?.answer);
+  try {
+    await workspace.submitHomework(req.user, req.params.id, req.body?.answer, req.file);
+  } catch (error) {
+    // Если ответ не сохранился, загруженный файл не остаётся сиротой на диске.
+    if (req.file?.path) await unlink(req.file.path).catch(() => {});
+    throw error;
+  }
   res.status(204).send();
 });
 export const reviewHomework = asyncHandler(async (req, res) => {

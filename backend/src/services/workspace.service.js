@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { join } from 'node:path';
 import { HOMEWORK_UPLOAD_DIR } from '../config/uploads.js';
 import { Homework, HOMEWORK_TYPES } from '../models/Homework.js';
+import { attachmentFromFile, attachmentView } from '../models/FileAttachment.js';
 import { HOMEWORK_GRADES } from '../models/HomeworkSubmission.js';
 import { Lesson, LESSON_STATUSES } from '../models/Lesson.js';
 import { LessonPackage } from '../models/LessonPackage.js';
@@ -20,6 +21,12 @@ import { queueNotification } from './notification.service.js';
 const isTeacher = user => ['teacher', 'admin'].includes(user.role);
 const ownerFilter = user => ({ [isTeacher(user) ? 'teacher' : 'student']: user.id });
 const person = user => user ? ({ id: user._id.toString(), name: user.name, email: user.email, avatarVersion: user.avatarVersion ?? null }) : null;
+// Ответ ученика уходит клиенту без внутреннего имени файла на диске.
+const submissionView = submission => (submission ? {
+  answer: submission.answer || '', submittedAt: submission.submittedAt,
+  feedback: submission.feedback, grade: submission.grade, reviewedAt: submission.reviewedAt,
+  attachment: attachmentView(submission.attachment),
+} : null);
 // Оба кабинета получают одинаковую запись занятия, меняется только отображаемый собеседник.
 const lessonView = item => ({
   id: item._id.toString(), startsAt: item.startsAt, durationMinutes: item.durationMinutes,
@@ -83,11 +90,8 @@ export async function getWorkspace(user) {
       id: item._id.toString(), title: item.title, instructions: item.instructions,
       workType: item.workType || 'homework', status: item.status, dueAt: item.dueAt, createdAt: item.createdAt,
       resourceUrl: item.resourceUrl || null, zoomUrl: item.zoomUrl || null,
-      teacher: person(item.teacher), student: person(item.student), submission: item.submission || null,
-      attachment: item.attachment ? {
-        id: item.attachment._id.toString(), name: item.attachment.originalName,
-        mimeType: item.attachment.mimeType, size: item.attachment.size,
-      } : null,
+      teacher: person(item.teacher), student: person(item.student), submission: submissionView(item.submission),
+      attachment: attachmentView(item.attachment),
     })),
     contacts,
     ...(isTeacher(user) ? { studentRequests } : {}),
@@ -101,10 +105,7 @@ export async function getWorkspace(user) {
       id: item._id.toString(), title: item.title, note: item.note || null, createdAt: item.createdAt,
       resourceUrl: item.resourceUrl || null, zoomUrl: item.zoomUrl || null, groupName: item.groupName || null,
       teacher: person(item.teacher), student: person(item.student),
-      attachment: item.attachment ? {
-        id: item.attachment._id.toString(), name: item.attachment.originalName,
-        mimeType: item.attachment.mimeType, size: item.attachment.size,
-      } : null,
+      attachment: attachmentView(item.attachment),
     })),
     lessons: lessons
       .filter(item => item.startsAt.getTime() + item.durationMinutes * 60000 > now.getTime())
@@ -280,12 +281,7 @@ export async function assignHomework(teacher, values, file) {
   const studentIds = await resolveRecipients(teacher, values);
   // В базу попадают только безопасные метаданные; путь к файлу клиенту не раскрывается.
   // Для группы один загруженный файл прикрепляется к заданию каждого участника.
-  const attachment = file ? {
-    storageName: file.filename,
-    originalName: file.originalname,
-    mimeType: file.mimetype,
-    size: file.size,
-  } : undefined;
+  const attachment = attachmentFromFile(file);
   const created = await mongoose.connection.transaction(async session => {
     const items = [];
     for (const studentId of studentIds) {
@@ -364,8 +360,10 @@ export async function getHomeworkAttachment(user, homeworkId, attachmentId) {
   requireObjectId(homeworkId);
   requireObjectId(attachmentId);
   const homework = await Homework.findOne({ _id: homeworkId, ...ownerFilter(user) }).lean();
-  const attachment = homework?.attachment;
-  if (!attachment || attachment._id.toString() !== attachmentId) throw new ApiError(404, 'Attachment not found.');
+  // Файл может быть приложен учителем к заданию или учеником к ответу.
+  const attachment = [homework?.attachment, homework?.submission?.attachment]
+    .find(item => item && item._id.toString() === attachmentId);
+  if (!attachment) throw new ApiError(404, 'Attachment not found.');
 
   // Имя на диске создаёт сервер, поэтому итоговый путь не может выйти за пределы upload-папки.
   return {
@@ -375,12 +373,15 @@ export async function getHomeworkAttachment(user, homeworkId, attachmentId) {
   };
 }
 
-export async function submitHomework(student, homeworkId, answer) {
+export async function submitHomework(student, homeworkId, answer, file) {
   requireObjectId(homeworkId);
-  const text = requireText(answer, 'Answer', 20000);
+  // С файлом текст ответа можно не писать; без файла он обязателен.
+  const hasText = typeof answer === 'string' && answer.trim() !== '';
+  const text = hasText || !file ? requireText(answer, 'Answer', 20000) : '';
+  const attachment = attachmentFromFile(file);
   const homework = await mongoose.connection.transaction(async session => {
     const updated = await Homework.findOneAndUpdate({ _id: homeworkId, student: student.id, status: 'assigned' }, {
-      $set: { status: 'submitted', submission: { answer: text, submittedAt: new Date() } },
+      $set: { status: 'submitted', submission: { answer: text, attachment, submittedAt: new Date() } },
     }, { new: true, runValidators: true, session });
     if (!updated) throw new ApiError(409, 'This homework is unavailable or has already been submitted.');
     await createNotification(updated, student, 'submitted', session);

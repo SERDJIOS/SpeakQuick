@@ -38,7 +38,8 @@ workspaceRouter.get('/materials/:id/attachments/:attachmentId', controller.downl
 workspaceRouter.post('/materials/:id/attachments/:attachmentId/link', controller.createMaterialLink);
 workspaceRouter.get('/homework/:id/attachments/:attachmentId', controller.downloadHomeworkAttachment);
 workspaceRouter.post('/homework/:id/attachments/:attachmentId/link', controller.createAttachmentLink);
-workspaceRouter.post('/homework/:id/submit', roleMiddleware('student'), controller.submitHomework);
+// Ученик может приложить к ответу один файл; роль проверяется до разбора multipart.
+workspaceRouter.post('/homework/:id/submit', roleMiddleware('student'), homeworkUpload.single('attachment'), controller.submitHomework);
 workspaceRouter.post('/homework/:id/review', roleMiddleware('teacher', 'admin'), controller.reviewHomework);
 workspaceRouter.patch('/notifications/read-all', controller.readAllNotifications);
 workspaceRouter.patch('/notifications/:id/read', controller.readNotification);

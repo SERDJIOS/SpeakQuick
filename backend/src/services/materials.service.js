@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { HOMEWORK_UPLOAD_DIR } from '../config/uploads.js';
+import { attachmentFromFile } from '../models/FileAttachment.js';
 import { Homework } from '../models/Homework.js';
 import { Material } from '../models/Material.js';
 import { Notification } from '../models/Notification.js';
@@ -21,7 +22,7 @@ export async function shareMaterial(teacher, values, file) {
   const zoomUrl = optionalHttpUrl(values.zoomUrl, 'Zoom recording');
   if (!file && !resourceUrl && !zoomUrl) throw new ApiError(400, 'Attach a file, a link or a lesson recording.');
   const { ids, groupName } = await resolveRecipients(teacher, values, true);
-  const attachment = file ? { storageName: file.filename, originalName: file.originalname, mimeType: file.mimetype, size: file.size } : undefined;
+  const attachment = attachmentFromFile(file);
   const created = await mongoose.connection.transaction(async session => {
     const items = [];
     for (const studentId of ids) {
