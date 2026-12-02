@@ -1,13 +1,15 @@
 import { useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Download, FolderOpen, Link2, MonitorPlay, Trash2 } from 'lucide-react';
+import { Download, ExternalLink, FolderOpen, Link2, MonitorPlay, Trash2 } from 'lucide-react';
 import { MenuCharacterRain } from '../navigation/MenuCharacterRain.jsx';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
-import { downloadApiFile } from '../../services/api.js';
+import { downloadApiFile, openApiFile } from '../../services/api.js';
+import { canOpenInBrowser, fileErrorMessage } from './FileCard.jsx';
 
 // Плитка раздела в стиле карточек с главной: тёмная карточка с бегущими иероглифами, значок и номер сверху,
 // счётчик и название снизу. При наведении по диагонали проявляется светлая сторона с зелёной рамкой;
-// открытый раздел остаётся светлым.
+// открытый раздел остаётся светлым. Если в разделе есть новое (news > 0), плитка сама переходит
+// на светлую сторону и пульсирует зелёным, пока новое не просмотрено.
 function TileFace({ icon: Icon, index, title, meta }) {
   return <>
     <MenuCharacterRain step={30} columns={16} seed={index} />
@@ -22,13 +24,13 @@ function TileFace({ icon: Icon, index, title, meta }) {
   </>;
 }
 
-export function WorkspaceTile({ index, icon, title, meta, active, onOpen }) {
+export function WorkspaceTile({ index, icon, title, meta, active, onOpen, news = 0 }) {
   const [hovered, setHovered] = useState(false);
   const reduceMotion = useReducedMotion();
-  const lit = hovered || active;
+  const lit = hovered || active || news > 0;
   return <motion.button
     type="button"
-    className={`signal-card workspace-tile ${active ? 'active' : ''}`}
+    className={`signal-card workspace-tile ${active ? 'active' : ''} ${news > 0 ? 'has-news' : ''}`}
     onClick={onOpen}
     aria-label={`${title}. ${meta}`}
     aria-current={active ? 'true' : undefined}
@@ -70,11 +72,14 @@ export function WorkspaceMaterials({ materials, teacher = false, onDelete }) {
   const [error, setError] = useState('');
   const host = url => { try { return new URL(url).hostname; } catch { return url; } };
   const date = value => new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short' }).format(new Date(value));
-  const download = async item => {
+  // Ссылка запрашивается по нажатию: «Открыть» показывает файл на телефоне, «Скачать» сохраняет.
+  const fileAction = action => async item => {
     setError('');
-    try { await downloadApiFile(`/workspace/materials/${item.id}/attachments/${item.attachment.id}`); }
-    catch (failure) { setError(failure.message); }
+    try { await action(`/workspace/materials/${item.id}/attachments/${item.attachment.id}`); }
+    catch (failure) { setError(fileErrorMessage(failure, t)); }
   };
+  const download = fileAction(downloadApiFile);
+  const open = fileAction(openApiFile);
   const remove = async item => {
     if (!window.confirm(t('materials.deleteConfirm', { title: item.title }))) return;
     setError('');
@@ -100,6 +105,9 @@ export function WorkspaceMaterials({ materials, teacher = false, onDelete }) {
           <div className="material-links">
             {item.attachment && <button type="button" onClick={() => download(item)}>
               <Download size={16} aria-hidden="true" /><span>{item.attachment.name}</span><small>{fileSize(item.attachment.size)}</small>
+            </button>}
+            {item.attachment && canOpenInBrowser(item.attachment) && <button type="button" onClick={() => open(item)} aria-label={`${t('file.open')}: ${item.attachment.name}`}>
+              <ExternalLink size={16} aria-hidden="true" /><span>{t('file.open')}</span>
             </button>}
             {item.resourceUrl && <a href={item.resourceUrl} target="_blank" rel="noreferrer">
               <Link2 size={16} aria-hidden="true" /><span>{t('detail.openMaterial')}</span><small>{host(item.resourceUrl)}</small>

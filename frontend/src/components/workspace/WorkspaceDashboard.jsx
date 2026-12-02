@@ -40,6 +40,13 @@ export function WorkspaceDashboard() {
   const items = data?.homework || [];
   const selected = items.find(item => item.id === search.get('homework'));
   const materialsCount = data?.materials?.length ?? 0;
+  // Что нового в каждом разделе — по непрочитанным уведомлениям. Плитка с новым подсвечивается.
+  const unread = (data?.notifications || []).filter(item => !item.readAt);
+  const homeworkNews = unread.filter(item => item.homeworkId).length;
+  const materialsNews = teacher ? 0 : unread.filter(item => item.materialId).length;
+  const notificationsNews = data?.unreadCount ?? 0;
+  // Заявки новых учеников горят, пока учитель их не добавит или не скроет.
+  const peopleNews = teacher ? data?.studentRequests?.length ?? 0 : 0;
   const statusLabels = {
     assigned: t('workspace.assigned'),
     submitted: t('workspace.awaitingReview'),
@@ -106,15 +113,29 @@ export function WorkspaceDashboard() {
   const readNotification = async notification => {
     if (!notification.readAt) await notificationRequest(`/workspace/notifications/${notification.id}/read`, 'PATCH');
   };
+  // Открыл задание или материалы — новое по ним просмотрено: уведомления отмечаются прочитанными,
+  // и подсветка плитки гаснет. Уже отправленные отметки не повторяются, пока идёт обновление.
+  const markingRead = useRef(new Set());
+  useEffect(() => {
+    const seen = unread.filter(item => !markingRead.current.has(item.id) && (
+      (selected && item.homeworkId === selected.id) || (activeSection === 'materials' && item.materialId)
+    ));
+    if (!seen.length) return;
+    seen.forEach(item => markingRead.current.add(item.id));
+    Promise.all(seen.map(item => apiRequest(`/workspace/notifications/${item.id}/read`, { method: 'PATCH' })))
+      .then(refresh)
+      .catch(failure => setActionError(failure.message))
+      .finally(() => seen.forEach(item => markingRead.current.delete(item.id)));
+  }, [data, selected?.id, activeSection]);
 
   // Три объёмные плитки открывают только выбранную часть кабинета. У учителя они стоят сразу под шапкой, у ученика — под расписанием.
   const tiles = <nav className="workspace-portals workspace-tiles" aria-label={t('workspace.sections')}>
-    <WorkspaceTile index={1} icon={BookOpenCheck} title={t('workspace.homework')} meta={t('workspace.tasks', { count: items.length })} active={activeSection === 'homework'} onOpen={() => setActiveSection('homework')} />
-    <WorkspaceTile index={2} icon={Bell} title={t('workspace.notifications')} meta={t('workspace.newCount', { count: data?.unreadCount ?? 0 })} active={activeSection === 'notifications'} onOpen={() => setActiveSection('notifications')} />
+    <WorkspaceTile index={1} icon={BookOpenCheck} title={t('workspace.homework')} meta={homeworkNews ? `${t('workspace.newCount', { count: homeworkNews })} · ${t('workspace.tasks', { count: items.length })}` : t('workspace.tasks', { count: items.length })} news={homeworkNews} active={activeSection === 'homework'} onOpen={() => setActiveSection('homework')} />
+    <WorkspaceTile index={2} icon={Bell} title={t('workspace.notifications')} meta={t('workspace.newCount', { count: notificationsNews })} news={notificationsNews} active={activeSection === 'notifications'} onOpen={() => setActiveSection('notifications')} />
     {/* Ученику третьим разделом нужны материалы уроков, учителю — список учеников. */}
     {teacher
-      ? <WorkspaceTile index={3} icon={Users} title={t('workspace.studentsGroups')} meta={data?.studentRequests?.length ? t('people.requestsMeta', { count: data.studentRequests.length }) : t('workspace.peopleMeta', { students: data?.contacts.length ?? 0, groups: data?.groups?.length ?? 0 })} active={activeSection === 'contacts'} onOpen={() => setActiveSection('contacts')} />
-      : <WorkspaceTile index={3} icon={FolderOpen} title={t('workspace.materials')} meta={t('workspace.materialsCount', { count: materialsCount })} active={activeSection === 'materials'} onOpen={() => setActiveSection('materials')} />}
+      ? <WorkspaceTile index={3} icon={Users} title={t('workspace.studentsGroups')} meta={data?.studentRequests?.length ? t('people.requestsMeta', { count: data.studentRequests.length }) : t('workspace.peopleMeta', { students: data?.contacts.length ?? 0, groups: data?.groups?.length ?? 0 })} news={peopleNews} active={activeSection === 'contacts'} onOpen={() => setActiveSection('contacts')} />
+      : <WorkspaceTile index={3} icon={FolderOpen} title={t('workspace.materials')} meta={materialsNews ? `${t('workspace.newCount', { count: materialsNews })} · ${t('workspace.materialsCount', { count: materialsCount })}` : t('workspace.materialsCount', { count: materialsCount })} news={materialsNews} active={activeSection === 'materials'} onOpen={() => setActiveSection('materials')} />}
   </nav>;
 
   // Отдельный класс позволяет улучшать teacher-интерфейс, не меняя кабинет ученика.

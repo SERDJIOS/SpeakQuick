@@ -1,16 +1,11 @@
 import mongoose from 'mongoose';
+import { attachmentSchema } from './Attachment.js';
 import { homeworkSubmissionSchema } from './HomeworkSubmission.js';
 
 export const HOMEWORK_STATUSES = ['assigned', 'submitted', 'reviewed'];
 export const HOMEWORK_TYPES = ['homework', 'classwork'];
 
-// Метаданные файла хранятся в MongoDB, а само содержимое остаётся в закрытой папке сервера.
-export const homeworkAttachmentSchema = new mongoose.Schema({
-  storageName: { type: String, required: true },
-  originalName: { type: String, required: true, maxlength: 255 },
-  mimeType: { type: String, required: true, maxlength: 160 },
-  size: { type: Number, required: true, min: 0 },
-}, { _id: true });
+export { attachmentSchema as homeworkAttachmentSchema } from './Attachment.js';
 
 const homeworkSchema = new mongoose.Schema({
   teacher: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
@@ -21,7 +16,7 @@ const homeworkSchema = new mongoose.Schema({
   dueAt: { type: Date, default: null },
   resourceUrl: { type: String, default: null, maxlength: 2048 },
   zoomUrl: { type: String, default: null, maxlength: 2048 },
-  attachment: { type: homeworkAttachmentSchema, default: undefined },
+  attachment: { type: attachmentSchema, default: undefined },
   status: { type: String, enum: HOMEWORK_STATUSES, default: 'assigned' },
   submission: { type: homeworkSubmissionSchema, default: undefined },
 }, { timestamps: true, autoCreate: false, autoIndex: false });

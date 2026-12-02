@@ -1,5 +1,6 @@
 import { after, before, test } from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync, readdirSync } from 'node:fs';
 import { unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import request from 'supertest';
@@ -19,6 +20,11 @@ let homeworkUploadDir;
 let attachmentStorageName;
 const sockets = [];
 const auth = user => ({ Authorization: `Bearer ${user.token}` });
+const binary = (res, done) => {
+  const chunks = [];
+  res.on('data', chunk => chunks.push(chunk));
+  res.on('end', () => done(null, Buffer.concat(chunks)));
+};
 
 before(async () => {
   environment = await createTestEnvironment();
@@ -396,6 +402,162 @@ test('video attachments stream inline with range support; other files stay downl
   const archive = await Homework.findOne({ title: 'Recordings archive' }).lean();
   await api.post(`/api/workspace/homework/${archive._id}/attachments/${archive.attachment._id}/link`)
     .set(auth(users.student)).send({ purpose: 'stream' }).expect(400);
+});
+
+test('a student answers with a file; teacher and student can open or download it, others cannot', async () => {
+  const created = await api.post('/api/workspace/homework').set(auth(users.teacher))
+    .field('studentId', users.student.id).field('title', 'Essay as a document').field('instructions', 'Send your essay as a file.')
+    .expect(201);
+  const path = `/api/workspace/homework/${created.body.id}/submit`;
+  // Ни текста, ни файла — ответ не принимается.
+  await api.post(path).set(auth(users.student)).field('answer', '  ').expect(400);
+  const pdf = Buffer.from('%PDF-1.4 essay');
+  await api.post(path).set(auth(users.otherStudent)).attach('attachment', pdf, 'Чужое.pdf').expect(409);
+  await api.post(path).set(auth(users.student))
+    .attach('attachment', pdf, { filename: 'Эссе.pdf', contentType: 'application/pdf' }).expect(204);
+  // Повторная отправка отклоняется, и её файл не остаётся на диске.
+  const filesBefore = readdirSync(homeworkUploadDir).length;
+  await api.post(path).set(auth(users.student)).attach('attachment', Buffer.from('again'), 'again.txt').expect(409);
+  assert.equal(readdirSync(homeworkUploadDir).length, filesBefore);
+
+  const teacher = await api.get('/api/workspace').set(auth(users.teacher)).expect(200);
+  const item = teacher.body.homework.find(homework => homework.id === created.body.id);
+  assert.equal(item.status, 'submitted');
+  assert.equal(item.submission.answer, '');
+  assert.equal(item.submission.attachment.name, 'Эссе.pdf');
+  assert.equal(item.submission.attachment.size, pdf.length);
+  assert.equal(item.submission.attachment.storageName, undefined);
+  const linkPath = `/api/workspace/homework/${created.body.id}/attachments/${item.submission.attachment.id}/link`;
+  await api.post(linkPath).set(auth(users.otherTeacher)).expect(404);
+  await api.post(linkPath).set(auth(users.otherStudent)).expect(404);
+
+  // Учитель открывает PDF прямо в браузере.
+  const opened = await api.post(linkPath).set(auth(users.teacher)).send({ purpose: 'open' }).expect(200);
+  const view = await api.get(opened.body.url).buffer(true).parse(binary).expect(200);
+  assert.equal(view.headers['content-type'], 'application/pdf');
+  assert.match(view.headers['content-disposition'], /^inline;/);
+  assert.equal(view.headers['x-content-type-options'], 'nosniff');
+  assert.deepEqual(view.body, pdf);
+  // Ученик скачивает свой ответ.
+  const saved = await api.post(linkPath).set(auth(users.student)).expect(200);
+  const file = await api.get(saved.body.url).buffer(true).parse(binary).expect(200);
+  assert.match(file.headers['content-disposition'], /^attachment;/);
+  assert.deepEqual(file.body, pdf);
+
+  // Текст и файл вместе тоже принимаются.
+  const second = await api.post('/api/workspace/homework').set(auth(users.teacher))
+    .field('studentId', users.student.id).field('title', 'Photo of the workbook').field('instructions', 'Page 12.').expect(201);
+  await api.post(`/api/workspace/homework/${second.body.id}/submit`).set(auth(users.student))
+    .field('answer', 'Exercise 3 is on the second photo.').attach('attachment', Buffer.from('jpeg'), 'IMG_0001.JPG').expect(204);
+  const stored = await Homework.find({ _id: { $in: [created.body.id, second.body.id] } }).lean();
+  assert.equal(stored.find(homework => homework.title === 'Photo of the workbook').submission.answer, 'Exercise 3 is on the second photo.');
+  for (const homework of stored) await unlink(join(homeworkUploadDir, homework.submission.attachment.storageName));
+});
+
+test('only safe types open in the browser; a page disguised as a PDF is still downloaded', async () => {
+  const files = [['scan.png', 'image/png'], ['notes.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'], ['page.html', 'application/octet-stream'], ['logo.svg', 'application/octet-stream']];
+  for (const [name, expected] of files) {
+    const created = await api.post('/api/workspace/homework').set(auth(users.teacher))
+      .field('studentId', users.student.id).field('title', `Open ${name}`).field('instructions', 'Look.')
+      .attach('attachment', Buffer.from('<script>alert(1)</script>'), { filename: name, contentType: 'application/pdf' }).expect(201);
+    const stored = await Homework.findById(created.body.id).lean();
+    const { body } = await api.post(`/api/workspace/homework/${created.body.id}/attachments/${stored.attachment._id}/link`)
+      .set(auth(users.student)).send({ purpose: 'open' }).expect(200);
+    const response = await api.get(body.url).buffer(true).parse(binary).expect(200);
+    assert.equal(response.headers['content-type'], expected, name);
+    assert.match(response.headers['content-disposition'], expected === 'application/octet-stream' ? /^attachment;/ : /^inline;/, name);
+    await unlink(join(homeworkUploadDir, stored.attachment.storageName));
+  }
+});
+
+test('with R2 configured, files live in the bucket and links point straight to it', async () => {
+  const { env } = await import('../src/config/env.js');
+  const storage = await import('../src/services/file-storage.service.js');
+  const { S3Client } = await import('@aws-sdk/client-s3');
+  const saved = { ...env.storage };
+  const objects = new Map();
+  const client = new S3Client({
+    region: 'auto', endpoint: 'https://account.r2.cloudflarestorage.com', forcePathStyle: true,
+    credentials: { accessKeyId: 'test-key', secretAccessKey: 'test-secret' },
+  });
+  // Поддельное хранилище в памяти: тест не ходит в сеть.
+  client.send = async command => {
+    const { Key, Body } = command.input;
+    const kind = command.constructor.name;
+    if (kind === 'PutObjectCommand') {
+      // Небольшой файл библиотека передаёт одним куском, большой — потоком.
+      if (Body instanceof Uint8Array) objects.set(Key, Buffer.from(Body));
+      else {
+        const chunks = [];
+        for await (const chunk of Body) chunks.push(Buffer.from(chunk));
+        objects.set(Key, Buffer.concat(chunks));
+      }
+      return {};
+    }
+    if (kind === 'HeadObjectCommand') {
+      if (objects.has(Key)) return {};
+      throw Object.assign(new Error('NotFound'), { name: 'NotFound', $metadata: { httpStatusCode: 404 } });
+    }
+    if (kind === 'DeleteObjectCommand') { objects.delete(Key); return {}; }
+    if (kind === 'ListObjectsV2Command') {
+      return { Contents: [...objects].map(([name, body]) => ({ Key: name, Size: body.length })), IsTruncated: false };
+    }
+    throw new Error(`Unexpected ${kind}`);
+  };
+  Object.assign(env.storage, { endpoint: 'https://account.r2.cloudflarestorage.com', bucket: 'speakquick-files', accessKeyId: 'test-key', secretAccessKey: 'test-secret' });
+  storage.setStorageClientForTests(client);
+  try {
+    const pdf = Buffer.from('%PDF-1.4 worksheet');
+    const created = await api.post('/api/workspace/homework').set(auth(users.teacher))
+      .field('studentId', users.student.id).field('title', 'Cloud worksheet').field('instructions', 'Fill it in.')
+      .attach('attachment', pdf, 'Рабочий лист.pdf').expect(201);
+    const stored = await Homework.findById(created.body.id).lean();
+    const key = `files/${stored.attachment.storageName}`;
+    // Файл лежит в хранилище, а на диске сервера его нет.
+    assert.deepEqual(objects.get(key), pdf);
+    assert.equal(existsSync(join(homeworkUploadDir, stored.attachment.storageName)), false);
+
+    const linkPath = `/api/workspace/homework/${created.body.id}/attachments/${stored.attachment._id}/link`;
+    await api.post(linkPath).set(auth(users.otherStudent)).expect(404);
+    const opened = new URL((await api.post(linkPath).set(auth(users.student)).send({ purpose: 'open' }).expect(200)).body.url);
+    assert.equal(opened.origin, 'https://account.r2.cloudflarestorage.com');
+    assert.equal(opened.pathname, `/speakquick-files/${key}`);
+    assert.match(opened.searchParams.get('response-content-disposition'), /^inline;.*filename\*=UTF-8''%D0%A0/);
+    assert.equal(opened.searchParams.get('response-content-type'), 'application/pdf');
+    assert.equal(opened.searchParams.get('X-Amz-Expires'), '3600');
+    const download = new URL((await api.post(linkPath).set(auth(users.teacher)).expect(200)).body.url);
+    assert.match(download.searchParams.get('response-content-disposition'), /^attachment;/);
+    assert.equal(download.searchParams.get('response-content-type'), 'application/octet-stream');
+
+    // Ответ ученика тоже уходит в хранилище; отклонённая повторная отправка там не остаётся.
+    const submit = `/api/workspace/homework/${created.body.id}/submit`;
+    await api.post(submit).set(auth(users.student)).attach('attachment', Buffer.from('answer'), 'Ответ.docx').expect(204);
+    const before = objects.size;
+    await api.post(submit).set(auth(users.student)).attach('attachment', Buffer.from('again'), 'again.docx').expect(409);
+    assert.equal(objects.size, before);
+    const answered = await Homework.findById(created.body.id).lean();
+    assert.ok(objects.has(`files/${answered.submission.attachment.storageName}`));
+
+    // Хранилище заполнено до лимита: новый файл отклоняется и не остаётся ни в бакете, ни на диске.
+    const used = [...objects.values()].reduce((sum, body) => sum + body.length, 0);
+    env.storage.limitBytes = used + 10;
+    const objectsBefore = objects.size;
+    const tempBefore = readdirSync(homeworkUploadDir).length;
+    const full = await api.post('/api/workspace/materials').set(auth(users.teacher))
+      .field('studentId', users.student.id).field('title', 'Too big').attach('attachment', Buffer.alloc(100), 'big.mp4').expect(507);
+    assert.match(full.body.message, /storage is full/);
+    assert.equal(objects.size, objectsBefore);
+    assert.equal(readdirSync(homeworkUploadDir).length, tempBefore);
+    env.storage.limitBytes = saved.limitBytes;
+
+    // Файл пропал из хранилища — понятная ошибка вместо битой ссылки.
+    objects.delete(key);
+    const missing = await api.post(linkPath).set(auth(users.student)).expect(404);
+    assert.match(missing.body.message, /no longer on the server/);
+  } finally {
+    Object.assign(env.storage, saved);
+    storage.setStorageClientForTests(null);
+  }
 });
 
 test('profile photo is validated, shown to the linked teacher and can be removed', async () => {

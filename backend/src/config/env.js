@@ -15,6 +15,27 @@ const requiredEnv = (key) => {
 
 const nodeEnv = optionalEnv('NODE_ENV', 'development');
 const isProduction = nodeEnv === 'production';
+// Хранилище файлов Cloudflare R2. Адрес S3 API из настроек бакета часто копируют вместе с именем бакета
+// (https://<id>.r2.cloudflarestorage.com/<bucket>) — так тоже работает.
+function storageConfig() {
+  const raw = optionalEnv('R2_ENDPOINT', '').trim();
+  let endpoint = '';
+  let bucketFromUrl = '';
+  if (raw) {
+    const url = new URL(raw);
+    endpoint = url.origin;
+    bucketFromUrl = url.pathname.split('/').filter(Boolean)[0] || '';
+  }
+  return {
+    endpoint,
+    bucket: optionalEnv('R2_BUCKET', bucketFromUrl).trim(),
+    accessKeyId: optionalEnv('R2_ACCESS_KEY_ID', '').trim(),
+    secretAccessKey: optionalEnv('R2_SECRET_ACCESS_KEY', '').trim(),
+    // Потолок хранилища: бесплатно 10 ГБ, по умолчанию 9 ГБ (в двоичных ГБ — это меньше 10 «десятичных»).
+    limitBytes: Number(optionalEnv('R2_LIMIT_GB', 9)) * 1024 ** 3,
+  };
+}
+
 const clientOrigins = optionalEnv('CLIENT_URL', 'http://localhost:5173').split(',').map(url => url.trim().replace(/\/$/, '')).filter(Boolean);
 
 export const env = {
@@ -30,6 +51,7 @@ export const env = {
   // Материалы уроков — видео и архивы, поэтому лимит большой и настраивается без правки кода.
   uploadMaxMb: Number(optionalEnv('UPLOAD_MAX_MB', 5120)),
   uploadDir: optionalEnv('UPLOAD_DIR', ''),
+  storage: storageConfig(),
   // Все заказы абонементов с главной получает этот учитель; без настройки — самый первый аккаунт учителя.
   defaultTeacherEmail: optionalEnv('DEFAULT_TEACHER_EMAIL', '').toLowerCase(),
   rateLimitWindowMs: Number(optionalEnv('RATE_LIMIT_WINDOW_MS', 15 * 60 * 1000)),

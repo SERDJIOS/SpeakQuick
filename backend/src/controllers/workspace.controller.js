@@ -1,10 +1,10 @@
-import { unlink } from 'node:fs/promises';
 import * as workspace from '../services/workspace.service.js';
 import * as attachmentLinks from '../services/attachment-link.service.js';
 import * as lessonPackages from '../services/lesson-package.service.js';
 import { bookTrialForStudent } from '../services/trial.service.js';
 import { enrollStudent } from '../services/course-enrollment.service.js';
 import * as materials from '../services/materials.service.js';
+import { discardUpload, persistUpload } from '../services/file-storage.service.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
 
 export const getWorkspace = asyncHandler(async (req, res) => res.json(await workspace.getWorkspace(req.user)));
@@ -55,10 +55,11 @@ export const deleteGroup = asyncHandler(async (req, res) => {
 });
 export const shareMaterial = asyncHandler(async (req, res) => {
   try {
+    await persistUpload(req.file);
     res.status(201).json(await materials.shareMaterial(req.user, req.body || {}, req.file));
   } catch (error) {
-    // Если материал не сохранился, загруженный файл не остаётся сиротой на диске.
-    if (req.file?.path) await unlink(req.file.path).catch(() => {});
+    // Если материал не сохранился, загруженный файл не остаётся сиротой ни на диске, ни в хранилище.
+    await discardUpload(req.file);
     throw error;
   }
 });
@@ -71,8 +72,7 @@ export const downloadMaterialAttachment = asyncHandler(async (req, res) => {
   res.type(file.mimeType).download(file.path, file.name);
 });
 export const createMaterialLink = asyncHandler(async (req, res) => {
-  const purpose = req.body?.purpose === 'stream' ? 'stream' : 'download';
-  res.json({ url: await attachmentLinks.createAttachmentLink(req.user, req.params.id, req.params.attachmentId, purpose, 'material') });
+  res.json({ url: await attachmentLinks.createAttachmentLink(req.user, req.params.id, req.params.attachmentId, linkPurpose(req), 'material') });
 });
 export const markPackagePaid = asyncHandler(async (req, res) => {
   await lessonPackages.markPackagePaid(req.user, req.params.id);
@@ -89,10 +89,11 @@ export const updateLessonStatus = asyncHandler(async (req, res) => {
 export const assignHomework = asyncHandler(async (req, res) => {
   try {
     // Для группы приходит id первого задания и число отправленных заданий.
+    await persistUpload(req.file);
     res.status(201).json(await workspace.assignHomework(req.user, req.body || {}, req.file));
   } catch (error) {
-    // Если сохранение задания сорвалось, загруженный файл не остаётся сиротой на диске.
-    if (req.file?.path) await unlink(req.file.path).catch(() => {});
+    // Если сохранение задания сорвалось, загруженный файл не остаётся сиротой ни на диске, ни в хранилище.
+    await discardUpload(req.file);
     throw error;
   }
 });
@@ -102,12 +103,14 @@ export const downloadHomeworkAttachment = asyncHandler(async (req, res) => {
   res.type(file.mimeType).download(file.path, file.name);
 });
 export const createAttachmentLink = asyncHandler(async (req, res) => {
-  const purpose = req.body?.purpose === 'stream' ? 'stream' : 'download';
-  res.json({ url: await attachmentLinks.createAttachmentLink(req.user, req.params.id, req.params.attachmentId, purpose) });
+  res.json({ url: await attachmentLinks.createAttachmentLink(req.user, req.params.id, req.params.attachmentId, linkPurpose(req)) });
 });
+// Неизвестная цель ссылки — обычное скачивание, как и раньше.
+const linkPurpose = req => (attachmentLinks.LINK_PURPOSES.includes(req.body?.purpose) ? req.body.purpose : 'download');
 export const downloadByLink = asyncHandler(async (req, res) => {
   const file = await attachmentLinks.resolveAttachmentLink(req.params.token);
-  const mediaType = file.purpose === 'stream' ? attachmentLinks.playableType(file) : null;
+  const mediaType = file.purpose === 'stream' ? attachmentLinks.playableType(file)
+    : file.purpose === 'open' ? attachmentLinks.viewableType(file) : null;
   if (!mediaType) {
     // Всё, что не видео и не аудио, только сохраняется: браузер не исполняет содержимое.
     return res.type('application/octet-stream').download(file.path, file.name);
@@ -120,11 +123,21 @@ export const downloadByLink = asyncHandler(async (req, res) => {
     'Cross-Origin-Resource-Policy': 'cross-origin',
     'Cache-Control': 'private, max-age=3600',
   });
+  // Встроенный просмотрщик PDF в Chrome не работает под CSP по умолчанию; PDF — не HTML,
+  // а nosniff не даёт браузеру принять его за страницу.
+  if (mediaType === 'application/pdf') res.removeHeader('Content-Security-Policy');
   res.sendFile(file.path);
 });
 export const submitHomework = asyncHandler(async (req, res) => {
-  await workspace.submitHomework(req.user, req.params.id, req.body?.answer);
-  res.status(204).send();
+  try {
+    await persistUpload(req.file);
+    await workspace.submitHomework(req.user, req.params.id, req.body?.answer, req.file);
+    res.status(204).send();
+  } catch (error) {
+    // Ответ не принят (уже сдан, пустой) — загруженный файл не остаётся ни на диске, ни в хранилище.
+    await discardUpload(req.file);
+    throw error;
+  }
 });
 export const reviewHomework = asyncHandler(async (req, res) => {
   await workspace.reviewHomework(req.user, req.params.id, req.body || {});

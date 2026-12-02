@@ -88,6 +88,25 @@ export async function downloadApiFile(path) {
   anchor.remove();
 }
 
+// Открывает файл в новой вкладке: PDF, фото и документы телефон покажет сам, остальное скачает.
+// Вкладка создаётся сразу по нажатию: Safari на iPhone блокирует окна, открытые после ожидания ответа.
+export async function openApiFile(path) {
+  const tab = window.open('', '_blank');
+  try {
+    const url = await createFileLink(path, 'open');
+    if (tab) {
+      tab.opener = null;
+      tab.location.replace(url);
+    } else {
+      // Блокировщик всё же не дал открыть вкладку — открываем файл на месте.
+      window.location.assign(url);
+    }
+  } catch (error) {
+    tab?.close();
+    throw error;
+  }
+}
+
 // fetch не сообщает прогресс отправки, поэтому большие материалы загружаются через XHR.
 export function uploadApiForm(path, body, onProgress) {
   return new Promise((resolve, reject) => {

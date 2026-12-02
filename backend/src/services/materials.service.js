@@ -1,10 +1,10 @@
 import mongoose from 'mongoose';
-import { unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { HOMEWORK_UPLOAD_DIR } from '../config/uploads.js';
 import { Homework } from '../models/Homework.js';
 import { Material } from '../models/Material.js';
 import { Notification } from '../models/Notification.js';
+import { removeStoredFile } from './file-storage.service.js';
 import { queueNotification } from './notification.service.js';
 import { ApiError } from '../utils/ApiError.js';
 import { optionalHttpUrl, requireObjectId, requireText } from '../utils/validation.js';
@@ -46,12 +46,12 @@ export async function deleteMaterial(teacher, materialId) {
   const removed = await Material.findOneAndDelete({ _id: materialId, teacher: teacher.id });
   if (!removed) throw new ApiError(404, 'Material not found.');
   await Notification.deleteMany({ material: removed._id });
-  // Файл группы общий для всех копий: удаляем его с диска, только когда на него больше никто не ссылается.
+  // Файл группы общий для всех копий: удаляем его из хранилища, только когда на него больше никто не ссылается.
   const storageName = removed.attachment?.storageName;
   if (storageName) {
     const stillUsed = await Material.exists({ 'attachment.storageName': storageName })
       || await Homework.exists({ 'attachment.storageName': storageName });
-    if (!stillUsed) await unlink(join(HOMEWORK_UPLOAD_DIR, storageName)).catch(() => {});
+    if (!stillUsed) await removeStoredFile(storageName);
   }
   publishWorkspaceUpdate([teacher.id, removed.student.toString()]);
 }
@@ -63,5 +63,5 @@ export async function getMaterialAttachment(user, materialId, attachmentId) {
   const attachment = material?.attachment;
   if (!attachment || attachment._id.toString() !== attachmentId) throw new ApiError(404, 'Attachment not found.');
   // Имя на диске создаёт сервер, поэтому итоговый путь не может выйти за пределы upload-папки.
-  return { path: join(HOMEWORK_UPLOAD_DIR, attachment.storageName), name: attachment.originalName, mimeType: attachment.mimeType };
+  return { storageName: attachment.storageName, path: join(HOMEWORK_UPLOAD_DIR, attachment.storageName), name: attachment.originalName, mimeType: attachment.mimeType };
 }

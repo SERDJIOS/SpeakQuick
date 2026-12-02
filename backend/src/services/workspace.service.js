@@ -20,6 +20,7 @@ import { queueNotification } from './notification.service.js';
 const isTeacher = user => ['teacher', 'admin'].includes(user.role);
 const ownerFilter = user => ({ [isTeacher(user) ? 'teacher' : 'student']: user.id });
 const person = user => user ? ({ id: user._id.toString(), name: user.name, email: user.email, avatarVersion: user.avatarVersion ?? null }) : null;
+const attachmentView = file => file ? ({ id: file._id.toString(), name: file.originalName, mimeType: file.mimeType, size: file.size }) : null;
 // Оба кабинета получают одинаковую запись занятия, меняется только отображаемый собеседник.
 const lessonView = item => ({
   id: item._id.toString(), startsAt: item.startsAt, durationMinutes: item.durationMinutes,
@@ -83,11 +84,14 @@ export async function getWorkspace(user) {
       id: item._id.toString(), title: item.title, instructions: item.instructions,
       workType: item.workType || 'homework', status: item.status, dueAt: item.dueAt, createdAt: item.createdAt,
       resourceUrl: item.resourceUrl || null, zoomUrl: item.zoomUrl || null,
-      teacher: person(item.teacher), student: person(item.student), submission: item.submission || null,
-      attachment: item.attachment ? {
-        id: item.attachment._id.toString(), name: item.attachment.originalName,
-        mimeType: item.attachment.mimeType, size: item.attachment.size,
+      teacher: person(item.teacher), student: person(item.student),
+      // Имя файла на диске клиенту не отдаётся: только то, что нужно показать и скачать.
+      submission: item.submission ? {
+        answer: item.submission.answer || '', submittedAt: item.submission.submittedAt,
+        feedback: item.submission.feedback || null, grade: item.submission.grade || null,
+        reviewedAt: item.submission.reviewedAt || null, attachment: attachmentView(item.submission.attachment),
       } : null,
+      attachment: attachmentView(item.attachment),
     })),
     contacts,
     ...(isTeacher(user) ? { studentRequests } : {}),
@@ -101,10 +105,7 @@ export async function getWorkspace(user) {
       id: item._id.toString(), title: item.title, note: item.note || null, createdAt: item.createdAt,
       resourceUrl: item.resourceUrl || null, zoomUrl: item.zoomUrl || null, groupName: item.groupName || null,
       teacher: person(item.teacher), student: person(item.student),
-      attachment: item.attachment ? {
-        id: item.attachment._id.toString(), name: item.attachment.originalName,
-        mimeType: item.attachment.mimeType, size: item.attachment.size,
-      } : null,
+      attachment: attachmentView(item.attachment),
     })),
     lessons: lessons
       .filter(item => item.startsAt.getTime() + item.durationMinutes * 60000 > now.getTime())
@@ -364,23 +365,32 @@ export async function getHomeworkAttachment(user, homeworkId, attachmentId) {
   requireObjectId(homeworkId);
   requireObjectId(attachmentId);
   const homework = await Homework.findOne({ _id: homeworkId, ...ownerFilter(user) }).lean();
-  const attachment = homework?.attachment;
-  if (!attachment || attachment._id.toString() !== attachmentId) throw new ApiError(404, 'Attachment not found.');
+  // Файл задания от учителя или файл ответа от ученика: оба видят учитель и ученик этого задания.
+  const attachment = [homework?.attachment, homework?.submission?.attachment]
+    .find(item => item && item._id.toString() === attachmentId);
+  if (!attachment) throw new ApiError(404, 'Attachment not found.');
 
   // Имя на диске создаёт сервер, поэтому итоговый путь не может выйти за пределы upload-папки.
   return {
+    storageName: attachment.storageName,
     path: join(HOMEWORK_UPLOAD_DIR, attachment.storageName),
     name: attachment.originalName,
     mimeType: attachment.mimeType,
   };
 }
 
-export async function submitHomework(student, homeworkId, answer) {
+export async function submitHomework(student, homeworkId, answer, file) {
   requireObjectId(homeworkId);
-  const text = requireText(answer, 'Answer', 20000);
+  // Достаточно текста или файла: ученик может прислать готовый документ без комментария.
+  const text = typeof answer === 'string' ? answer.trim() : '';
+  if (!text && !file) throw new ApiError(400, 'Write an answer or attach a file.');
+  if (text.length > 20000) throw new ApiError(400, 'The answer must contain at most 20000 characters.');
+  const attachment = file ? {
+    storageName: file.filename, originalName: file.originalname, mimeType: file.mimetype, size: file.size,
+  } : undefined;
   const homework = await mongoose.connection.transaction(async session => {
     const updated = await Homework.findOneAndUpdate({ _id: homeworkId, student: student.id, status: 'assigned' }, {
-      $set: { status: 'submitted', submission: { answer: text, submittedAt: new Date() } },
+      $set: { status: 'submitted', submission: { answer: text, attachment, submittedAt: new Date() } },
     }, { new: true, runValidators: true, session });
     if (!updated) throw new ApiError(409, 'This homework is unavailable or has already been submitted.');
     await createNotification(updated, student, 'submitted', session);

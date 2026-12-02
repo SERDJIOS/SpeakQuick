@@ -868,8 +868,27 @@
   .workspace-tiles { grid-template-columns: 1fr; gap: 12px; }
   .workspace-portals .workspace-tile.signal-card { height: 168px; }
 }
+/* В разделе есть новое: плитка уже светлая (это делает компонент), рамка толще,
+   вокруг мягко пульсирует зелёное свечение, а значок покачивается, как колокольчик. */
+.workspace-tile.has-news .signal-card-face--inverted { border-width: 2px; }
+.workspace-portals .workspace-tile.signal-card.has-news { animation: tile-news-glow 2.4s ease-in-out infinite; }
+.workspace-tile.has-news .signal-card-face--inverted .signal-card-icon svg { transform-origin: 50% 15%; animation: tile-news-ring 2.4s ease-in-out infinite; }
+@keyframes tile-news-glow {
+  0%, 100% { box-shadow: 0 0 0 0 #0FD68000, 0 10px 28px #0FD68014; }
+  50% { box-shadow: 0 0 0 6px #0FD68033, 0 14px 36px #0FD68040; }
+}
+@keyframes tile-news-ring {
+  0%, 55%, 100% { transform: rotate(0); }
+  10% { transform: rotate(14deg); }
+  20% { transform: rotate(-12deg); }
+  30% { transform: rotate(8deg); }
+  40% { transform: rotate(-5deg); }
+}
 @media (prefers-reduced-motion: reduce) {
   .workspace-portals .workspace-tile.signal-card { transition: none; }
+  /* Без анимации новое всё равно видно: светлая плитка, толстая зелёная рамка и ровное свечение. */
+  .workspace-portals .workspace-tile.signal-card.has-news { animation: none; box-shadow: 0 0 0 4px #0FD68033; }
+  .workspace-tile.has-news .signal-card-face--inverted .signal-card-icon svg { animation: none; }
 }
 
 /* Раздел «Материалы»: группы по заданиям. */
@@ -1383,3 +1402,88 @@
 }
 .people-list-title { margin: 22px 0 0; color: #111111; font-size: 16px; }
 .people-list-title + .hw-list { margin-top: 12px; }
+
+/* ---------- Экран задания: заголовок, строка статуса и белые карточки ---------- */
+.workspace-panel-body .hd { display: grid; gap: 16px; max-width: 860px; }
+.hd-head { display: grid; gap: 12px; padding: 4px 0 8px; }
+.learning-workspace .hd-title { margin: 0; color: #111111; font: 700 clamp(28px, 4vw, 44px)/1.1 'Space Grotesk Variable', 'Space Grotesk', sans-serif; letter-spacing: -0.02em; overflow-wrap: anywhere; }
+.hd-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0; color: #595959; font-size: 14px; }
+.hd-meta > span + span::before { content: '·'; margin-right: 14px; color: #BDBDBD; }
+.hd-meta > .hd-status + span::before { content: none; }
+/* Статус — одна аккуратная плашка с цветной точкой вместо двух серых бейджей. */
+.hd-status { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; padding: 0 12px 0 10px; border: 1px solid #E5E5E5; border-radius: 999px; color: #111111; background: #FFFFFF; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.hd-status::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #8A8A8A; }
+.hd-status.is-submitted::before { background: #F5A524; }
+.hd-status.is-reviewed::before { background: #0FD680; }
+
+.hd-card { display: grid; gap: 14px; min-width: 0; padding: 24px; border: 1px solid #E5E5E5; border-radius: 12px; background: #FFFFFF; }
+.hd-card.is-feedback { border-color: #0FD680; box-shadow: inset 3px 0 0 #0FD680; }
+.hd-card-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+/* Подписи карточек — тихие и серые: крупным остаётся только название задания. */
+.learning-workspace .hd-card-title { display: block; margin: 0; padding: 0; color: #6B6B6B; font: 500 12px/1.4 'IBM Plex Mono', monospace; letter-spacing: 0.06em; text-transform: uppercase; }
+.hd-card-note { color: #6B6B6B; font: 500 12px 'IBM Plex Mono', monospace; }
+.hd-text { margin: 0; color: #333333; font-size: 16px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.hd .workspace-player { margin: 0; }
+.hd-grade { display: inline-flex; align-items: center; min-height: 28px; padding: 0 12px; border-radius: 999px; color: #0A6B42; background: #E3FAEF; font-size: 13px; font-weight: 700; }
+.hd-grade.is-excellent { color: #111111; background: #0FD680; }
+.hd-grade.is-needs_practice { color: #8A5300; background: #FFF2D9; }
+
+/* Файл или ссылка: значок типа, имя с форматом и размером, справа квадратные кнопки-значки. */
+.hd-files { display: grid; gap: 8px; }
+.hd-file { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 10px 10px 10px 12px; border: 1px solid #EDEDED; border-radius: 10px; background: #FAFAFA; }
+.hd-file-icon { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid #E5E5E5; border-radius: 8px; color: #111111; background: #FFFFFF; }
+.hd-file-name { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; min-width: 0; }
+.hd-file-name strong { overflow: hidden; color: #111111; font-size: 15px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.hd-file-name small { overflow: hidden; color: #6B6B6B; font: 500 12px 'IBM Plex Mono', monospace; text-overflow: ellipsis; white-space: nowrap; }
+.hd-file-actions { display: flex; gap: 6px; }
+
+/* Одна кнопка-значок на весь экран — как «назад» и «закрыть» в шапке окна. */
+.hd-icon-btn { position: relative; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid #E5E5E5; border-radius: 8px; color: #333333; background: #FFFFFF; cursor: pointer; transition: color 160ms ease, border-color 160ms ease, background-color 160ms ease; }
+.hd-icon-btn:hover:not(:disabled) { color: #111111; border-color: #0FD680; background: #0FD680; }
+.hd-icon-btn:disabled { cursor: not-allowed; opacity: 0.5; }
+.hd-icon-btn:focus-visible { outline: 2px solid #0FD680; outline-offset: 2px; }
+/* Подсказка при наведении: что делает значок. На телефоне подпись читает экранный диктор. */
+@media (hover: hover) {
+  .hd-icon-btn[data-tip]::after { content: attr(data-tip); position: absolute; bottom: calc(100% + 8px); left: 50%; z-index: 2; padding: 5px 9px; border-radius: 6px; color: #FFFFFF; background: #111111; font-size: 12px; font-weight: 600; white-space: nowrap; opacity: 0; pointer-events: none; transform: translate(-50%, 4px); transition: opacity 140ms ease, transform 140ms ease; }
+  .hd-icon-btn[data-tip]:hover::after, .hd-icon-btn[data-tip]:focus-visible::after { opacity: 1; transform: translate(-50%, 0); }
+}
+
+/* Форма ответа и проверки. */
+.workspace-detail .hd-form { max-width: none; }
+.hd-form textarea { min-height: 140px; padding: 14px 16px; border-color: #E5E5E5; border-radius: 10px; font-size: 16px; }
+.hd-form textarea:focus { outline: none; border-color: #0FD680; box-shadow: 0 0 0 3px #0FD68033; }
+.hd-form textarea::placeholder { color: #8A8A8A; }
+.hd-grades { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; border: 0; }
+.hd-grades legend { margin-bottom: 10px; }
+.hd-grades label { position: relative; display: grid; place-items: center; min-height: 44px; padding: 0 10px; border: 1px solid #E5E5E5; border-radius: 999px; color: #333333; background: #FFFFFF; font-size: 14px; font-weight: 600; text-align: center; cursor: pointer; transition: border-color 160ms ease, background-color 160ms ease; }
+.hd-grades label:hover { border-color: #0FD680; }
+.hd-grades label.is-checked { color: #111111; border-color: #0FD680; background: #E3FAEF; box-shadow: inset 0 0 0 1px #0FD680; }
+.hd-grades input { position: absolute; opacity: 0; pointer-events: none; }
+.hd-grades label:has(input:focus-visible) { outline: 2px solid #0FD680; outline-offset: 2px; }
+
+/* Все кнопки экрана одной формы и высоты: основная — зелёная, остальные — белые с рамкой. Без переливов. */
+.hd-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.hd-btn { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 22px; overflow: hidden; border: 1px solid #D9D9D9; border-radius: 999px; color: #111111; background: #FFFFFF; font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1.2; cursor: pointer; transition: border-color 160ms ease, background-color 160ms ease, transform 160ms ease; }
+.hd-btn:hover:not(:disabled):not(.is-disabled) { border-color: #111111; transform: translateY(-1px); }
+.hd-btn.is-primary { border-color: #0FD680; background: #0FD680; }
+.hd-btn.is-primary:hover:not(:disabled) { border-color: #0BC474; background: #0BC474; }
+.hd-btn:disabled, .hd-btn.is-disabled { cursor: not-allowed; opacity: 0.55; }
+.hd-btn:focus-visible, .hd-btn:has(input:focus-visible) { outline: 2px solid #0FD680; outline-offset: 2px; }
+/* Поле выбора файла накрывает кнопку целиком: так нажатие гарантированно открывает выбор и на iPhone. */
+.hd-btn input[type="file"] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.hd-btn input[type="file"]:disabled { cursor: not-allowed; }
+
+@media (max-width: 600px) {
+  .hd-card { padding: 18px 16px; border-radius: 10px; }
+  .hd-meta { font-size: 13px; }
+  .hd-meta > span + span::before { margin-right: 8px; }
+  .hd-text { font-size: 15px; }
+  .hd-actions > * { flex: 1 1 100%; }
+  .hd-grades label { font-size: 13px; }
+  /* Кнопки языка и cookies висят внизу экрана: последняя кнопка задания прокручивается выше них. */
+  .workspace-panel-body .workspace-detail { padding-bottom: 88px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hd-btn, .hd-icon-btn, .hd-grades label { transition: none; }
+  .hd-btn:hover:not(:disabled) { transform: none; }
+}

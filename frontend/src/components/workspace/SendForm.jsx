@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form';
 import { BookOpenCheck, FolderOpen, Link2, MonitorPlay, Paperclip, Send, X } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { uploadApiForm } from '../../services/api.js';
+import { uploadErrorMessage } from './FileCard.jsx';
 
 const fileSize = bytes => (bytes >= 1048576 ? `${(bytes / 1048576).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`);
 
@@ -40,7 +41,7 @@ export function SendForm({ kind, contacts, groups = [], initialRecipient = '', o
       if (attachment) body.append('attachment', attachment);
       const result = await uploadApiForm(homework ? '/workspace/homework' : '/workspace/materials', body, setProgress);
       await onSaved(result?.id);
-    } catch (failure) { setError(failure.message); }
+    } catch (failure) { setError(uploadErrorMessage(failure, t)); }
     finally { setProgress(null); }
   };
 

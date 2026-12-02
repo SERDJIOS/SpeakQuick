@@ -39,6 +39,17 @@ services:
       # Resend: бесплатный Render закрывает почтовые порты, поэтому письма идут через HTTPS.
       - key: RESEND_API_KEY
         sync: false
-      # Диск Render (и на Starter тоже) очищается при перезапуске, поэтому крупные файлы пока ограничены.
+      # Файлы заданий, ответов и материалов хранятся в Cloudflare R2: диск Render очищается при перезапуске.
+      # R2_ENDPOINT — адрес S3 API из настроек бакета (https://<id>.r2.cloudflarestorage.com/<бакет>).
+      - key: R2_ENDPOINT
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      # Потолок хранилища в ГБ: бесплатно в R2 10 ГБ, поэтому новые файлы сверх 9 ГБ не принимаются.
+      - key: R2_LIMIT_GB
+        value: "9"
+      # На диске Render файл лежит только пока загружается в R2.
       - key: UPLOAD_MAX_MB
         value: "500"
