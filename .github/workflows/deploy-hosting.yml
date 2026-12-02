@@ -1,0 +1,44 @@
+# Сайт выкладывается в Firebase Hosting при каждом пуше в main, если менялся frontend/.
+# Нужен секрет репозитория FIREBASE_SERVICE_ACCOUNT (JSON ключа сервисного аккаунта проекта speakquick-77d46).
+# Пока секрета нет, workflow только собирает сайт и ничего не выкладывает.
+name: Deploy site to Firebase Hosting
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - frontend/**
+      - firebase.json
+      - package.json
+      - package-lock.json
+      - .github/workflows/deploy-hosting.yml
+  workflow_dispatch:
+
+concurrency:
+  group: firebase-hosting
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      HAS_KEY: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - name: Deploy
+        if: env.HAS_KEY == 'true'
+        uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: speakquick-77d46
+          channelId: live
+      - name: Skip without key
+        if: env.HAS_KEY != 'true'
+        run: echo "::notice::FIREBASE_SERVICE_ACCOUNT is not set, the site was built but not deployed."

@@ -560,6 +560,55 @@ test('with R2 configured, files live in the bucket and links point straight to i
   }
 });
 
+test('a student can attach a file to the answer; the teacher downloads it and failures leave no file behind', async () => {
+  const { readdir } = await import('node:fs/promises');
+  const created = await api.post('/api/workspace/homework').set(auth(users.teacher))
+    .send({ studentId: users.student.id, title: 'Essay upload', instructions: 'Upload your essay.' }).expect(201);
+  const path = `/api/workspace/homework/${created.body.id}/submit`;
+  const content = Buffer.from('my essay bytes');
+  const filesBefore = (await readdir(homeworkUploadDir)).length;
+
+  // Ни текста, ни файла — ответ отклоняется.
+  await api.post(path).set(auth(users.student)).field('answer', ' ').expect(400);
+  // Чужое задание: файл загрузился, но ответ не сохранён — файл удаляется.
+  await api.post(path).set(auth(users.otherStudent))
+    .attach('attachment', content, { filename: 'essay.docx', contentType: 'application/octet-stream' }).expect(409);
+  assert.equal((await readdir(homeworkUploadDir)).length, filesBefore);
+
+  // Только файл, без текста.
+  await api.post(path).set(auth(users.student))
+    .attach('attachment', content, { filename: 'Эссе.docx', contentType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' })
+    .expect(204);
+  const stored = await Homework.findById(created.body.id).lean();
+  const storageName = stored.submission.attachment.storageName;
+  assert.equal(stored.submission.answer, '');
+
+  const teacher = await api.get('/api/workspace').set(auth(users.teacher)).expect(200);
+  const item = teacher.body.homework.find(entry => entry.id === created.body.id);
+  assert.equal(item.submission.attachment.name, 'Эссе.docx');
+  assert.equal(item.submission.attachment.size, content.length);
+  assert.equal(item.submission.attachment.storageName, undefined);
+  assert.doesNotMatch(JSON.stringify(teacher.body), new RegExp(storageName));
+
+  const downloadPath = `/api/workspace/homework/${created.body.id}/attachments/${item.submission.attachment.id}`;
+  const file = await api.get(downloadPath).set(auth(users.teacher)).buffer(true).parse((res, done) => {
+    const chunks = [];
+    res.on('data', chunk => chunks.push(chunk));
+    res.on('end', () => done(null, Buffer.concat(chunks)));
+  }).expect(200);
+  assert.deepEqual(file.body, content);
+  await api.get(downloadPath).set(auth(users.otherTeacher)).expect(404);
+  const link = await api.post(`${downloadPath}/link`).set(auth(users.student)).expect(200);
+  assert.match(link.body.url, /^\/api\/files\//);
+
+  // Повторная отправка отклоняется, и новый файл тоже не остаётся на диске.
+  const filesAfter = (await readdir(homeworkUploadDir)).length;
+  await api.post(path).set(auth(users.student))
+    .attach('attachment', content, { filename: 'again.txt', contentType: 'text/plain' }).expect(409);
+  assert.equal((await readdir(homeworkUploadDir)).length, filesAfter);
+  await unlink(join(homeworkUploadDir, storageName));
+});
+
 test('profile photo is validated, shown to the linked teacher and can be removed', async () => {
   // Минимальный валидный PNG 1×1.
   const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
