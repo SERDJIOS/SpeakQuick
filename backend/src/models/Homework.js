@@ -1,9 +1,11 @@
 import mongoose from 'mongoose';
-import { fileAttachmentSchema } from './FileAttachment.js';
+import { attachmentSchema } from './Attachment.js';
 import { homeworkSubmissionSchema } from './HomeworkSubmission.js';
 
 export const HOMEWORK_STATUSES = ['assigned', 'submitted', 'reviewed'];
 export const HOMEWORK_TYPES = ['homework', 'classwork'];
+
+export { attachmentSchema as homeworkAttachmentSchema } from './Attachment.js';
 
 const homeworkSchema = new mongoose.Schema({
   teacher: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
@@ -14,7 +16,7 @@ const homeworkSchema = new mongoose.Schema({
   dueAt: { type: Date, default: null },
   resourceUrl: { type: String, default: null, maxlength: 2048 },
   zoomUrl: { type: String, default: null, maxlength: 2048 },
-  attachment: { type: fileAttachmentSchema, default: undefined },
+  attachment: { type: attachmentSchema, default: undefined },
   status: { type: String, enum: HOMEWORK_STATUSES, default: 'assigned' },
   submission: { type: homeworkSubmissionSchema, default: undefined },
 }, { timestamps: true, autoCreate: false, autoIndex: false });
