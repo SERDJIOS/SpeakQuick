@@ -17,7 +17,8 @@ const ICONS = { bookings: CalendarPlus, lessons: CalendarClock, payments: Wallet
 const LOCALIZED = ['assigned', 'submitted', 'reviewed', 'material_shared'];
 
 // Уведомления в том же виде, что и список заданий: фильтры с числами и карточки с одной понятной кнопкой.
-export function NotificationList({ notifications, loading, teacher, formatTime, onOpen, onRead, onReadAll, onDismiss, onDismissAll }) {
+// fresh — уведомления, которые были новыми, когда раздел открыли: они уже прочитаны, но остаются выделенными.
+export function NotificationList({ notifications, fresh = new Set(), loading, teacher, formatTime, onOpen, onRead, onReadAll, onDismiss, onDismissAll }) {
   const { t } = useI18n();
   const [filter, setFilter] = useState('all');
   const unread = notifications.filter(item => !item.readAt).length;
@@ -65,7 +66,7 @@ export function NotificationList({ notifications, loading, teacher, formatTime, 
         const Icon = ICONS[category];
         const { title, message } = text(item);
         const main = action(item);
-        return <li key={item.id} className={`hw-card nt-card ${item.readAt ? 'is-read' : 'is-unread'}`}>
+        return <li key={item.id} className={`hw-card nt-card ${item.readAt && !fresh.has(item.id) ? 'is-read' : 'is-unread'}`}>
           <span className="nt-icon" aria-hidden="true"><Icon size={19} /></span>
           <div className="hw-card-main">
             <h3>{title}</h3>

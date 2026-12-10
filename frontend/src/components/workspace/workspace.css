@@ -1487,3 +1487,50 @@
   .hd-btn, .hd-icon-btn, .hd-grades label { transition: none; }
   .hd-btn:hover:not(:disabled) { transform: none; }
 }
+
+/* Список учеников в «Домашней работе»: число ответов на проверку выделено. */
+.hws-review { color: #08995A; font-weight: 700; }
+
+/* ---------- История ученика: шапка, сводка цифрами, задания и материалы ---------- */
+.sh-head { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 4px 0 8px; }
+.sh-name { display: grid; flex: 1 1 220px; gap: 6px; min-width: 0; }
+.sh-head .hd-title { font-size: clamp(26px, 3.4vw, 38px); }
+.sh-actions { flex: 0 0 auto; }
+.sh-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; }
+/* Плитки сводки ниже главных: крупное число вместо названия раздела. */
+.sh-stats .workspace-tile.signal-card { height: 168px; }
+.sh-stats .signal-card-face { gap: 12px; padding: 18px; }
+.sh-stats .workspace-tile .signal-card-value { min-height: 0; font-size: 40px; line-height: 1; }
+.sh-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.sh-item { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; width: 100%; padding: 12px 12px 12px 14px; border: 1px solid #EDEDED; border-radius: 10px; color: inherit; background: #FAFAFA; font: inherit; text-align: left; cursor: pointer; transition: border-color 160ms ease, background-color 160ms ease; }
+.sh-item:hover { border-color: #0FD680; background: #FFFFFF; }
+.sh-item:focus-visible { outline: 2px solid #0FD680; outline-offset: 2px; }
+.sh-type { padding: 4px 8px; border-radius: 6px; color: #333333; background: #EDEDED; font: 500 11px/1.2 'IBM Plex Mono', monospace; text-transform: uppercase; white-space: nowrap; }
+.sh-type.is-classwork { color: #0A6B42; background: #E3FAEF; }
+.sh-item-main { display: grid; gap: 4px; min-width: 0; }
+.sh-item-main strong { overflow: hidden; color: #111111; font-size: 15px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.sh-item-main small { display: flex; flex-wrap: wrap; gap: 4px 12px; color: #6B6B6B; font-size: 13px; }
+.sh-item-main small span { display: inline-flex; align-items: center; gap: 4px; }
+.sh-item-side { display: inline-flex; align-items: center; gap: 8px; color: #8A8A8A; }
+.sh-empty { display: flex; align-items: center; gap: 10px; margin: 0; color: #6B6B6B; }
+.sh-material { display: grid; gap: 8px; }
+.sh-material-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.sh-material-head strong { overflow: hidden; color: #111111; font-size: 15px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.sh-material-head small { flex: none; color: #6B6B6B; font: 500 12px 'IBM Plex Mono', monospace; }
+@media (max-width: 760px) {
+  .sh-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sh-stats .workspace-tile.signal-card { height: 140px; }
+  .sh-actions { flex: 1 1 100%; }
+}
+@media (max-width: 600px) {
+  .sh-item { grid-template-columns: minmax(0, 1fr) auto; }
+  .sh-type { grid-column: 1 / -1; justify-self: start; }
+  .sh-item-main strong { display: -webkit-box; overflow: hidden; white-space: normal; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+  .sh-item-side .hd-status, .sh-item-side .hd-grade { font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sh-item { transition: none; }
+}
+
+/* «Классная работа» ученика: материалы от учителя под списком классных заданий. */
+.classwork-materials { display: grid; gap: 10px; margin-top: 28px; }

@@ -55,17 +55,14 @@ function GroupEditor({ group, contacts, onSaved, onCancel }) {
   </form>;
 }
 
-// Две отдельные отправки: задание (с ответом и проверкой) и материал (файл, ссылка, запись — без ответа).
+// Одна кнопка в строке ученика или группы — отправить задание.
 function SendActions({ target, name, disabled, onSend }) {
   const { t } = useI18n();
-  return <>
-    <button type="button" className="hw-card-open" disabled={disabled} onClick={() => onSend(target, 'homework')} aria-label={t('people.sendHomeworkTo', { name })}>{t('people.homework')}</button>
-    <button type="button" className="hw-card-open is-quiet" disabled={disabled} onClick={() => onSend(target, 'material')} aria-label={t('people.sendMaterialTo', { name })}>{t('people.material')}</button>
-  </>;
+  return <button type="button" className="hw-card-open" disabled={disabled} onClick={() => onSend(target, 'homework')} aria-label={t('people.sendHomeworkTo', { name })}>{t('people.homework')}</button>;
 }
 
 // Раздел учителя «Ученики / Группы» в том же виде, что задания и уведомления:
-// вкладки с числами, одно действие справа и карточки с кнопками «Задание» и «Материал».
+// вкладки с числами, одно действие справа и карточки с кнопкой «Задание».
 // Заявки: ученики зарегистрировались сами, учитель добавляет их одной кнопкой.
 function StudentRequests({ requests, onChanged, onError }) {
   const { t, language } = useI18n();
@@ -105,7 +102,7 @@ export function TeacherPeople({ contacts, requests = [], groups, materials = [],
   // null — редактор закрыт, 'new' — новая группа, иначе id редактируемой группы.
   const [editing, setEditing] = useState(null);
   const [error, setError] = useState('');
-  // Режим удаления: в строках вместо «Задание / Материал» появляется красная кнопка «Удалить».
+  // Режим удаления: в строках вместо «Задание» появляется красная кнопка «Удалить».
   const [removing, setRemoving] = useState(false);
   const byId = new Map(contacts.map(contact => [contact.id, contact]));
   const tabs = [['students', t('people.students'), contacts.length + requests.length], ['groups', t('people.groups'), groups.length], ['materials', t('workspace.materials'), groupCopies(materials).length]];
