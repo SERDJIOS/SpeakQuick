@@ -78,12 +78,20 @@ export const markPackagePaid = asyncHandler(async (req, res) => {
   await lessonPackages.markPackagePaid(req.user, req.params.id);
   res.status(204).send();
 });
+export const finishPackage = asyncHandler(async (req, res) => {
+  await lessonPackages.finishPackage(req.user, req.params.id);
+  res.status(204).send();
+});
 export const deletePackage = asyncHandler(async (req, res) => {
   await lessonPackages.deletePackage(req.user, req.params.id);
   res.status(204).send();
 });
 export const updateLessonStatus = asyncHandler(async (req, res) => {
   await workspace.updateLessonStatus(req.user, req.params.id, req.body?.status);
+  res.status(204).send();
+});
+export const correctLessonStatus = asyncHandler(async (req, res) => {
+  await workspace.correctLessonStatus(req.user, req.params.id, req.body?.status);
   res.status(204).send();
 });
 export const assignHomework = asyncHandler(async (req, res) => {

@@ -212,6 +212,34 @@ export async function updateLessonStatus(teacher, lessonId, status) {
   publishWorkspaceUpdate([teacher.id, lesson.student.toString()]);
 }
 
+// Исправление ошибочной отметки: проведённый урок становится отменённым и возвращается на свой абонемент,
+// отменённый — проведённым и списывается, как обычная отметка. Ученику письмо не отправляем, чтобы не путать.
+export async function correctLessonStatus(teacher, lessonId, status) {
+  requireObjectId(lessonId);
+  const from = { cancelled: 'completed', completed: 'cancelled' }[status];
+  if (!from) throw new ApiError(400, 'Select completed or cancelled status.');
+  const lesson = await mongoose.connection.transaction(async session => {
+    const current = await Lesson.findOne({ _id: lessonId, teacher: teacher.id, status: from }, null, { session });
+    if (!current) throw new ApiError(409, 'This lesson is unavailable or its status has already changed.');
+    if (status === 'cancelled') {
+      if (current.package) {
+        // Урок возвращается на абонемент; если абонемент закрывали вручную, он снова открыт.
+        await LessonPackage.updateOne(
+          { _id: current.package, lessonsUsed: { $gt: 0 } },
+          { $inc: { lessonsUsed: -1 }, $set: { finishedAt: null } },
+          { session },
+        );
+      }
+      current.set({ status, completedAt: null, package: null });
+    } else {
+      current.set({ status, completedAt: new Date(), package: await consumeLesson(current.teacher, current.student, session) });
+    }
+    await current.save({ session });
+    return current;
+  });
+  publishWorkspaceUpdate([teacher.id, lesson.student.toString()]);
+}
+
 export async function linkStudent(teacher, email) {
   const student = await User.findOne({ email: requireEmail(email), role: 'student' });
   if (!student) throw new ApiError(404, 'No registered student with this email.');

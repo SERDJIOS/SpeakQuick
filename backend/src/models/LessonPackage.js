@@ -15,6 +15,8 @@ const lessonPackageSchema = new mongoose.Schema({
   currency: { type: String, enum: PACKAGE_CURRENCIES, default: 'EUR' },
   status: { type: String, enum: PACKAGE_STATUSES, default: 'pending' },
   paidAt: { type: Date, default: null },
+  // Учитель закрыл абонемент вручную: оставшиеся уроки засчитаны, даже если их не отмечали в календаре.
+  finishedAt: { type: Date, default: null },
   note: { type: String, default: null, maxlength: 200 },
   // Абонемент, на который записались с сайта, помнит курс; созданный учителем вручную — нет.
   source: { type: String, enum: PACKAGE_SOURCES, default: 'teacher' },

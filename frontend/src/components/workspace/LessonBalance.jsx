@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { AlertCircle, BadgeCheck, Landmark, Plus, Ticket, Trash2, X } from 'lucide-react';
+import { AlertCircle, BadgeCheck, CheckCheck, ChevronDown, Landmark, Plus, Ticket, Trash2, X } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { apiRequest } from '../../services/api.js';
 import { Avatar } from '../profile/Avatar.jsx';
@@ -9,7 +9,6 @@ import './lesson-balance.css';
 
 const CURRENCIES = ['EUR', 'USD', 'GBP', 'RUB'];
 const PACKAGE_SIZES = [4, 8, 12, 16];
-const VISIBLE_PACKAGES = 3;
 
 function PackageForm({ contacts, defaultStudentId = '', onClose, onSaved }) {
   const { t } = useI18n();
@@ -63,6 +62,56 @@ function PackageForm({ contacts, defaultStudentId = '', onClose, onSaved }) {
   </div>;
 }
 
+// Сумма неоплаченных абонементов; если у какого-то нет цены, сумму не показываем вовсе, чтобы не занизить её.
+function invoiceTotal(pending, formatPrice) {
+  if (!pending.length || pending.some(item => item.price == null)) return null;
+  const byCurrency = pending.reduce((sums, item) => ({ ...sums, [item.currency]: (sums[item.currency] || 0) + item.price }), {});
+  return Object.entries(byCurrency).map(([currency, price]) => formatPrice({ currency, price })).join(' + ');
+}
+
+// Один блок вместо трёх предупреждений: сколько уроков не оплачено, выставлен ли на них счёт и что сделать.
+function PaymentDue({ balance, teacher, formatPrice, onAddPackage, onPay }) {
+  const { language, t } = useI18n();
+  const plural = new Intl.PluralRules(language);
+  const lessons = count => t(`balance.lessons.${plural.select(count)}`, { count });
+  const done = balance.unpaidLessons;
+  const planned = Math.max(0, balance.scheduled - balance.remaining);
+  const owed = done + planned;
+  const pending = balance.packages.filter(item => item.status === 'pending');
+  const invoiced = balance.awaitingPayment;
+  const amount = invoiceTotal(pending, formatPrice);
+  const missing = Math.max(0, owed - invoiced);
+  if (!owed && !invoiced) return null;
+
+  const breakdown = owed > 0 && <p className="balance-owe-sub">{[
+    done > 0 && t('balance.oweDone', { count: done }),
+    planned > 0 && t('balance.owePlanned', { count: planned }),
+  ].filter(Boolean).join(' · ')}</p>;
+
+  if (!teacher) {
+    return <div className="balance-owe" role="status">
+      {invoiced > 0 ? <div className="balance-owe-row">
+        <strong className="balance-owe-title"><AlertCircle size={17} />{amount ? t('balance.toPay', { amount, lessons: lessons(invoiced) }) : t('balance.toPayNoAmount', { lessons: lessons(invoiced) })}</strong>
+        <button type="button" className="balance-pay is-student" onClick={() => onPay({ amount, packageName: lessons(invoiced) })}><Landmark size={15} aria-hidden="true" />{t('payment.pay')}</button>
+      </div> : <strong className="balance-owe-title"><AlertCircle size={17} />{t('balance.oweTitle', { lessons: lessons(owed) })}</strong>}
+      {invoiced > 0 ? missing > 0 && <p className="balance-owe-sub">{t('balance.withoutInvoice', { lessons: lessons(missing) })}</p>
+        : <>{breakdown}<p className="balance-owe-sub">{t('balance.waitInvoice')}</p></>}
+    </div>;
+  }
+
+  return <div className="balance-owe" role="status">
+    <strong className="balance-owe-title"><AlertCircle size={17} />{owed > 0 ? t('balance.oweTitle', { lessons: lessons(owed) }) : t('balance.invoicedAhead', { lessons: lessons(invoiced) })}</strong>
+    {breakdown}
+    <div className="balance-owe-row balance-owe-next">
+      <p>
+        {invoiced > 0 && <span>{amount ? t('balance.invoiced', { lessons: lessons(invoiced), amount }) : t('balance.invoicedNoAmount', { lessons: lessons(invoiced) })} </span>}
+        {invoiced === 0 ? t('balance.noInvoice', { lessons: lessons(owed) }) : missing > 0 ? t('balance.needPackage', { lessons: lessons(missing) }) : t('balance.invoiceCovers')}
+      </p>
+      {missing > 0 && <button type="button" className="balance-pay" onClick={onAddPackage}><Plus size={15} />{t('balance.addPackage')}</button>}
+    </div>
+  </div>;
+}
+
 function BalanceCard({ balance, teacher, onAddPackage, onSaved }) {
   const { language, t } = useI18n();
   const [expanded, setExpanded] = useState(false);
@@ -72,21 +121,52 @@ function BalanceCard({ balance, teacher, onAddPackage, onSaved }) {
   const dateFormatter = new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short', year: 'numeric' });
   const formatPrice = item => item.price == null ? null
     : new Intl.NumberFormat(language, { style: 'currency', currency: item.currency, maximumFractionDigits: 2 }).format(item.price);
-  const packages = expanded ? balance.packages : balance.packages.slice(0, VISIBLE_PACKAGES);
-  const shortage = balance.scheduled - balance.remaining;
+  // Использованные абонементы свёрнуты: на виду только те, что ждут оплаты или ещё идут.
+  const isUsed = item => item.status === 'paid' && item.lessonsUsed >= item.lessonsTotal;
+  const current = balance.packages.filter(item => !isUsed(item));
+  const used = balance.packages.filter(isUsed);
 
   const act = async (item, action) => {
     if (action === 'delete' && !window.confirm(t('balance.confirmDelete', { count: item.lessonsTotal }))) return;
+    if (action === 'finish' && !window.confirm(t('balance.confirmFinish', { count: item.lessonsTotal, left: item.lessonsTotal - item.lessonsUsed }))) return;
     setError('');
     setBusy(item.id);
     try {
-      await apiRequest(action === 'paid' ? `/workspace/packages/${item.id}/paid` : `/workspace/packages/${item.id}`, { method: action === 'paid' ? 'PATCH' : 'DELETE' });
+      const path = action === 'delete' ? `/workspace/packages/${item.id}` : `/workspace/packages/${item.id}/${action}`;
+      await apiRequest(path, { method: action === 'delete' ? 'DELETE' : 'PATCH' });
       await onSaved();
     } catch (error) {
       setError(error.message);
     } finally {
       setBusy(null);
     }
+  };
+
+  const renderPackage = item => {
+            const left = item.lessonsTotal - item.lessonsUsed;
+            const state = item.status === 'pending' ? 'pending' : left > 0 ? 'active' : 'finished';
+            const name = item.source === 'trial'
+              ? t('balance.trialPackage', { language: t('landing.' + item.course?.language) })
+              : `${item.course ? `${t('landing.' + item.course.language)} ${item.course.format ? `· ${t(`courses.${item.course.format}Title`)}` : item.course.level ?? ''} · ` : ''}${t('balance.packageOf', { count: item.lessonsTotal })}`;
+            return <li key={item.id} className={`balance-package ${state}`}>
+              <div className="balance-package-title">
+                <strong>{name}</strong>
+                <span className={`balance-badge ${state}`}>{t(`balance.state.${state}`)}</span>
+              </div>
+              <small>{[formatPrice(item), item.status === 'paid' ? t('balance.paidOn', { date: dateFormatter.format(new Date(item.paidAt)) }) : t(item.source === 'purchase' || item.source === 'trial' ? 'balance.orderedOn' : 'balance.createdOn', { date: dateFormatter.format(new Date(item.createdAt)) }), item.finishedAt && t('balance.finishedOn', { date: dateFormatter.format(new Date(item.finishedAt)) }), item.note].filter(Boolean).join(' · ')}</small>
+              <div className="balance-meter" role="img" aria-label={t('balance.usedOf', { used: item.lessonsUsed, total: item.lessonsTotal })}>
+                <span style={{ width: `${(item.lessonsUsed / item.lessonsTotal) * 100}%` }} />
+              </div>
+              <div className="balance-package-foot">
+                <span>{t('balance.usedOf', { used: item.lessonsUsed, total: item.lessonsTotal })}</span>
+                {!teacher && item.status === 'pending' && <button type="button" className="balance-pay is-student" onClick={() => setPaying({ amount: formatPrice(item), packageName: name })}><Landmark size={15} aria-hidden="true" />{t('payment.pay')}</button>}
+                {teacher && <span className="balance-package-actions">
+                  {item.status === 'pending' && <button type="button" className="balance-pay" disabled={busy === item.id} onClick={() => act(item, 'paid')}><BadgeCheck size={15} />{t('balance.markPaid')}</button>}
+                  {state === 'active' && <button type="button" className="balance-pay" disabled={busy === item.id} title={t('balance.finishHint')} onClick={() => act(item, 'finish')}><CheckCheck size={15} />{t('balance.finish')}</button>}
+                  {item.lessonsUsed === 0 && <button type="button" className="workspace-icon danger" disabled={busy === item.id} title={t('balance.delete')} aria-label={t('balance.delete')} onClick={() => act(item, 'delete')}><Trash2 size={15} /></button>}
+                </span>}
+              </div>
+            </li>;
   };
 
   return <article className="balance-card">
@@ -102,43 +182,16 @@ function BalanceCard({ balance, teacher, onAddPackage, onSaved }) {
           <div className="balance-stat"><dt>{t('balance.scheduled')}</dt><dd>{balance.scheduled}</dd></div>
           <div className="balance-stat"><dt>{t('balance.used')}</dt><dd>{balance.used + balance.unpaidLessons}</dd></div>
         </dl>
-        {/* Предупреждения показываются обоим: ученик видит, что пора оплатить, учитель — кого напомнить. */}
-        <ul className="balance-alerts">
-          {balance.awaitingPayment > 0 && <li className="pending"><AlertCircle size={15} />{t('balance.awaitingPayment', { count: balance.awaitingPayment })}</li>}
-          {balance.unpaidLessons > 0 && <li className="debt"><AlertCircle size={15} />{t('balance.unpaidLessons', { count: balance.unpaidLessons })}</li>}
-          {shortage > 0 && <li className="debt"><AlertCircle size={15} />{t('balance.shortage', { count: shortage })}</li>}
-        </ul>
+        <PaymentDue balance={balance} teacher={teacher} formatPrice={formatPrice}
+          onAddPackage={() => onAddPackage(balance.counterpart.id)} onPay={setPaying} />
       </div>
 
       {balance.packages.length ? <div className="balance-packages">
-        <ol>
-          {packages.map(item => {
-            const left = item.lessonsTotal - item.lessonsUsed;
-            const state = item.status === 'pending' ? 'pending' : left > 0 ? 'active' : 'finished';
-            const name = item.source === 'trial'
-              ? t('balance.trialPackage', { language: t('landing.' + item.course?.language) })
-              : `${item.course ? `${t('landing.' + item.course.language)} ${item.course.format ? `· ${t(`courses.${item.course.format}Title`)}` : item.course.level ?? ''} · ` : ''}${t('balance.packageOf', { count: item.lessonsTotal })}`;
-            return <li key={item.id} className={`balance-package ${state}`}>
-              <div className="balance-package-title">
-                <strong>{name}</strong>
-                <span className={`balance-badge ${state}`}>{t(`balance.state.${state}`)}</span>
-              </div>
-              <small>{[formatPrice(item), item.status === 'paid' ? t('balance.paidOn', { date: dateFormatter.format(new Date(item.paidAt)) }) : t(item.source === 'purchase' || item.source === 'trial' ? 'balance.orderedOn' : 'balance.createdOn', { date: dateFormatter.format(new Date(item.createdAt)) }), item.note].filter(Boolean).join(' · ')}</small>
-              <div className="balance-meter" role="img" aria-label={t('balance.usedOf', { used: item.lessonsUsed, total: item.lessonsTotal })}>
-                <span style={{ width: `${(item.lessonsUsed / item.lessonsTotal) * 100}%` }} />
-              </div>
-              <div className="balance-package-foot">
-                <span>{t('balance.usedOf', { used: item.lessonsUsed, total: item.lessonsTotal })}</span>
-                {!teacher && item.status === 'pending' && <button type="button" className="balance-pay is-student" onClick={() => setPaying({ amount: formatPrice(item), packageName: name })}><Landmark size={15} aria-hidden="true" />{t('payment.pay')}</button>}
-                {teacher && <span className="balance-package-actions">
-                  {item.status === 'pending' && <button type="button" className="balance-pay" disabled={busy === item.id} onClick={() => act(item, 'paid')}><BadgeCheck size={15} />{t('balance.markPaid')}</button>}
-                  {item.lessonsUsed === 0 && <button type="button" className="workspace-icon danger" disabled={busy === item.id} title={t('balance.delete')} aria-label={t('balance.delete')} onClick={() => act(item, 'delete')}><Trash2 size={15} /></button>}
-                </span>}
-              </div>
-            </li>;
-          })}
-        </ol>
-        {balance.packages.length > VISIBLE_PACKAGES && <button type="button" className="balance-more" onClick={() => setExpanded(!expanded)}>{t(expanded ? 'balance.showLess' : 'balance.showAll', { count: balance.packages.length })}</button>}
+        {current.length > 0 ? <ol>{current.map(renderPackage)}</ol> : <p className="balance-packages-none">{t('balance.noCurrent')}</p>}
+        {used.length > 0 && <button type="button" className="balance-more" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+          <ChevronDown size={16} className={expanded ? 'is-open' : ''} aria-hidden="true" /><span className="balance-more-label" data-text={t(expanded ? 'balance.hideUsed' : 'balance.showUsed')}>{t(expanded ? 'balance.hideUsed' : 'balance.showUsed')}</span>
+        </button>}
+        {expanded && <ol className="balance-packages-used">{used.map(renderPackage)}</ol>}
       </div> : <div className="balance-packages-empty"><Ticket size={20} /><p>{t(teacher ? 'balance.noPackagesTeacher' : 'balance.noPackagesStudent')}</p></div>}
     </div>
     {error && <p className="workspace-error" role="alert">{error}</p>}

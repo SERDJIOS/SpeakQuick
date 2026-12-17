@@ -13,7 +13,7 @@ const objectId = value => new mongoose.Types.ObjectId(value);
 
 export const packageView = item => ({
   id: item._id.toString(), lessonsTotal: item.lessonsTotal, lessonsUsed: item.lessonsUsed,
-  price: item.price, currency: item.currency, status: item.status, paidAt: item.paidAt,
+  price: item.price, currency: item.currency, status: item.status, paidAt: item.paidAt, finishedAt: item.finishedAt || null,
   note: item.note || null, createdAt: item.createdAt,
   source: item.source || 'teacher',
   course: item.course ? { language: item.course.language, level: item.course.level ?? null, track: item.course.track ?? null, format: item.course.format ?? null } : null,
@@ -107,6 +107,24 @@ export async function markPackagePaid(teacher, packageId) {
     return updated;
   });
   publishWorkspaceUpdate([teacher.id, lessonPackage.student.toString()]);
+}
+
+// Учитель закрывает оплаченный абонемент целиком, когда уроки провели, но не отметили на сайте.
+// Все оставшиеся уроки засчитываются проведёнными, остаток ученика уменьшается на столько же.
+export async function finishPackage(teacher, packageId) {
+  requireObjectId(packageId);
+  const current = await LessonPackage.findOne(
+    { _id: packageId, teacher: teacher.id, status: 'paid', $expr: { $lt: ['$lessonsUsed', '$lessonsTotal'] } },
+  ).lean();
+  if (!current) throw new ApiError(409, 'This package is unavailable, not paid yet or already finished.');
+  // Условие на lessonsUsed защищает от одновременной отметки урока в календаре.
+  const updated = await LessonPackage.findOneAndUpdate(
+    { _id: current._id, lessonsUsed: current.lessonsUsed },
+    { $set: { lessonsUsed: current.lessonsTotal, finishedAt: new Date() } },
+    { new: true },
+  );
+  if (!updated) throw new ApiError(409, 'This package changed just now. Please try again.');
+  publishWorkspaceUpdate([teacher.id, updated.student.toString()]);
 }
 
 export async function deletePackage(teacher, packageId) {

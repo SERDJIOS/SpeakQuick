@@ -21,6 +21,7 @@ workspaceRouter.delete('/groups/:id', roleMiddleware('teacher', 'admin'), contro
 workspaceRouter.get('/lessons', controller.getLessons);
 workspaceRouter.post('/lessons', roleMiddleware('teacher', 'admin'), controller.createLesson);
 workspaceRouter.patch('/lessons/:id/status', roleMiddleware('teacher', 'admin'), controller.updateLessonStatus);
+workspaceRouter.patch('/lessons/:id/correction', roleMiddleware('teacher', 'admin'), controller.correctLessonStatus);
 // Абонементы заводит и отмечает оплаченными учитель; ученик видит свой баланс в workspace.
 workspaceRouter.post('/packages', roleMiddleware('teacher', 'admin'), controller.createPackage);
 // Запись на курс со страницы курса; новые ученики записываются сразу при регистрации.
@@ -28,6 +29,7 @@ workspaceRouter.post('/purchases', roleMiddleware('student'), controller.purchas
 // Пробный урок со скидкой для уже зарегистрированного ученика; новые ученики записываются при регистрации.
 workspaceRouter.post('/trial', roleMiddleware('student'), controller.bookTrial);
 workspaceRouter.patch('/packages/:id/paid', roleMiddleware('teacher', 'admin'), controller.markPackagePaid);
+workspaceRouter.patch('/packages/:id/finish', roleMiddleware('teacher', 'admin'), controller.finishPackage);
 workspaceRouter.delete('/packages/:id', roleMiddleware('teacher', 'admin'), controller.deletePackage);
 // Авторизация выполняется до разбора multipart, чтобы посторонние не могли загружать файлы.
 workspaceRouter.post('/homework', roleMiddleware('teacher', 'admin'), homeworkUpload.single('attachment'), controller.assignHomework);

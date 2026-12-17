@@ -84,7 +84,6 @@
 .balance-pay:hover:not(:disabled) { border-color: #0FD680; color: #111111; background: #0FD680; }
 .balance-pay:disabled, .balance-package-actions .workspace-icon:disabled { opacity: .5; cursor: wait; }
 .balance-more { justify-self: start; padding: 6px 0; color: #333333; background: transparent; font-size: 13px; font-weight: 600; cursor: pointer; }
-.balance-more:hover { text-decoration: underline; }
 .balance-packages-empty { display: flex; align-items: center; gap: 12px; padding: 20px; border: 1px dashed #E5E5E5; border-radius: 8px; color: #595959; }
 .learning-workspace .balance-packages-empty p { margin: 0; font-size: 14px; }
 
@@ -112,7 +111,6 @@
 @media (hover: hover) {
   .balance-card:hover { border-color: #0FD680; box-shadow: 0 24px 46px #0FD68026; }
 }
-.balance-more:hover { color: #0FD680; text-decoration: none; }
 .package-sizes button:hover { border-color: #0FD680; color: #0FD680; }
 .package-sizes button.active:hover { color: #111111; }
 .balance-meter span { background: linear-gradient(90deg, #087C4A, #0FD680); }
@@ -143,3 +141,48 @@
   .pay-amount strong { font-size: 28px; }
   .pay-copy { width: 36px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
 }
+
+/* Один блок об оплате вместо трёх предупреждений. */
+.balance-owe { display: grid; gap: 4px; margin-top: 12px; padding: 14px 14px 14px 16px; border-left: 3px solid #E0A100; border-radius: 8px; color: #8A5A00; background: #FFF4D6; }
+.balance-owe-title { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; }
+.balance-owe-title svg { flex-shrink: 0; }
+.balance-owe-sub { margin: 0 0 0 25px; font-size: 13px; font-weight: 600; }
+.balance-owe-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.balance-owe-next { margin-top: 8px; padding-top: 10px; border-top: 1px solid #F0D99A; }
+.balance-owe-next p { margin: 0; color: #5C3D00; font-size: 13px; line-height: 1.45; }
+.balance-owe .balance-pay { flex-shrink: 0; }
+@media (max-width: 520px) {
+  .balance-owe-row { flex-wrap: wrap; }
+  .balance-owe-row .balance-pay { margin-left: 25px; }
+}
+
+/* Использованные абонементы свёрнуты под кнопкой. */
+.balance-more { display: inline-flex; align-items: center; gap: 6px; }
+.balance-more svg { transition: transform 200ms ease; }
+.balance-more svg.is-open { transform: rotate(180deg); }
+.balance-packages-none { margin: 0; padding: 14px 16px; border: 1px dashed #D9D9D9; border-radius: 8px; color: #595959; font-size: 13px; }
+@media (prefers-reduced-motion: reduce) { .balance-more svg { transition: none; } }
+
+/* «Показать больше»: зелёная копия надписи лежит поверх и открывается слева направо. Никакого фона и теней. */
+.balance-more, .balance-more:hover, .balance-more:focus-visible { color: #333333; background: transparent; text-decoration: none; text-shadow: none; box-shadow: none; }
+/* Общий серый блик кнопок сайта здесь не нужен: у текстовой кнопки он выглядит как тень за буквами. */
+.balance-card .balance-more::before, .balance-card .balance-more:hover::before { content: none; display: none; animation: none; }
+.balance-more-label { position: relative; display: inline-block; white-space: nowrap; }
+.balance-more-label::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  color: #0FD680;
+  white-space: nowrap;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 450ms cubic-bezier(.2, .8, .2, 1);
+  pointer-events: none;
+}
+.balance-more:hover .balance-more-label::after, .balance-more:focus-visible .balance-more-label::after { clip-path: inset(0 0 0 0); }
+.balance-more svg { color: #333333; transition: transform 200ms ease, color 200ms ease; }
+.balance-more:hover svg, .balance-more:focus-visible svg { color: #0FD680; }
+/* Пока курсор на кнопке, вся карточка не подсвечивается. */
+@media (hover: hover) {
+  .balance-card:has(.balance-more:hover) { border-color: #E5E5E5; box-shadow: none; }
+}
+@media (prefers-reduced-motion: reduce) { .balance-more-label::after { transition: none; } }

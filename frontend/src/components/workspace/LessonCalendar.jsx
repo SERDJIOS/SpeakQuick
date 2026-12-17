@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, ArrowUpRight, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, Plus, Video, X } from 'lucide-react';
+import { AlertCircle, ArrowUpRight, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, Plus, Undo2, Video, X } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { apiRequest } from '../../services/api.js';
 import { LessonForm } from './LessonForm.jsx';
@@ -76,7 +76,16 @@ export function CalendarCard({ version, awaitingClose = 0, onOpen }) {
   const today = dayKey(new Date());
   const inMonth = lessons.filter(lesson => lesson.status !== 'cancelled' && new Date(lesson.startsAt).getMonth() === month.getMonth()).length;
 
-  return <button type="button" className="calendar-card" onClick={onOpen} aria-label={t('calendar.open')}>
+  // На телефоне календарь открывается с короткой паузой, чтобы было видно, как выросла нажатая цифра.
+  const pointerType = useRef('mouse');
+  const open = () => {
+    const touch = pointerType.current !== 'mouse';
+    pointerType.current = 'mouse';
+    if (touch) setTimeout(onOpen, 260);
+    else onOpen();
+  };
+
+  return <button type="button" className="calendar-card" onPointerDown={event => { pointerType.current = event.pointerType; }} onClick={open} aria-label={t('calendar.open')}>
     <span className="calendar-card-head">
       <small>{t('calendar.label')}</small>
       <strong>{new Intl.DateTimeFormat(language, { month: 'long', year: 'numeric' }).format(month)}</strong>
@@ -175,6 +184,24 @@ export function CalendarWindow({ teacher, contacts = [], balances = [], version,
       setBusyLesson(null);
     }
   };
+  // Исправление ошибочной отметки: проведённый урок возвращается на абонемент, отменённый засчитывается.
+  const correctLesson = async (lesson, status) => {
+    const date = new Intl.DateTimeFormat(language, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(lesson.startsAt));
+    const question = status === 'cancelled'
+      ? t('calendar.confirmNotHeld', { date }) + (lesson.paidFromPackage ? ' ' + t('calendar.confirmRefund') : '')
+      : t('calendar.confirmHeld', { date });
+    if (!window.confirm(question)) return;
+    setActionError('');
+    setBusyLesson(lesson.id);
+    try {
+      await apiRequest(`/workspace/lessons/${lesson.id}/correction`, { method: 'PATCH', body: { status } });
+      await onSaved();
+    } catch (error) {
+      setActionError(error.message);
+    } finally {
+      setBusyLesson(null);
+    }
+  };
   const balanceHint = lesson => {
     if (!teacher) return null;
     const balance = balances.find(item => item.counterpart.id === lesson.student?.id);
@@ -261,6 +288,8 @@ export function CalendarWindow({ teacher, contacts = [], balances = [], version,
                   {lesson.notes && <p>{lesson.notes}</p>}
                   {lesson.status === 'completed' && <span className={`calendar-lesson-balance ${lesson.paidFromPackage ? '' : 'empty'}`}>{t(lesson.paidFromPackage ? 'calendar.fromPackage' : 'calendar.withoutPackage')}</span>}
                   {lesson.status === 'scheduled' && balanceHint(lesson)}
+                  {teacher && lesson.status === 'completed' && <button type="button" className="calendar-fix" disabled={busyLesson === lesson.id} onClick={() => correctLesson(lesson, 'cancelled')}><Undo2 size={14} />{t('calendar.notHeld')}</button>}
+                  {teacher && lesson.status === 'cancelled' && startsAt <= new Date() && <button type="button" className="calendar-fix" disabled={busyLesson === lesson.id} onClick={() => correctLesson(lesson, 'completed')}><Check size={14} />{t('calendar.wasHeld')}</button>}
                 </div>
                 <div className="calendar-lesson-actions">
                   {lesson.zoomUrl && lesson.status === 'scheduled' && <a href={lesson.zoomUrl} target="_blank" rel="noreferrer" className="workspace-icon" title={t('schedule.openZoom')} aria-label={t('schedule.openZoom')}><Video size={17} /></a>}

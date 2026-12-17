@@ -1381,3 +1381,54 @@ p { color: #595959; line-height: 1.55; }
 .auth-course-summary { display: grid; gap: 4px; padding: 16px 18px; border: 1px solid #E5E5E5; border-left: 4px solid #0FD680; border-radius: 8px; background: #FFFFFF; }
 .auth-course-summary strong { color: #111111; font-size: 17px; }
 .auth-course-summary span { color: #595959; font: 13px/1.4 'IBM Plex Mono', monospace; }
+
+/* ---------- Зелёные кнопки действий: один вид на всём сайте ----------
+   Прямоугольник со скруглением 8px. При наведении две чёрные «шторки» — сверху и снизу —
+   сходятся к середине, кнопка становится чёрной, надпись — белой. На телефоне то же самое включает касание (класс
+   is-tapped из utils/tap-feedback.js). У компонентов свои
+   скругления и цвета наведения с высоким приоритетом, поэтому они закреплены через !important. */
+:is(.button.primary, .button-dark, .landing-hero .button-light, .trial-offer-cta, .balance-pay, .schedule-add,
+  .assignment-send, .hw-create, .people-accept, .hd-btn.is-primary) {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 8px !important;
+}
+:is(.button.primary, .button-dark, .landing-hero .button-light, .trial-offer-cta, .balance-pay, .schedule-add,
+  .assignment-send, .hw-create, .people-accept, .hd-btn.is-primary)::before { content: none !important; }
+:is(.button.primary, .button-dark, .landing-hero .button-light, .trial-offer-cta, .balance-pay, .schedule-add,
+  .assignment-send, .hw-create, .people-accept, .hd-btn.is-primary)::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(#111111, #111111) top / 100% 0 no-repeat,
+    linear-gradient(#111111, #111111) bottom / 100% 0 no-repeat;
+  transition: background-size 300ms cubic-bezier(.2, .8, .2, 1);
+  pointer-events: none;
+}
+@media (hover: hover) {
+  :is(.button.primary, .button-dark, .landing-hero .button-light, .trial-offer-cta, .balance-pay, .schedule-add,
+    .assignment-send, .hw-create, .people-accept, .hd-btn.is-primary):not(:disabled):not([aria-disabled="true"]):hover {
+    border-color: #111111 !important;
+    color: #FFFFFF !important;
+    box-shadow: none !important;
+    outline: 1px solid #111111;
+    outline-offset: -1px;
+    transform: none !important;
+  }
+  :is(.button.primary, .button-dark, .landing-hero .button-light, .trial-offer-cta, .balance-pay, .schedule-add,
+    .assignment-send, .hw-create, .people-accept, .hd-btn.is-primary):not(:disabled):not([aria-disabled="true"]):hover::after { background-size: 100% 51%, 100% 51%; }
+}
+:is(.button.primary, .button-dark, .landing-hero .button-light, .trial-offer-cta, .balance-pay, .schedule-add,
+  .assignment-send, .hw-create, .people-accept, .hd-btn.is-primary):is(:focus-visible, .is-tapped) {
+  border-color: #111111 !important;
+  color: #FFFFFF !important;
+}
+:is(.button.primary, .button-dark, .landing-hero .button-light, .trial-offer-cta, .balance-pay, .schedule-add,
+  .assignment-send, .hw-create, .people-accept, .hd-btn.is-primary):is(:focus-visible, .is-tapped)::after { background-size: 100% 51%, 100% 51%; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.button.primary, .button-dark, .landing-hero .button-light, .trial-offer-cta, .balance-pay, .schedule-add,
+    .assignment-send, .hw-create, .people-accept, .hd-btn.is-primary)::after { transition: none; }
+}

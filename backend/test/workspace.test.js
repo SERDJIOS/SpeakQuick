@@ -915,3 +915,89 @@ test('a self-registered student appears as a request; the teacher adds or declin
   await api.delete(`/api/workspace/students/${second}`).set(teacherAuth).expect(204);
   assert.ok(!(await requests()).includes(second));
 });
+
+test('teacher finishes a paid package by hand: all its lessons count as used, nothing else changes', async () => {
+  const teacherAuth = auth(users.teacher);
+  const rowOf = async () => (await api.get('/api/workspace').set(teacherAuth).expect(200)).body
+    .balances.find(item => item.counterpart.id === users.student.id);
+  const created = await api.post('/api/workspace/packages').set(teacherAuth)
+    .send({ studentId: users.student.id, lessonsTotal: 5, price: 70, currency: 'EUR' }).expect(201);
+  const path = `/api/workspace/packages/${created.body.id}/finish`;
+
+  // Неоплаченный абонемент закрыть нельзя: сначала оплата.
+  await api.patch(path).set(teacherAuth).expect(409);
+  await api.patch(`/api/workspace/packages/${created.body.id}/paid`).set(teacherAuth).expect(204);
+  const before = await rowOf();
+  const fresh = before.packages.find(item => item.id === created.body.id);
+  const left = fresh.lessonsTotal - fresh.lessonsUsed;
+  assert.ok(left > 0);
+
+  await api.patch(path).set(auth(users.student)).expect(403);
+  await api.patch(path).set(auth(users.otherTeacher)).expect(409);
+  await api.patch('/api/workspace/packages/not-an-id/finish').set(teacherAuth).expect(400);
+  await api.patch(path).set(teacherAuth).expect(204);
+
+  const after = await rowOf();
+  const finished = after.packages.find(item => item.id === created.body.id);
+  assert.equal(finished.lessonsUsed, 5);
+  assert.ok(finished.finishedAt);
+  assert.equal(after.remaining, before.remaining - left);
+  assert.equal(after.used, before.used + left);
+  // Повторно закрыть нельзя, удалить закрытый абонемент тоже.
+  await api.patch(path).set(teacherAuth).expect(409);
+  await api.delete(`/api/workspace/packages/${created.body.id}`).set(teacherAuth).expect(409);
+});
+
+test('a wrongly marked lesson is corrected: it goes back to its package, and a cancelled one can be marked held', async () => {
+  const teacherAuth = auth(users.teacher);
+  const registered = await api.post('/api/auth/register')
+    .send({ name: 'Vlad', email: 'vlad@example.test', password: 'Vlad-password-123!' }).expect(201);
+  const vlad = { id: registered.body.user.id };
+  await api.post('/api/workspace/students').set(teacherAuth).send({ email: 'vlad@example.test' }).expect(201);
+  const rowOf = async () => (await api.get('/api/workspace').set(teacherAuth).expect(200)).body
+    .balances.find(item => item.counterpart.id === vlad.id);
+  const lessonAt = async days => (await api.post('/api/workspace/lessons').set(teacherAuth)
+    .send({ studentId: vlad.id, startsAt: new Date(Date.now() + days * 86400000).toISOString(), durationMinutes: 45 }).expect(201)).body.id;
+  const mark = (id, status) => api.patch(`/api/workspace/lessons/${id}/status`).set(teacherAuth).send({ status }).expect(204);
+  const correct = (id, status, user = users.teacher) => api.patch(`/api/workspace/lessons/${id}/correction`).set(auth(user)).send({ status });
+
+  const pack = await api.post('/api/workspace/packages').set(teacherAuth).send({ studentId: vlad.id, lessonsTotal: 2, price: 28 }).expect(201);
+  await api.patch(`/api/workspace/packages/${pack.body.id}/paid`).set(teacherAuth).expect(204);
+  const first = await lessonAt(10); const second = await lessonAt(11); const extra = await lessonAt(12);
+  await mark(first, 'completed'); await mark(second, 'completed');
+  // Третий урок отмечен по ошибке: абонемент уже исчерпан, урок записан как проведённый без оплаты.
+  await mark(extra, 'completed');
+  let row = await rowOf();
+  assert.equal(row.used + row.unpaidLessons, 3);
+  assert.equal(row.unpaidLessons, 1);
+
+  await correct(extra, 'cancelled', users.student).expect(403);
+  await correct(extra, 'cancelled', users.otherTeacher).expect(409);
+  await correct(extra, 'scheduled').expect(400);
+  await correct(extra, 'cancelled').expect(204);
+  await correct(extra, 'cancelled').expect(409);
+  row = await rowOf();
+  assert.equal(row.used + row.unpaidLessons, 2);
+  assert.equal(row.unpaidLessons, 0);
+  assert.equal(row.packages[0].lessonsUsed, 2);
+
+  // Урок из абонемента возвращается на абонемент, даже если тот закрывали кнопкой «Закончен».
+  await correct(second, 'cancelled').expect(204);
+  row = await rowOf();
+  assert.equal(row.remaining, 1);
+  assert.equal(row.packages[0].lessonsUsed, 1);
+  await api.patch(`/api/workspace/packages/${pack.body.id}/finish`).set(teacherAuth).expect(204);
+  await correct(first, 'cancelled').expect(204);
+  row = await rowOf();
+  assert.equal(row.packages[0].lessonsUsed, 1);
+  assert.equal(row.packages[0].finishedAt, null);
+
+  // Обратная ошибка: отменённый урок отмечают проведённым, он снова списывается.
+  await correct(first, 'completed').expect(204);
+  row = await rowOf();
+  assert.equal(row.remaining, 0);
+  assert.equal(row.packages[0].lessonsUsed, 2);
+  // Запланированный урок так исправлять нельзя: для него обычная отметка.
+  const planned = await lessonAt(13);
+  await correct(planned, 'cancelled').expect(409);
+});
