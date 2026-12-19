@@ -18,6 +18,9 @@ const lessonPackageSchema = new mongoose.Schema({
   // Учитель закрыл абонемент вручную: оставшиеся уроки засчитаны, даже если их не отмечали в календаре.
   finishedAt: { type: Date, default: null },
   note: { type: String, default: null, maxlength: 200 },
+  // Учитель удалил абонемент: он больше нигде не показывается и не входит в баланс. Запись остаётся
+  // скрытой, чтобы уроки в календаре не стали «неоплаченными» и пробный урок нельзя было взять второй раз.
+  deletedAt: { type: Date, default: null },
   // Абонемент, на который записались с сайта, помнит курс; созданный учителем вручную — нет.
   source: { type: String, enum: PACKAGE_SOURCES, default: 'teacher' },
   course: {

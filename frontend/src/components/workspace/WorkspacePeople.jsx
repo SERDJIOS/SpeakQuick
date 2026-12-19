@@ -181,6 +181,6 @@ export function TeacherPeople({ contacts, requests = [], groups, materials = [],
       </ul> : editing !== 'new' && <p className="hw-empty">{t('people.noGroups')}</p>}
     </>}
 
-    {tab === 'materials' && <WorkspaceMaterials materials={materials} teacher onDelete={async item => { await apiRequest(`/workspace/materials/${item.id}`, { method: 'DELETE' }); await onChanged(); }} />}
+    {tab === 'materials' && <WorkspaceMaterials materials={materials} teacher onChanged={onChanged} onDelete={async item => { await apiRequest(`/workspace/materials/${item.id}`, { method: 'DELETE' }); await onChanged(); }} />}
   </div>;
 }

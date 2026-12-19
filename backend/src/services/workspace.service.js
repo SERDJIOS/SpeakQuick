@@ -14,6 +14,7 @@ import { User } from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
 import { optionalHttpUrl, requireEmail, requireObjectId, requireText } from '../utils/validation.js';
 import { consumeLesson, getBalances } from './lesson-package.service.js';
+import { removeStoredFile } from './file-storage.service.js';
 import { publishWorkspaceUpdate } from './realtime.service.js';
 import { queueNotification } from './notification.service.js';
 
@@ -27,6 +28,7 @@ const lessonView = item => ({
   zoomUrl: item.zoomUrl || null, notes: item.notes || null, status: item.status,
   teacher: person(item.teacher), student: person(item.student),
   paidFromPackage: item.status === 'completed' ? Boolean(item.package) : null,
+  noShow: item.status === 'completed' && Boolean(item.noShow),
 });
 // Урок, который уже идёт, остаётся в ленте до своего окончания.
 const LONGEST_LESSON_MS = 240 * 60000;
@@ -133,34 +135,48 @@ export async function getWorkspace(user) {
   };
 }
 
-export async function createLesson(teacher, values) {
+// Поля урока из формы: ученик, начало, длительность, ссылка Zoom, заметка.
+function readLessonValues(values) {
   const studentId = requireObjectId(values.studentId);
   if (typeof values.startsAt !== 'string' || !Number.isFinite(Date.parse(values.startsAt))) {
     throw new ApiError(400, 'Select a valid lesson date and time.');
   }
   const startsAt = new Date(values.startsAt);
-  if (startsAt <= new Date()) throw new ApiError(400, 'Lesson must start in the future.');
-
   const durationMinutes = Number(values.durationMinutes);
   if (!Number.isInteger(durationMinutes) || durationMinutes < 15 || durationMinutes > 240) {
     throw new ApiError(400, 'Lesson duration must be between 15 and 240 minutes.');
   }
   const zoomUrl = optionalHttpUrl(values.zoomUrl, 'Zoom link');
   const notes = values.notes == null || values.notes === '' ? null : requireText(values.notes, 'Lesson note', 2000);
+  return { studentId, startsAt, durationMinutes, zoomUrl, notes };
+}
+
+async function requireLinkedStudent(teacher, studentId) {
   const linked = await StudentProfile.exists({ student: studentId, teachers: teacher.id });
   if (!linked) throw new ApiError(403, 'Schedule lessons only with a student linked to your account.');
+}
 
-  // Проверяем пересечение для обоих участников, чтобы календарь не содержал двойных бронирований.
+// Проверяем пересечение для обоих участников, чтобы календарь не содержал двойных бронирований.
+// exceptId — сам переносимый урок, он не мешает сам себе.
+async function requireFreeTime(teacher, studentId, startsAt, durationMinutes, exceptId = null) {
   const endsAt = new Date(startsAt.getTime() + durationMinutes * 60000);
   const possibleConflicts = await Lesson.find({
     status: 'scheduled',
     startsAt: { $lt: endsAt },
     $or: [{ teacher: teacher.id }, { student: studentId }],
+    ...(exceptId ? { _id: { $ne: exceptId } } : {}),
   }).lean();
   const conflict = possibleConflicts.some(item => (
     new Date(item.startsAt).getTime() + item.durationMinutes * 60000 > startsAt.getTime()
   ));
   if (conflict) throw new ApiError(409, 'This time overlaps another scheduled lesson.');
+}
+
+export async function createLesson(teacher, values) {
+  const { studentId, startsAt, durationMinutes, zoomUrl, notes } = readLessonValues(values);
+  if (startsAt <= new Date()) throw new ApiError(400, 'Lesson must start in the future.');
+  await requireLinkedStudent(teacher, studentId);
+  await requireFreeTime(teacher, studentId, startsAt, durationMinutes);
 
   // Урок и письмо ученику сохраняются вместе.
   const lesson = await mongoose.connection.transaction(async session => {
@@ -186,8 +202,10 @@ export async function getLessonsInRange(user, from, to) {
   return lessons.map(lessonView);
 }
 
-export async function updateLessonStatus(teacher, lessonId, status) {
+// noShow — ученик не пришёл: урок закрывается как проведённый (списывается с абонемента), но помечен.
+export async function updateLessonStatus(teacher, lessonId, status, noShow = false) {
   requireObjectId(lessonId);
+  const missed = status === 'completed' && (noShow === true || noShow === 'true');
   if (!LESSON_STATUSES.includes(status) || status === 'scheduled') {
     throw new ApiError(400, 'Select completed or cancelled status.');
   }
@@ -195,7 +213,7 @@ export async function updateLessonStatus(teacher, lessonId, status) {
   const lesson = await mongoose.connection.transaction(async session => {
     const closed = await Lesson.findOneAndUpdate(
       { _id: lessonId, teacher: teacher.id, status: 'scheduled' },
-      { $set: { status, completedAt: status === 'completed' ? new Date() : null } },
+      { $set: { status, completedAt: status === 'completed' ? new Date() : null, noShow: missed } },
       { new: true, runValidators: true, session },
     );
     if (!closed) throw new ApiError(409, 'This lesson is unavailable or already closed.');
@@ -204,7 +222,7 @@ export async function updateLessonStatus(teacher, lessonId, status) {
       await closed.save({ session });
     }
     await queueNotification({
-      recipient: closed.student, type: status === 'completed' ? 'lesson_completed' : 'lesson_cancelled',
+      recipient: closed.student, type: missed ? 'lesson_missed' : status === 'completed' ? 'lesson_completed' : 'lesson_cancelled',
       refs: { lesson: closed._id }, values: { lessonAt: closed.startsAt }, session,
     });
     return closed;
@@ -225,19 +243,94 @@ export async function correctLessonStatus(teacher, lessonId, status) {
       if (current.package) {
         // Урок возвращается на абонемент; если абонемент закрывали вручную, он снова открыт.
         await LessonPackage.updateOne(
-          { _id: current.package, lessonsUsed: { $gt: 0 } },
+          { _id: current.package, deletedAt: null, lessonsUsed: { $gt: 0 } },
           { $inc: { lessonsUsed: -1 }, $set: { finishedAt: null } },
           { session },
         );
       }
-      current.set({ status, completedAt: null, package: null });
+      current.set({ status, completedAt: null, package: null, noShow: false });
     } else {
-      current.set({ status, completedAt: new Date(), package: await consumeLesson(current.teacher, current.student, session) });
+      current.set({ status, completedAt: new Date(), noShow: false, package: await consumeLesson(current.teacher, current.student, session) });
     }
     await current.save({ session });
     return current;
   });
   publishWorkspaceUpdate([teacher.id, lesson.student.toString()]);
+}
+
+// Проведённый урок: учитель отмечает, что ученик не пришёл, или снимает эту отметку. Баланс не меняется —
+// урок в обоих случаях засчитан. Ученику письмо не отправляем, это исправление записи.
+export async function setLessonNoShow(teacher, lessonId, noShow) {
+  requireObjectId(lessonId);
+  if (typeof noShow !== 'boolean') throw new ApiError(400, 'Say whether the student missed the lesson.');
+  const lesson = await Lesson.findOneAndUpdate(
+    { _id: lessonId, teacher: teacher.id, status: 'completed' },
+    { $set: { noShow } },
+    { new: true },
+  );
+  if (!lesson) throw new ApiError(409, 'Only a held lesson can be marked as missed.');
+  publishWorkspaceUpdate([teacher.id, lesson.student.toString()]);
+}
+
+// Учитель меняет урок: время, длительность, Zoom, заметку, а у запланированного — и ученика.
+// Запланированный урок нельзя перенести в прошлое или на занятое время; ученик получает уведомление
+// «Урок перенесён» / «Урок изменён». Прошедший урок правится без уведомлений (исправление записи).
+export async function updateLesson(teacher, lessonId, values) {
+  requireObjectId(lessonId);
+  const next = readLessonValues(values);
+  const current = await Lesson.findOne({ _id: lessonId, teacher: teacher.id });
+  if (!current) throw new ApiError(404, 'Lesson not found.');
+  const previousStudent = current.student.toString();
+  const studentChanged = next.studentId !== previousStudent;
+  const moved = next.startsAt.getTime() !== current.startsAt.getTime();
+  const scheduled = current.status === 'scheduled';
+  if (scheduled) {
+    if (moved && next.startsAt <= new Date()) throw new ApiError(400, 'Lesson must start in the future.');
+    if (studentChanged) await requireLinkedStudent(teacher, next.studentId);
+    await requireFreeTime(teacher, next.studentId, next.startsAt, next.durationMinutes, current._id);
+  } else if (studentChanged) {
+    throw new ApiError(409, 'Only a scheduled lesson can be moved to another student.');
+  }
+  const visibleChange = moved || studentChanged || next.durationMinutes !== current.durationMinutes || next.zoomUrl !== (current.zoomUrl || null);
+  const previousStartsAt = current.startsAt;
+  await mongoose.connection.transaction(async session => {
+    current.set({ student: next.studentId, startsAt: next.startsAt, durationMinutes: next.durationMinutes, zoomUrl: next.zoomUrl, notes: next.notes });
+    await current.save({ session });
+    if (!scheduled || !visibleChange) return;
+    if (studentChanged) {
+      await queueNotification({ recipient: previousStudent, type: 'lesson_cancelled', refs: { lesson: current._id }, values: { lessonAt: previousStartsAt }, session });
+      await queueNotification({
+        recipient: next.studentId, type: 'lesson_scheduled', refs: { lesson: current._id }, session,
+        values: { teacher: teacher.name, lessonAt: next.startsAt, minutes: next.durationMinutes, zoomUrl: next.zoomUrl },
+      });
+    } else {
+      await queueNotification({
+        recipient: next.studentId, type: 'lesson_updated', refs: { lesson: current._id }, session,
+        values: { teacher: teacher.name, lessonAt: next.startsAt, minutes: next.durationMinutes, zoomUrl: next.zoomUrl, moved },
+      });
+    }
+  });
+  publishWorkspaceUpdate([teacher.id, previousStudent, next.studentId]);
+}
+
+// Урок, поставленный по ошибке, удаляется совсем: из календаря, ленты и истории, вместе с его уведомлениями.
+// Проведённый урок сначала возвращается на свой абонемент. Ученику новое уведомление не приходит.
+export async function deleteLesson(teacher, lessonId) {
+  requireObjectId(lessonId);
+  const removed = await mongoose.connection.transaction(async session => {
+    const lesson = await Lesson.findOneAndDelete({ _id: lessonId, teacher: teacher.id }, { session });
+    if (!lesson) throw new ApiError(404, 'Lesson not found.');
+    if (lesson.status === 'completed' && lesson.package) {
+      await LessonPackage.updateOne(
+        { _id: lesson.package, deletedAt: null, lessonsUsed: { $gt: 0 } },
+        { $inc: { lessonsUsed: -1 }, $set: { finishedAt: null } },
+        { session },
+      );
+    }
+    await Notification.deleteMany({ lesson: lesson._id }, { session });
+    return lesson;
+  });
+  publishWorkspaceUpdate([teacher.id, removed.student.toString()]);
 }
 
 export async function linkStudent(teacher, email) {
@@ -329,6 +422,40 @@ export async function assignHomework(teacher, values, file) {
   });
   publishWorkspaceUpdate([teacher.id, ...studentIds]);
   return { id: created[0].id, count: created.length };
+}
+
+// Учитель исправляет отправленное задание: название, текст, срок, ссылки и файл (заменить или добавить).
+// Ответ ученика и проверка не меняются. Ученик получает уведомление «Задание изменено»,
+// пока работа не проверена; у проверенной правка идёт без уведомления.
+export async function updateHomework(teacher, homeworkId, values, file) {
+  requireObjectId(homeworkId);
+  const title = requireText(values.title, 'Title', 160);
+  const instructions = requireText(values.instructions, 'Instructions', 10000);
+  const resourceUrl = optionalHttpUrl(values.resourceUrl, 'Material link');
+  const zoomUrl = optionalHttpUrl(values.zoomUrl, 'Zoom recording');
+  let dueAt = null;
+  if (values.dueAt != null && values.dueAt !== '') {
+    if (typeof values.dueAt !== 'string' || !Number.isFinite(Date.parse(values.dueAt))) throw new ApiError(400, 'Invalid due date.');
+    dueAt = new Date(values.dueAt);
+  }
+  const homework = await Homework.findOne({ _id: homeworkId, teacher: teacher.id });
+  if (!homework) throw new ApiError(404, 'Homework not found.');
+  const oldFile = file ? homework.attachment?.storageName : null;
+  await mongoose.connection.transaction(async session => {
+    homework.set({ title, instructions, dueAt, resourceUrl, zoomUrl });
+    if (file) homework.attachment = { storageName: file.filename, originalName: file.originalname, mimeType: file.mimetype, size: file.size };
+    await homework.save({ session });
+    if (homework.status !== 'reviewed') {
+      // У задания одно уведомление «изменено»: при новой правке прежнее заменяется свежим.
+      await Notification.deleteMany({ homework: homework._id, type: 'homework_updated' }, { session });
+      await createNotification(homework, teacher, 'homework_updated', session);
+    }
+  });
+  // Файл группы общий для всех копий: удаляем старый, только если на него больше никто не ссылается.
+  if (oldFile && !(await Homework.exists({ 'attachment.storageName': oldFile })) && !(await Material.exists({ 'attachment.storageName': oldFile }))) {
+    await removeStoredFile(oldFile);
+  }
+  publishWorkspaceUpdate([teacher.id, homework.student.toString()]);
 }
 
 export async function resolveRecipients(teacher, values, withGroup = false) {

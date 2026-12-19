@@ -22,7 +22,7 @@ export const packageView = item => ({
 // Списывает один урок со старейшего оплаченного абонемента, где ещё остались уроки.
 export async function consumeLesson(teacherId, studentId, session) {
   const used = await LessonPackage.findOneAndUpdate(
-    { teacher: teacherId, student: studentId, status: 'paid', $expr: { $lt: ['$lessonsUsed', '$lessonsTotal'] } },
+    { teacher: teacherId, student: studentId, status: 'paid', deletedAt: null, $expr: { $lt: ['$lessonsUsed', '$lessonsTotal'] } },
     { $inc: { lessonsUsed: 1 } },
     { sort: { paidAt: 1, createdAt: 1 }, new: true, session },
   );
@@ -94,7 +94,7 @@ export async function markPackagePaid(teacher, packageId) {
   requireObjectId(packageId);
   const lessonPackage = await mongoose.connection.transaction(async session => {
     const updated = await LessonPackage.findOneAndUpdate(
-      { _id: packageId, teacher: teacher.id, status: 'pending' },
+      { _id: packageId, teacher: teacher.id, status: 'pending', deletedAt: null },
       { $set: { status: 'paid', paidAt: new Date() } },
       { new: true, session },
     );
@@ -114,7 +114,7 @@ export async function markPackagePaid(teacher, packageId) {
 export async function finishPackage(teacher, packageId) {
   requireObjectId(packageId);
   const current = await LessonPackage.findOne(
-    { _id: packageId, teacher: teacher.id, status: 'paid', $expr: { $lt: ['$lessonsUsed', '$lessonsTotal'] } },
+    { _id: packageId, teacher: teacher.id, status: 'paid', deletedAt: null, $expr: { $lt: ['$lessonsUsed', '$lessonsTotal'] } },
   ).lean();
   if (!current) throw new ApiError(409, 'This package is unavailable, not paid yet or already finished.');
   // Условие на lessonsUsed защищает от одновременной отметки урока в календаре.
@@ -127,11 +127,36 @@ export async function finishPackage(teacher, packageId) {
   publishWorkspaceUpdate([teacher.id, updated.student.toString()]);
 }
 
+// Учитель исправляет абонемент: число уроков, цену, валюту, заметку. Уроков не может стать меньше,
+// чем уже проведено. Если в оплаченном абонементе стало больше уроков, ими закрываются уроки,
+// проведённые без оплаты, а вручную закрытый абонемент снова открывается. Ученику уведомление не приходит.
+export async function updatePackage(teacher, packageId, values) {
+  requireObjectId(packageId);
+  const { lessonsTotal, price, currency, note } = readPackageValues(values);
+  const updated = await mongoose.connection.transaction(async session => {
+    const current = await LessonPackage.findOne({ _id: packageId, teacher: teacher.id, deletedAt: null }, null, { session });
+    if (!current) throw new ApiError(404, 'Package not found.');
+    if (lessonsTotal < current.lessonsUsed) {
+      throw new ApiError(409, `${current.lessonsUsed} lessons were already held from this package: it cannot have fewer.`);
+    }
+    const grows = lessonsTotal > current.lessonsTotal;
+    current.set({ lessonsTotal, price, currency, note, ...(lessonsTotal > current.lessonsUsed ? { finishedAt: null } : {}) });
+    await current.save({ session });
+    if (grows && current.status === 'paid') await settleUnpaidLessons(current, session);
+    return current;
+  });
+  publishWorkspaceUpdate([teacher.id, updated.student.toString()]);
+}
+
+// Учитель удаляет абонемент полностью — и новый, и уже использованный: он исчезает из истории и баланса
+// у учителя и у ученика. Проведённые по нему уроки остаются в календаре и не становятся «неоплаченными».
 export async function deletePackage(teacher, packageId) {
   requireObjectId(packageId);
-  // Абонемент, с которого уже списаны уроки, остаётся в истории, иначе баланс ученика потеряет основание.
-  const lessonPackage = await LessonPackage.findOneAndDelete({ _id: packageId, teacher: teacher.id, lessonsUsed: 0 });
-  if (!lessonPackage) throw new ApiError(409, 'This package is unavailable or lessons were already taken from it.');
+  const lessonPackage = await LessonPackage.findOneAndUpdate(
+    { _id: packageId, teacher: teacher.id, deletedAt: null },
+    { $set: { deletedAt: new Date() } },
+  );
+  if (!lessonPackage) throw new ApiError(409, 'This package is unavailable or already deleted.');
   publishWorkspaceUpdate([teacher.id, lessonPackage.student.toString()]);
 }
 
@@ -141,7 +166,7 @@ export async function getBalances(user, teacherView, contacts) {
   const other = teacherView ? 'student' : 'teacher';
   const mine = objectId(user.id);
   const [packages, unpaid, scheduled] = await Promise.all([
-    LessonPackage.find({ [own]: user.id }).sort({ createdAt: -1 }).lean(),
+    LessonPackage.find({ [own]: user.id, deletedAt: null }).sort({ createdAt: -1 }).lean(),
     Lesson.aggregate([
       { $match: { [own]: mine, status: 'completed', package: null } },
       { $group: { _id: `$${other}`, count: { $sum: 1 } } },

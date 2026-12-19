@@ -1205,6 +1205,22 @@
 
 .hw-card.material-card { border-left-color: #111111; }
 .material-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+/* Правка материала в карточке: название, замена файла, «Сохранить» / «Отмена». */
+.material-edit { display: grid; gap: 12px; margin-top: 14px; padding: 16px; border: 1px solid #E5E5E5; border-radius: 8px; background: #FAFAFA; }
+.material-edit-field { display: grid; gap: 6px; }
+.material-edit-field span { color: #595959; font-size: 13px; font-weight: 600; }
+.material-edit-field input { min-height: 44px; padding: 0 12px; border: 1px solid #D9D9D9; border-radius: 8px; color: #111111; background: #FFFFFF; font: inherit; font-size: 15px; }
+.material-edit-field input:focus-visible { border-color: #111111; outline: 2px solid #0FD680; outline-offset: 1px; }
+.material-edit-file { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.material-edit-file > span { min-width: 0; overflow: hidden; color: #333333; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.material-edit-hint { margin: 0; color: #6B6B6B; font-size: 13px; }
+.material-edit-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.material-edit .hd-btn { min-height: 44px; padding: 0 18px; border-radius: 8px; font-size: 14px; }
+.material-edit .workspace-error { margin: 0; }
+@media (max-width: 560px) {
+  .material-edit-file > .hd-btn, .material-edit-actions > .hd-btn { flex: 1 1 100%; }
+  .material-edit-file > span { white-space: normal; }
+}
 .material-links > :is(a, button) {
   display: inline-flex;
   align-items: center;
@@ -1534,3 +1550,17 @@
 
 /* «Классная работа» ученика: материалы от учителя под списком классных заданий. */
 .classwork-materials { display: grid; gap: 10px; margin-top: 28px; }
+
+
+/* Правка задания учителем: кнопка «Изменить» у заголовка и форма вместо карточки задания. */
+.hd-title-row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px 16px; }
+.hd-title-row .hd-title { flex: 1 1 320px; min-width: 0; }
+.hd-btn.hd-edit { flex: none; min-height: 40px; padding: 0 16px; border-radius: 8px; font-size: 14px; }
+.hw-edit .hd-card-title { margin: 0; }
+.hw-edit-links { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.hw-edit-links .send-field > span { display: inline-flex; align-items: center; gap: 6px; }
+.hw-edit .hd-btn { border-radius: 8px; }
+@media (max-width: 640px) {
+  .hw-edit-links { grid-template-columns: 1fr; }
+  .hd-btn.hd-edit { width: 100%; justify-content: center; }
+}

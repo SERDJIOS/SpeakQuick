@@ -96,7 +96,7 @@ export async function createCourseEnrollment(student, teacher, { offer, locale }
 // Уже зарегистрированный ученик записывается на курс со страницы курса.
 export async function enrollStudent(student, values) {
   const request = readCourseRequest(values);
-  const openOrders = await LessonPackage.countDocuments({ student: student.id, source: 'purchase', status: 'pending' });
+  const openOrders = await LessonPackage.countDocuments({ student: student.id, source: 'purchase', status: 'pending', deletedAt: null });
   if (openOrders >= MAX_OPEN_ORDERS) {
     throw new ApiError(409, 'You already have unpaid orders. Pay for them or contact your teacher before ordering more.');
   }

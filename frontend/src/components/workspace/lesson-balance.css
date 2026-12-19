@@ -186,3 +186,8 @@
   .balance-card:has(.balance-more:hover) { border-color: #E5E5E5; box-shadow: none; }
 }
 @media (prefers-reduced-motion: reduce) { .balance-more-label::after { transition: none; } }
+
+/* Правка абонемента: ученик показан текстом (его не меняют), подсказка про минимум уроков. */
+.package-form-student { margin: 0; color: #595959; font-size: 14px; }
+.package-form-student strong { color: #111111; }
+.package-form-hint { margin: -4px 0 0; color: #6B6B6B; font-size: 13px; line-height: 1.45; }

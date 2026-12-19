@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { CalendarDays, Check, Clock3, Plus, Video, X } from 'lucide-react';
+import { CalendarDays, Check, Clock3, Pencil, Plus, UserX, Video, X } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { apiRequest } from '../../services/api.js';
 import { CalendarCard, CalendarWindow } from './LessonCalendar.jsx';
@@ -21,6 +21,8 @@ export function ScheduleOverview({ lessons = [], lessonsScheduled = 0, lessonsAw
   const twoColumns = useMediaQuery(TWO_COLUMNS);
   const [showAll, setShowAll] = useState(false);
   const [calendarOpen, setCalendarOpen] = useState(false);
+  // Урок из ленты, открытый на правку (перенос, Zoom, ученик).
+  const [editingLesson, setEditingLesson] = useState(null);
   const [error, setError] = useState('');
   const now = Date.now();
   const upcoming = lessons
@@ -32,10 +34,11 @@ export function ScheduleOverview({ lessons = [], lessonsScheduled = 0, lessonsAw
   const timeFormatter = new Intl.DateTimeFormat(language, { hour: '2-digit', minute: '2-digit' });
 
   const closeCalendar = useCallback(() => setCalendarOpen(false), []);
-  const closeLesson = async (id, status) => {
+  const closeLesson = async (id, status, noShow = false) => {
+    if (noShow && !window.confirm(t('calendar.confirmNoShow', { date: `${dateFormatter.format(new Date(lessons.find(item => item.id === id)?.startsAt))} ${timeFormatter.format(new Date(lessons.find(item => item.id === id)?.startsAt))}` }))) return;
     setError('');
     try {
-      await apiRequest(`/workspace/lessons/${id}/status`, { method: 'PATCH', body: { status } });
+      await apiRequest(`/workspace/lessons/${id}/status`, { method: 'PATCH', body: noShow ? { status, noShow: true } : { status } });
       await onSaved();
     } catch (error) {
       setError(error.message);
@@ -67,7 +70,9 @@ export function ScheduleOverview({ lessons = [], lessonsScheduled = 0, lessonsAw
           </div>
           <div className="schedule-slot-actions">
             {lesson.zoomUrl && <a href={lesson.zoomUrl} target="_blank" rel="noreferrer" className="workspace-icon" title={t('schedule.openZoom')} aria-label={t('schedule.openZoom')}><Video size={17} /></a>}
+            {teacher && <button className="workspace-icon" title={t('schedule.editTitle')} aria-label={t('schedule.editTitle')} onClick={() => setEditingLesson(lesson)}><Pencil size={16} /></button>}
             {teacher && <button className="workspace-icon" title={t('schedule.complete')} aria-label={t('schedule.complete')} onClick={() => closeLesson(lesson.id, 'completed')}><Check size={17} /></button>}
+            {teacher && startsAt <= new Date() && <button className="workspace-icon" title={t('calendar.noShow')} aria-label={t('calendar.noShow')} onClick={() => closeLesson(lesson.id, 'completed', true)}><UserX size={17} /></button>}
             {teacher && <button className="workspace-icon danger" title={t('schedule.cancelLesson')} aria-label={t('schedule.cancelLesson')} onClick={() => closeLesson(lesson.id, 'cancelled')}><X size={17} /></button>}
           </div>
         </article>;
@@ -82,6 +87,7 @@ export function ScheduleOverview({ lessons = [], lessonsScheduled = 0, lessonsAw
     </div>
     {error && <p className="workspace-error" role="alert">{error}</p>}
     {plannerOpen && <LessonForm contacts={contacts} onClose={() => setPlannerOpen(false)} onSaved={onSaved} />}
+    {editingLesson && <LessonForm key={editingLesson.id} contacts={contacts} editing={editingLesson} onClose={() => setEditingLesson(null)} onSaved={onSaved} />}
     {calendarOpen && <CalendarWindow teacher={teacher} contacts={contacts} balances={balances} version={version} onSaved={onSaved} onClose={closeCalendar} />}
   </section>;
 }

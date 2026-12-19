@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AlertCircle, ArrowUpRight, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, Plus, Undo2, Video, X } from 'lucide-react';
+import { AlertCircle, ArrowUpRight, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, Pencil, Plus, Trash2, Undo2, UserCheck, UserX, Video, X } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { apiRequest } from '../../services/api.js';
 import { LessonForm } from './LessonForm.jsx';
@@ -114,6 +114,8 @@ export function CalendarWindow({ teacher, contacts = [], balances = [], version,
   const [planStartsAt, setPlanStartsAt] = useState(null);
   const [actionError, setActionError] = useState('');
   const [busyLesson, setBusyLesson] = useState(null);
+  // Урок, открытый на правку в форме.
+  const [editingLesson, setEditingLesson] = useState(null);
   const { days, byDay, lessons, loading, error } = useMonthLessons(month, version);
   const upcoming = useUpcomingLessons(version);
   const bodyRef = useRef(null);
@@ -144,11 +146,12 @@ export function CalendarWindow({ teacher, contacts = [], balances = [], version,
     const onKey = event => {
       if (event.key !== 'Escape') return;
       if (planStartsAt) setPlanStartsAt(null);
+      else if (editingLesson) setEditingLesson(null);
       else onClose();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [planStartsAt, onClose]);
+  }, [planStartsAt, editingLesson, onClose]);
 
   const goToMonth = next => {
     setMonth(next);
@@ -171,6 +174,31 @@ export function CalendarWindow({ teacher, contacts = [], balances = [], version,
     const now = new Date();
     const hour = selected === today ? Math.min(now.getHours() + 1, 23) : 10;
     setPlanStartsAt(`${selected}T${pad(hour)}:00`);
+  };
+  const lessonDate = lesson => new Intl.DateTimeFormat(language, { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(lesson.startsAt));
+  // Общий обработчик кнопок урока: запрос, обновление, ошибка под заголовком дня.
+  const runLesson = async (id, request) => {
+    setActionError('');
+    setBusyLesson(id);
+    try {
+      await request();
+      await onSaved();
+    } catch (error) {
+      setActionError(error.message);
+    } finally {
+      setBusyLesson(null);
+    }
+  };
+  // Ученик не пришёл: урок закрывается как проведённый (списывается), но зачёркнут.
+  const markNoShow = lesson => {
+    if (!window.confirm(t('calendar.confirmNoShow', { date: lessonDate(lesson) }))) return;
+    runLesson(lesson.id, () => apiRequest(`/workspace/lessons/${lesson.id}/status`, { method: 'PATCH', body: { status: 'completed', noShow: true } }));
+  };
+  const toggleNoShow = lesson => runLesson(lesson.id, () => apiRequest(`/workspace/lessons/${lesson.id}/no-show`, { method: 'PATCH', body: { noShow: !lesson.noShow } }));
+  const deleteLesson = lesson => {
+    const question = t('calendar.confirmDelete', { date: lessonDate(lesson) }) + (lesson.status === 'completed' && lesson.paidFromPackage ? ' ' + t('calendar.confirmRefund') : '');
+    if (!window.confirm(question)) return;
+    runLesson(lesson.id, () => apiRequest(`/workspace/lessons/${lesson.id}`, { method: 'DELETE' }));
   };
   const closeLesson = async (id, status) => {
     setActionError('');
@@ -250,7 +278,7 @@ export function CalendarWindow({ teacher, contacts = [], balances = [], version,
                 <span className="calendar-day-lessons">
                   {items.slice(0, 2).map(lesson => {
                     const counterpart = teacher ? lesson.student : lesson.teacher;
-                    return <span key={lesson.id} className={`calendar-chip ${needsClosing(lesson) ? 'awaiting' : lesson.status}`}>
+                    return <span key={lesson.id} className={`calendar-chip ${needsClosing(lesson) ? 'awaiting' : lesson.noShow ? 'completed missed' : lesson.status}`}>
                       <b>{timeFormatter.format(new Date(lesson.startsAt))}</b> {counterpart?.name?.split(' ')[0]}
                     </span>;
                   })}
@@ -276,26 +304,35 @@ export function CalendarWindow({ teacher, contacts = [], balances = [], version,
               const startsAt = new Date(lesson.startsAt);
               const counterpart = teacher ? lesson.student : lesson.teacher;
               const state = needsClosing(lesson) ? 'awaiting' : lesson.status;
-              return <li key={lesson.id} className={`calendar-lesson ${state}`}>
+              const busy = busyLesson === lesson.id;
+              return <li key={lesson.id} className={`calendar-lesson ${state}${lesson.noShow ? ' missed' : ''}`}>
                 <div className="calendar-lesson-time">
                   <strong>{timeFormatter.format(startsAt)}</strong>
                   <span>{timeFormatter.format(new Date(lessonEnd(lesson)))}</span>
                 </div>
                 <div className="calendar-lesson-main">
-                  <span className={`calendar-status ${state}`}>{state === 'awaiting' ? t('calendar.statusAwaiting') : statusLabels[lesson.status]}</span>
+                  <span className={`calendar-status ${lesson.noShow ? 'missed' : state}`}>{lesson.noShow ? t('calendar.statusMissed') : state === 'awaiting' ? t('calendar.statusAwaiting') : statusLabels[lesson.status]}</span>
                   <strong>{counterpart?.name || t('common.accountUnavailable')}</strong>
                   <span className="calendar-lesson-meta"><Clock3 size={13} />{t('schedule.minutes', { count: lesson.durationMinutes })}</span>
                   {lesson.notes && <p>{lesson.notes}</p>}
                   {lesson.status === 'completed' && <span className={`calendar-lesson-balance ${lesson.paidFromPackage ? '' : 'empty'}`}>{t(lesson.paidFromPackage ? 'calendar.fromPackage' : 'calendar.withoutPackage')}</span>}
                   {lesson.status === 'scheduled' && balanceHint(lesson)}
-                  {teacher && lesson.status === 'completed' && <button type="button" className="calendar-fix" disabled={busyLesson === lesson.id} onClick={() => correctLesson(lesson, 'cancelled')}><Undo2 size={14} />{t('calendar.notHeld')}</button>}
+                  {teacher && lesson.status === 'completed' && <span className="calendar-fixes">
+                    <button type="button" className="calendar-fix" disabled={busy} onClick={() => correctLesson(lesson, 'cancelled')}><Undo2 size={14} />{t('calendar.notHeld')}</button>
+                    <button type="button" className="calendar-fix" disabled={busy} onClick={() => toggleNoShow(lesson)}>{lesson.noShow ? <><UserCheck size={14} />{t('calendar.attended')}</> : <><UserX size={14} />{t('calendar.noShow')}</>}</button>
+                  </span>}
                   {teacher && lesson.status === 'cancelled' && startsAt <= new Date() && <button type="button" className="calendar-fix" disabled={busyLesson === lesson.id} onClick={() => correctLesson(lesson, 'completed')}><Check size={14} />{t('calendar.wasHeld')}</button>}
                 </div>
                 <div className="calendar-lesson-actions">
                   {lesson.zoomUrl && lesson.status === 'scheduled' && <a href={lesson.zoomUrl} target="_blank" rel="noreferrer" className="workspace-icon" title={t('schedule.openZoom')} aria-label={t('schedule.openZoom')}><Video size={17} /></a>}
                   {teacher && lesson.status === 'scheduled' && <>
-                    <button type="button" className="workspace-icon" disabled={busyLesson === lesson.id} title={t('schedule.complete')} aria-label={t('schedule.complete')} onClick={() => closeLesson(lesson.id, 'completed')}><Check size={17} /></button>
-                    <button type="button" className="workspace-icon danger" disabled={busyLesson === lesson.id} title={t('schedule.cancelLesson')} aria-label={t('schedule.cancelLesson')} onClick={() => closeLesson(lesson.id, 'cancelled')}><X size={17} /></button>
+                    <button type="button" className="workspace-icon" disabled={busy} title={t('schedule.complete')} aria-label={t('schedule.complete')} onClick={() => closeLesson(lesson.id, 'completed')}><Check size={17} /></button>
+                    {startsAt <= new Date() && <button type="button" className="workspace-icon" disabled={busy} title={t('calendar.noShow')} aria-label={t('calendar.noShow')} onClick={() => markNoShow(lesson)}><UserX size={17} /></button>}
+                    <button type="button" className="workspace-icon danger" disabled={busy} title={t('schedule.cancelLesson')} aria-label={t('schedule.cancelLesson')} onClick={() => closeLesson(lesson.id, 'cancelled')}><X size={17} /></button>
+                  </>}
+                  {teacher && <>
+                    <button type="button" className="workspace-icon" disabled={busy} title={t('schedule.editTitle')} aria-label={t('schedule.editTitle')} onClick={() => setEditingLesson(lesson)}><Pencil size={16} /></button>
+                    <button type="button" className="workspace-icon danger" disabled={busy} title={t('calendar.delete')} aria-label={t('calendar.delete')} onClick={() => deleteLesson(lesson)}><Trash2 size={16} /></button>
                   </>}
                 </div>
               </li>;
@@ -324,6 +361,7 @@ export function CalendarWindow({ teacher, contacts = [], balances = [], version,
                 </button>
                 <span className="calendar-upcoming-actions">
                   {lesson.zoomUrl && <a href={lesson.zoomUrl} target="_blank" rel="noreferrer" className="workspace-icon" title={t('schedule.openZoom')} aria-label={t('schedule.openZoom')}><Video size={17} /></a>}
+                  {teacher && <button type="button" className="workspace-icon" disabled={busyLesson === lesson.id} title={t('schedule.editTitle')} aria-label={t('schedule.editTitle')} onClick={() => setEditingLesson(lesson)}><Pencil size={16} /></button>}
                   {teacher && <button type="button" className="workspace-icon danger" disabled={busyLesson === lesson.id} title={t('schedule.cancelLesson')} aria-label={t('schedule.cancelLesson')} onClick={() => closeLesson(lesson.id, 'cancelled')}><X size={17} /></button>}
                 </span>
               </li>;
@@ -334,5 +372,6 @@ export function CalendarWindow({ teacher, contacts = [], balances = [], version,
     </section>
   </div>
   {planStartsAt && <LessonForm contacts={contacts} defaultStartsAt={planStartsAt} onClose={() => setPlanStartsAt(null)} onSaved={onSaved} />}
+  {editingLesson && <LessonForm key={editingLesson.id} contacts={contacts} editing={editingLesson} onClose={() => setEditingLesson(null)} onSaved={onSaved} />}
   </>;
 }

@@ -32,11 +32,14 @@ export function MainHeader() {
   const [currentHash, setCurrentHash] = useState(() => window.location.hash);
   const menuPanel = useRef(null);
   const menuButton = useRef(null);
+  // Оборот логотипа запускается наведением и всегда доигрывает до конца, даже если курсор ушёл.
+  const [brandTurning, setBrandTurning] = useState(false);
   const platformHref = pathname === '/' ? '#platform' : '/#platform';
   const coursesHref = pathname === '/' ? '#courses' : '/#courses';
   // Вошедший пользователь видит вместо «Войти» ссылку в свой кабинет.
   const accountHref = user ? workspacePath(user) : '/login';
-  const accountLabel = t(user ? 'header.workspace' : 'header.login');
+  // В меню всегда «Войти»; вошедший пользователь по этой ссылке сразу попадает в свой кабинет.
+  const accountLabel = t('header.login');
   const activeSection = pathname === '/' && currentHash === '#platform' ? 'platform'
     : (pathname === '/' && currentHash === '#courses') || pathname.startsWith('/courses/') ? 'courses'
       : pathname === '/tutor' ? 'tutor'
@@ -94,7 +97,11 @@ export function MainHeader() {
     <>
       {/* Один закреплённый хедер используется на главной, у студента и у учителя. */}
       <header className={`landing-header ${scrolled ? 'is-scrolled' : ''}`}>
-        <Link className="landing-brand" to="/">SpeakQuick</Link>
+        <Link className="landing-brand" to="/"
+          onPointerEnter={event => { if (event.pointerType === 'mouse') setBrandTurning(true); }}
+          onFocus={event => { if (event.currentTarget.matches(':focus-visible')) setBrandTurning(true); }}>
+          <span className={`landing-brand-word${brandTurning ? ' is-turning' : ''}`} onAnimationEnd={() => setBrandTurning(false)}>SpeakQuick</span>
+        </Link>
         <nav aria-label={t('header.navigation')}>
           <a href={platformHref} aria-current={activeSection === 'platform' ? 'location' : undefined}><AnimatedNavLabel>{t('header.platform')}</AnimatedNavLabel></a>
           <Link to="/tutor" aria-current={activeSection === 'tutor' ? 'page' : undefined}><AnimatedNavLabel>{t('header.tutor')}</AnimatedNavLabel></Link>

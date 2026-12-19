@@ -15,9 +15,9 @@ const notificationSchema = new mongoose.Schema({
   type: {
     type: String,
     enum: [
-      'assigned', 'submitted', 'reviewed', 'material_shared',
+      'assigned', 'submitted', 'reviewed', 'homework_updated', 'material_shared',
       'trial_booked', 'trial_confirmed', 'course_booked', 'course_confirmed', 'contact_message',
-      'lesson_scheduled', 'lesson_cancelled', 'lesson_completed',
+      'lesson_scheduled', 'lesson_cancelled', 'lesson_completed', 'lesson_updated', 'lesson_missed',
       'student_linked', 'student_registered', 'package_added', 'payment_confirmed',
     ],
     required: true,

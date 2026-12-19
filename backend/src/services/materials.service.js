@@ -40,6 +40,36 @@ export async function shareMaterial(teacher, values, file) {
   return { id: created[0].id, count: created.length };
 }
 
+// Файл удаляется из хранилища, только когда на него больше не ссылается ни материал, ни задание.
+async function removeIfUnused(storageName) {
+  if (!storageName) return;
+  const stillUsed = await Material.exists({ 'attachment.storageName': storageName })
+    || await Homework.exists({ 'attachment.storageName': storageName });
+  if (!stillUsed) await removeStoredFile(storageName);
+}
+
+// Учитель переименовывает материал и/или заменяет файл, не удаляя и не отправляя его заново.
+// Материал группы — это копия у каждого участника: в copies приходят id остальных копий,
+// и изменение применяется ко всем сразу. Ученик видит обновлённый материал без нового уведомления.
+export async function updateMaterial(teacher, materialId, values, file) {
+  requireObjectId(materialId);
+  const extra = String(values.copies || '').split(',').map(id => id.trim()).filter(Boolean);
+  extra.forEach(requireObjectId);
+  const ids = [...new Set([materialId, ...extra])];
+  const title = values.title == null || values.title === '' ? null : requireText(values.title, 'Title', 160);
+  if (!title && !file) throw new ApiError(400, 'Enter a new title or choose a new file.');
+  const copies = await Material.find({ _id: { $in: ids }, teacher: teacher.id }).select('student attachment').lean();
+  if (copies.length !== ids.length) throw new ApiError(404, 'Material not found.');
+  const update = {};
+  if (title) update.title = title;
+  if (file) update.attachment = { storageName: file.filename, originalName: file.originalname, mimeType: file.mimetype, size: file.size };
+  await Material.updateMany({ _id: { $in: ids }, teacher: teacher.id }, { $set: update });
+  if (file) {
+    for (const storageName of new Set(copies.map(copy => copy.attachment?.storageName).filter(Boolean))) await removeIfUnused(storageName);
+  }
+  publishWorkspaceUpdate([teacher.id, ...copies.map(copy => copy.student.toString())]);
+}
+
 // Учитель убирает отправленный материал; у ученика он тоже исчезает.
 export async function deleteMaterial(teacher, materialId) {
   requireObjectId(materialId);
@@ -47,12 +77,7 @@ export async function deleteMaterial(teacher, materialId) {
   if (!removed) throw new ApiError(404, 'Material not found.');
   await Notification.deleteMany({ material: removed._id });
   // Файл группы общий для всех копий: удаляем его из хранилища, только когда на него больше никто не ссылается.
-  const storageName = removed.attachment?.storageName;
-  if (storageName) {
-    const stillUsed = await Material.exists({ 'attachment.storageName': storageName })
-      || await Homework.exists({ 'attachment.storageName': storageName });
-    if (!stillUsed) await removeStoredFile(storageName);
-  }
+  await removeIfUnused(removed.attachment?.storageName);
   publishWorkspaceUpdate([teacher.id, removed.student.toString()]);
 }
 

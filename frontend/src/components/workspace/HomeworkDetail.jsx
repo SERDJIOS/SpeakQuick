@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { CheckCheck, ExternalLink, Link2, MonitorPlay, Paperclip, PlayCircle, Send, X } from 'lucide-react';
+import { CheckCheck, ExternalLink, Link2, MonitorPlay, Paperclip, Pencil, PlayCircle, Send, X } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { apiRequest, createFileLink, uploadApiForm } from '../../services/api.js';
 import { FileRow, IconButton, fileErrorMessage, uploadErrorMessage } from './FileCard.jsx';
+import { HomeworkEditor } from './HomeworkEditor.jsx';
 
 const GRADES = ['excellent', 'good', 'needs_practice'];
 
@@ -13,6 +14,8 @@ export function HomeworkDetail({ homework, teacher, onSaved }) {
   // Детали, оценки и дата задания синхронизированы с выбранным языком.
   const { language, t } = useI18n();
   const [error, setError] = useState('');
+  // Учитель открыл задание на правку: вместо карточки задания показывается форма.
+  const [editing, setEditing] = useState(false);
   const statusLabels = { assigned: t('workspace.assigned'), submitted: t('workspace.awaitingReview'), reviewed: t('workspace.reviewed') };
   const gradeLabels = { excellent: t('grade.excellent'), good: t('grade.good'), needs_practice: t('grade.needsPractice') };
   const formatDate = value => new Intl.DateTimeFormat(language, { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(value));
@@ -63,7 +66,10 @@ export function HomeworkDetail({ homework, teacher, onSaved }) {
 
   return <article className="workspace-detail hd" aria-label={t('detail.label')}>
     <header className="hd-head">
-      <h2 className="hd-title">{homework.title}</h2>
+      <div className="hd-title-row">
+        <h2 className="hd-title">{homework.title}</h2>
+        {teacher && !editing && <button type="button" className="hd-btn hd-edit" onClick={() => setEditing(true)}><Pencil size={16} aria-hidden="true" />{t('homeworkEdit.open')}</button>}
+      </div>
       <p className="hd-meta">
         <span className={`hd-status is-${homework.status}`}>{statusLabels[homework.status]}</span>
         <span>{teacher ? homework.student?.name : homework.teacher?.name}</span>
@@ -72,7 +78,8 @@ export function HomeworkDetail({ homework, teacher, onSaved }) {
     </header>
 
     {/* Задание: текст, видео или аудио и всё, что приложил учитель. Без заголовка — название уже сверху. */}
-    <section className="hd-card" aria-label={t('detail.task')}>
+    {editing && <HomeworkEditor key={homework.id} homework={homework} onCancel={() => setEditing(false)} onSaved={onSaved} />}
+    {!editing && <section className="hd-card" aria-label={t('detail.task')}>
       {homework.instructions && <p className="hd-text">{homework.instructions}</p>}
       {media && <figure className={`workspace-player workspace-player--${media}`}>
         {playbackFailed
@@ -88,7 +95,7 @@ export function HomeworkDetail({ homework, teacher, onSaved }) {
         {homework.resourceUrl && <LinkRow icon={Link2} title={t('detail.openMaterial')} url={homework.resourceUrl} host={host(homework.resourceUrl)} label={t('file.open')} />}
         {homework.zoomUrl && <LinkRow icon={MonitorPlay} title={t('detail.watchZoom')} url={homework.zoomUrl} host={host(homework.zoomUrl)} label={t('file.open')} />}
       </div>}
-    </section>
+    </section>}
 
     {homework.submission && <section className="hd-card">
       <div className="hd-card-head">

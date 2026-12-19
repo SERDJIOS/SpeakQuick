@@ -224,3 +224,15 @@
 .calendar-fix:hover:not(:disabled) { border-color: #111111; }
 .calendar-fix:disabled { opacity: .5; cursor: wait; }
 .calendar-fix:focus-visible { outline: 2px solid #0FD680; outline-offset: 2px; }
+
+/* Ученик не пришёл: урок засчитан, но зачёркнут — в сетке месяца и в списке дня. */
+.calendar-chip.missed { text-decoration: line-through; }
+.calendar-status.missed { color: #B3261E; background: #FDECEA; }
+.calendar-lesson.missed .calendar-lesson-main > strong,
+.calendar-lesson.missed .calendar-lesson-time strong { color: #6B6B6B; text-decoration: line-through; }
+/* Исправления проведённого урока стоят в одну строку и переносятся на узком экране. */
+.calendar-fixes { display: flex; flex-wrap: wrap; gap: 6px; }
+.calendar-fixes .calendar-fix { margin-top: 4px; }
+/* Кнопок у урока стало больше: на узком экране они переносятся, а не вылезают за край. */
+.calendar-lesson-actions { flex-wrap: wrap; }
+.lesson-form-hint { margin: 0; color: #6B6B6B; font-size: 13px; line-height: 1.45; }

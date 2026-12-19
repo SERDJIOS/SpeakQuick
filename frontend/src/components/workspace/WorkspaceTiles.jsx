@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Download, ExternalLink, FolderOpen, Link2, MonitorPlay, Trash2 } from 'lucide-react';
+import { Download, ExternalLink, FolderOpen, Link2, MonitorPlay, Pencil, Trash2, Upload } from 'lucide-react';
 import { MenuCharacterRain } from '../navigation/MenuCharacterRain.jsx';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
-import { downloadApiFile, openApiFile } from '../../services/api.js';
-import { canOpenInBrowser, fileErrorMessage } from './FileCard.jsx';
+import { downloadApiFile, openApiFile, uploadApiForm } from '../../services/api.js';
+import { canOpenInBrowser, fileErrorMessage, uploadErrorMessage } from './FileCard.jsx';
 
 // Плитка раздела в стиле карточек с главной: тёмная карточка с бегущими иероглифами, значок и номер сверху,
 // счётчик и название снизу. При наведении по диагонали проявляется светлая сторона с зелёной рамкой;
@@ -67,9 +67,59 @@ export function groupCopies(materials) {
   return [...groups.values()];
 }
 
-export function WorkspaceMaterials({ materials, teacher = false, onDelete }) {
+// Правка отправленного материала прямо в карточке: новое название и/или другой файл.
+// Материал группы меняется у всех участников сразу; ученик не получает нового уведомления.
+function MaterialEditor({ item, onSaved, onCancel }) {
+  const { t } = useI18n();
+  const [title, setTitle] = useState(item.title);
+  const [file, setFile] = useState(null);
+  const [progress, setProgress] = useState(null);
+  const [error, setError] = useState('');
+  const busy = progress !== null;
+  const newTitle = title.trim();
+  const save = async event => {
+    event.preventDefault();
+    if (!newTitle) return;
+    if (newTitle === item.title && !file) { onCancel(); return; }
+    setError('');
+    setProgress(0);
+    try {
+      const body = new FormData();
+      if (newTitle !== item.title) body.append('title', newTitle);
+      const others = item.copies.map(copy => copy.id).filter(id => id !== item.id);
+      if (others.length) body.append('copies', others.join(','));
+      if (file) body.append('attachment', file);
+      await uploadApiForm(`/workspace/materials/${item.id}`, body, setProgress, 'PATCH');
+      await onSaved();
+    } catch (failure) { setError(uploadErrorMessage(failure, t)); }
+    finally { setProgress(null); }
+  };
+  return <form className="material-edit" onSubmit={save}>
+    <label className="material-edit-field">
+      <span>{t('materials.titleLabel')}</span>
+      <input value={title} maxLength={160} required autoFocus disabled={busy} onChange={event => setTitle(event.target.value)} />
+    </label>
+    <div className="material-edit-file">
+      <label className={`hd-btn${busy ? ' is-disabled' : ''}`}>
+        <Upload size={17} aria-hidden="true" />{t(item.attachment ? 'materials.replaceFile' : 'materials.addFile')}
+        <input type="file" disabled={busy} onChange={event => setFile(event.target.files?.[0] || null)} />
+      </label>
+      <span>{file ? t('materials.newFile', { name: file.name }) : item.attachment ? t('materials.currentFile', { name: item.attachment.name }) : t('materials.noFile')}</span>
+    </div>
+    {item.copies.length > 1 && <p className="material-edit-hint">{t('materials.editGroupHint', { count: item.copies.length })}</p>}
+    {error && <p className="workspace-error" role="alert">{error}</p>}
+    <div className="material-edit-actions">
+      <button type="submit" className="hd-btn is-primary" disabled={busy || !newTitle}>{busy ? `${t('materials.saving')} · ${progress}%` : t('materials.save')}</button>
+      <button type="button" className="hd-btn" onClick={onCancel} disabled={busy}>{t('common.cancel')}</button>
+    </div>
+  </form>;
+}
+
+export function WorkspaceMaterials({ materials, teacher = false, onDelete, onChanged }) {
   const { t, language } = useI18n();
   const [error, setError] = useState('');
+  // Карточка, открытая на правку (название / файл).
+  const [editingId, setEditingId] = useState(null);
   const host = url => { try { return new URL(url).hostname; } catch { return url; } };
   const date = value => new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short' }).format(new Date(value));
   // Ссылка запрашивается по нажатию: «Открыть» показывает файл на телефоне, «Скачать» сохраняет.
@@ -116,8 +166,10 @@ export function WorkspaceMaterials({ materials, teacher = false, onDelete }) {
               <MonitorPlay size={16} aria-hidden="true" /><span>{t('detail.watchZoom')}</span><small>{host(item.zoomUrl)}</small>
             </a>}
           </div>
+          {editingId === item.id && <MaterialEditor item={item} onCancel={() => setEditingId(null)}
+            onSaved={async () => { await onChanged?.(); setEditingId(null); }} />}
         </div>
-        {teacher && <div className="nt-actions"><button type="button" className="nt-delete" onClick={() => remove(item)} title={t('people.delete')} aria-label={t('materials.delete', { title: item.title })}><Trash2 size={17} /></button></div>}
+        {teacher && <div className="nt-actions"><button type="button" className="nt-delete is-edit" onClick={() => setEditingId(editingId === item.id ? null : item.id)} aria-expanded={editingId === item.id} title={t('people.edit')} aria-label={t('materials.edit', { title: item.title })}><Pencil size={16} /></button><button type="button" className="nt-delete" onClick={() => remove(item)} title={t('people.delete')} aria-label={t('materials.delete', { title: item.title })}><Trash2 size={17} /></button></div>}
       </li>)}
     </ul>
   </div>;

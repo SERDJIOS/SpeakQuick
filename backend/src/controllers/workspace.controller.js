@@ -63,6 +63,16 @@ export const shareMaterial = asyncHandler(async (req, res) => {
     throw error;
   }
 });
+export const updateMaterial = asyncHandler(async (req, res) => {
+  try {
+    await persistUpload(req.file);
+    await materials.updateMaterial(req.user, req.params.id, req.body || {}, req.file);
+    res.status(204).send();
+  } catch (error) {
+    await discardUpload(req.file);
+    throw error;
+  }
+});
 export const deleteMaterial = asyncHandler(async (req, res) => {
   await materials.deleteMaterial(req.user, req.params.id);
   res.status(204).send();
@@ -82,12 +92,28 @@ export const finishPackage = asyncHandler(async (req, res) => {
   await lessonPackages.finishPackage(req.user, req.params.id);
   res.status(204).send();
 });
+export const updatePackage = asyncHandler(async (req, res) => {
+  await lessonPackages.updatePackage(req.user, req.params.id, req.body || {});
+  res.status(204).send();
+});
 export const deletePackage = asyncHandler(async (req, res) => {
   await lessonPackages.deletePackage(req.user, req.params.id);
   res.status(204).send();
 });
 export const updateLessonStatus = asyncHandler(async (req, res) => {
-  await workspace.updateLessonStatus(req.user, req.params.id, req.body?.status);
+  await workspace.updateLessonStatus(req.user, req.params.id, req.body?.status, req.body?.noShow);
+  res.status(204).send();
+});
+export const setLessonNoShow = asyncHandler(async (req, res) => {
+  await workspace.setLessonNoShow(req.user, req.params.id, req.body?.noShow);
+  res.status(204).send();
+});
+export const updateLesson = asyncHandler(async (req, res) => {
+  await workspace.updateLesson(req.user, req.params.id, req.body || {});
+  res.status(204).send();
+});
+export const deleteLesson = asyncHandler(async (req, res) => {
+  await workspace.deleteLesson(req.user, req.params.id);
   res.status(204).send();
 });
 export const correctLessonStatus = asyncHandler(async (req, res) => {
@@ -101,6 +127,16 @@ export const assignHomework = asyncHandler(async (req, res) => {
     res.status(201).json(await workspace.assignHomework(req.user, req.body || {}, req.file));
   } catch (error) {
     // Если сохранение задания сорвалось, загруженный файл не остаётся сиротой ни на диске, ни в хранилище.
+    await discardUpload(req.file);
+    throw error;
+  }
+});
+export const updateHomework = asyncHandler(async (req, res) => {
+  try {
+    await persistUpload(req.file);
+    await workspace.updateHomework(req.user, req.params.id, req.body || {}, req.file);
+    res.status(204).send();
+  } catch (error) {
     await discardUpload(req.file);
     throw error;
   }
@@ -167,3 +203,4 @@ export const readNotification = asyncHandler(async (req, res) => {
   await workspace.readNotification(req.user, req.params.id);
   res.status(204).send();
 });
+

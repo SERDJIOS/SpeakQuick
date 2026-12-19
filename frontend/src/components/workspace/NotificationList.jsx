@@ -5,11 +5,11 @@ import { useI18n } from '../../i18n/I18nProvider.jsx';
 // Группы для фильтра: записи (пробный урок и курсы), домашние задания, вопросы с сайта, материалы.
 const CATEGORY = {
   trial_booked: 'bookings', trial_confirmed: 'bookings', course_booked: 'bookings', course_confirmed: 'bookings',
-  assigned: 'homework', submitted: 'homework', reviewed: 'homework',
+  assigned: 'homework', submitted: 'homework', reviewed: 'homework', homework_updated: 'homework',
   contact_message: 'questions',
   material_shared: 'materials',
   student_registered: 'bookings', student_linked: 'bookings',
-  lesson_scheduled: 'lessons', lesson_cancelled: 'lessons', lesson_completed: 'lessons',
+  lesson_scheduled: 'lessons', lesson_cancelled: 'lessons', lesson_completed: 'lessons', lesson_updated: 'lessons', lesson_missed: 'lessons',
   package_added: 'payments', payment_confirmed: 'payments',
 };
 const ICONS = { bookings: CalendarPlus, lessons: CalendarClock, payments: Wallet, homework: BookOpenCheck, questions: MessageCircle, materials: FolderOpen };

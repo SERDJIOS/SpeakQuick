@@ -108,10 +108,10 @@ export async function openApiFile(path) {
 }
 
 // fetch не сообщает прогресс отправки, поэтому большие материалы загружаются через XHR.
-export function uploadApiForm(path, body, onProgress) {
+export function uploadApiForm(path, body, onProgress, method = 'POST') {
   return new Promise((resolve, reject) => {
     const request = new XMLHttpRequest();
-    request.open('POST', `${API_BASE_URL}${path}`);
+    request.open(method, `${API_BASE_URL}${path}`);
     const token = getAccessToken();
     if (token) request.setRequestHeader('Authorization', `Bearer ${token}`);
     request.upload.onprogress = event => {

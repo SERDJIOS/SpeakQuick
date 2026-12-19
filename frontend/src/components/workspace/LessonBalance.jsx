@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { AlertCircle, BadgeCheck, CheckCheck, ChevronDown, Landmark, Plus, Ticket, Trash2, X } from 'lucide-react';
+import { AlertCircle, BadgeCheck, CheckCheck, ChevronDown, Landmark, Pencil, Plus, Ticket, Trash2, X } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { apiRequest } from '../../services/api.js';
 import { Avatar } from '../profile/Avatar.jsx';
@@ -10,11 +10,15 @@ import './lesson-balance.css';
 const CURRENCIES = ['EUR', 'USD', 'GBP', 'RUB'];
 const PACKAGE_SIZES = [4, 8, 12, 16];
 
-function PackageForm({ contacts, defaultStudentId = '', onClose, onSaved }) {
+// Одна форма и для нового абонемента, и для правки существующего (editing): при правке ученик и «уже оплачен»
+// не меняются, а уроков нельзя поставить меньше, чем уже проведено.
+function PackageForm({ contacts, defaultStudentId = '', editing = null, onClose, onSaved }) {
   const { t } = useI18n();
   const [error, setError] = useState('');
   const { register, handleSubmit, setValue, watch, formState: { isSubmitting } } = useForm({
-    defaultValues: { studentId: defaultStudentId, lessonsTotal: 8, price: '', currency: 'EUR', note: '', paid: false },
+    defaultValues: editing
+      ? { studentId: defaultStudentId, lessonsTotal: editing.lessonsTotal, price: editing.price ?? '', currency: editing.currency, note: editing.note ?? '', paid: false }
+      : { studentId: defaultStudentId, lessonsTotal: 8, price: '', currency: 'EUR', note: '', paid: false },
   });
   const lessonsTotal = Number(watch('lessonsTotal'));
 
@@ -32,7 +36,12 @@ function PackageForm({ contacts, defaultStudentId = '', onClose, onSaved }) {
   const submit = async values => {
     setError('');
     try {
-      await apiRequest('/workspace/packages', { method: 'POST', body: { ...values, lessonsTotal: Number(values.lessonsTotal) } });
+      if (editing) {
+        const { lessonsTotal, price, currency, note } = values;
+        await apiRequest(`/workspace/packages/${editing.id}`, { method: 'PATCH', body: { lessonsTotal: Number(lessonsTotal), price, currency, note } });
+      } else {
+        await apiRequest('/workspace/packages', { method: 'POST', body: { ...values, lessonsTotal: Number(values.lessonsTotal) } });
+      }
       await onSaved();
       onClose();
     } catch (error) {
@@ -41,23 +50,28 @@ function PackageForm({ contacts, defaultStudentId = '', onClose, onSaved }) {
   };
 
   // Абонемент заводится той же короткой формой, что и урок: учитель, ученик, количество, цена.
-  return <div className="lesson-planner-backdrop" role="dialog" aria-modal="true" aria-label={t('balance.newPackage')} onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
+  const heading = t(editing ? 'balance.editPackage' : 'balance.newPackage');
+  const minLessons = Math.max(1, editing?.lessonsUsed ?? 1);
+  const studentName = contacts.find(student => student.id === defaultStudentId)?.name;
+  return <div className="lesson-planner-backdrop" role="dialog" aria-modal="true" aria-label={heading} onMouseDown={event => { if (event.target === event.currentTarget) onClose(); }}>
     <form className="lesson-planner package-form" onSubmit={handleSubmit(submit)}>
-      <header><span>{t('balance.eyebrow')}</span><h2>{t('balance.newPackage')}</h2><button type="button" className="workspace-icon" aria-label={t('common.close')} onClick={onClose}><X size={18} /></button></header>
-      <label>{t('schedule.student')}<select required {...register('studentId')}><option value="" disabled>{t('schedule.selectStudent')}</option>{contacts.map(student => <option key={student.id} value={student.id}>{student.name}</option>)}</select></label>
+      <header><span>{t('balance.eyebrow')}</span><h2>{heading}</h2><button type="button" className="workspace-icon" aria-label={t('common.close')} onClick={onClose}><X size={18} /></button></header>
+      {editing ? <p className="package-form-student">{t('schedule.student')}: <strong>{studentName}</strong></p>
+        : <label>{t('schedule.student')}<select required {...register('studentId')}><option value="" disabled>{t('schedule.selectStudent')}</option>{contacts.map(student => <option key={student.id} value={student.id}>{student.name}</option>)}</select></label>}
       <fieldset className="package-sizes">
         <legend>{t('balance.lessonsCount')}</legend>
-        {PACKAGE_SIZES.map(size => <button type="button" key={size} className={lessonsTotal === size ? 'active' : ''} aria-pressed={lessonsTotal === size} onClick={() => setValue('lessonsTotal', size)}>{size}</button>)}
-        <input type="number" min={1} max={200} step={1} required aria-label={t('balance.lessonsCount')} {...register('lessonsTotal')} />
+        {PACKAGE_SIZES.filter(size => size >= minLessons).map(size => <button type="button" key={size} className={lessonsTotal === size ? 'active' : ''} aria-pressed={lessonsTotal === size} onClick={() => setValue('lessonsTotal', size)}>{size}</button>)}
+        <input type="number" min={minLessons} max={200} step={1} required aria-label={t('balance.lessonsCount')} {...register('lessonsTotal')} />
       </fieldset>
+      {editing?.lessonsUsed > 0 && <p className="package-form-hint">{t('balance.editMinHint', { count: editing.lessonsUsed })}</p>}
       <div className="lesson-planner-grid">
         <label>{t('balance.price')}<input type="number" min={0} max={1000000} step="0.01" inputMode="decimal" placeholder="0" {...register('price')} /></label>
         <label>{t('balance.currency')}<select {...register('currency')}>{CURRENCIES.map(code => <option key={code} value={code}>{code}</option>)}</select></label>
       </div>
       <label>{t('balance.note')}<input maxLength={200} placeholder={t('balance.notePlaceholder')} {...register('note')} /></label>
-      <label className="package-paid-toggle"><input type="checkbox" {...register('paid')} /><span><strong>{t('balance.alreadyPaid')}</strong><small>{t('balance.alreadyPaidHint')}</small></span></label>
+      {!editing && <label className="package-paid-toggle"><input type="checkbox" {...register('paid')} /><span><strong>{t('balance.alreadyPaid')}</strong><small>{t('balance.alreadyPaidHint')}</small></span></label>}
       {error && <p className="workspace-error" role="alert">{error}</p>}
-      <footer><button type="button" className="button secondary" onClick={onClose}>{t('common.cancel')}</button><button className="button primary" disabled={isSubmitting}><Ticket size={17} />{t(isSubmitting ? 'balance.saving' : 'balance.create')}</button></footer>
+      <footer><button type="button" className="button secondary" onClick={onClose}>{t('common.cancel')}</button><button className="button primary" disabled={isSubmitting}><Ticket size={17} />{t(isSubmitting ? 'balance.saving' : editing ? 'balance.saveChanges' : 'balance.create')}</button></footer>
     </form>
   </div>;
 }
@@ -112,7 +126,7 @@ function PaymentDue({ balance, teacher, formatPrice, onAddPackage, onPay }) {
   </div>;
 }
 
-function BalanceCard({ balance, teacher, onAddPackage, onSaved }) {
+function BalanceCard({ balance, teacher, onAddPackage, onEditPackage, onSaved }) {
   const { language, t } = useI18n();
   const [expanded, setExpanded] = useState(false);
   const [busy, setBusy] = useState(null);
@@ -127,7 +141,8 @@ function BalanceCard({ balance, teacher, onAddPackage, onSaved }) {
   const used = balance.packages.filter(isUsed);
 
   const act = async (item, action) => {
-    if (action === 'delete' && !window.confirm(t('balance.confirmDelete', { count: item.lessonsTotal }))) return;
+    // Использованный абонемент тоже удаляется полностью — подтверждение объясняет, что станет с балансом.
+    if (action === 'delete' && !window.confirm(t(item.lessonsUsed > 0 ? 'balance.confirmDeleteUsed' : 'balance.confirmDelete', { count: item.lessonsTotal, used: item.lessonsUsed }))) return;
     if (action === 'finish' && !window.confirm(t('balance.confirmFinish', { count: item.lessonsTotal, left: item.lessonsTotal - item.lessonsUsed }))) return;
     setError('');
     setBusy(item.id);
@@ -163,7 +178,8 @@ function BalanceCard({ balance, teacher, onAddPackage, onSaved }) {
                 {teacher && <span className="balance-package-actions">
                   {item.status === 'pending' && <button type="button" className="balance-pay" disabled={busy === item.id} onClick={() => act(item, 'paid')}><BadgeCheck size={15} />{t('balance.markPaid')}</button>}
                   {state === 'active' && <button type="button" className="balance-pay" disabled={busy === item.id} title={t('balance.finishHint')} onClick={() => act(item, 'finish')}><CheckCheck size={15} />{t('balance.finish')}</button>}
-                  {item.lessonsUsed === 0 && <button type="button" className="workspace-icon danger" disabled={busy === item.id} title={t('balance.delete')} aria-label={t('balance.delete')} onClick={() => act(item, 'delete')}><Trash2 size={15} /></button>}
+                  <button type="button" className="workspace-icon" disabled={busy === item.id} title={t('balance.edit')} aria-label={t('balance.edit')} onClick={() => onEditPackage(item, balance.counterpart.id)}><Pencil size={15} /></button>
+                  <button type="button" className="workspace-icon danger" disabled={busy === item.id} title={t('balance.delete')} aria-label={t('balance.delete')} onClick={() => act(item, 'delete')}><Trash2 size={15} /></button>
                 </span>}
               </div>
             </li>;
@@ -203,6 +219,8 @@ function BalanceCard({ balance, teacher, onAddPackage, onSaved }) {
 export function LessonBalance({ balances = [], contacts = [], teacher, onSaved }) {
   const { t } = useI18n();
   const [formFor, setFormFor] = useState(null);
+  // Абонемент, открытый на правку: { item, studentId }.
+  const [editing, setEditing] = useState(null);
   const totals = balances.reduce((sum, item) => ({
     remaining: sum.remaining + item.remaining,
     awaiting: sum.awaiting + item.awaitingPayment,
@@ -216,8 +234,9 @@ export function LessonBalance({ balances = [], contacts = [], teacher, onSaved }
       {teacher && <button type="button" className="schedule-add" onClick={() => setFormFor('')} disabled={!contacts.length}><Plus size={18} /><span>{t('balance.newPackage')}</span></button>}
     </header>
     {balances.length
-      ? <div className={`balance-grid ${balances.length === 1 ? 'single' : ''}`}>{balances.map(balance => <BalanceCard key={balance.counterpart.id} balance={balance} teacher={teacher} onAddPackage={setFormFor} onSaved={onSaved} />)}</div>
+      ? <div className={`balance-grid ${balances.length === 1 ? 'single' : ''}`}>{balances.map(balance => <BalanceCard key={balance.counterpart.id} balance={balance} teacher={teacher} onAddPackage={setFormFor} onEditPackage={(item, studentId) => setEditing({ item, studentId })} onSaved={onSaved} />)}</div>
       : <div className="schedule-empty"><Ticket size={22} /><p><strong>{t('balance.emptyTitle')}</strong><span>{t(teacher ? 'balance.emptyTeacher' : 'balance.emptyStudent')}</span></p></div>}
     {formFor !== null && <PackageForm contacts={contacts} defaultStudentId={formFor} onClose={() => setFormFor(null)} onSaved={onSaved} />}
+    {editing && <PackageForm key={editing.item.id} contacts={contacts} defaultStudentId={editing.studentId} editing={editing.item} onClose={() => setEditing(null)} onSaved={onSaved} />}
   </section>;
 }

@@ -276,21 +276,33 @@ p { color: #595959; line-height: 1.55; }
   from { opacity: 0; transform: translateY(-5px); }
   to { opacity: 1; transform: translateY(0); }
 }
-/* Название делает полный оборот слева направо вокруг вертикальной оси. */
-@media (hover: hover) and (pointer: fine) {
-  /* Замедляем полный оборот названия, чтобы анимация воспринималась плавнее. */
-  .landing-header .landing-brand:hover { animation: landing-brand-turn 3300ms cubic-bezier(0.22, 1, 0.36, 1); }
+/* Название делает полный оборот вокруг вертикальной оси. Крутится только слово внутри ссылки:
+   сама ссылка стоит на месте, поэтому курсор не «соскальзывает» с повёрнутого ребром слова
+   и анимация не обрывается. Класс is-turning ставит MainHeader и снимает после оборота. */
+.landing-header .landing-brand > .landing-brand-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  width: auto;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  color: inherit;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  transform-origin: center;
+  will-change: transform;
 }
-.landing-header .landing-brand:focus-visible { animation: landing-brand-turn 1200ms cubic-bezier(0.22, 1, 0.36, 1); }
+.landing-header .landing-brand > .landing-brand-word.is-turning { animation: landing-brand-turn 1500ms cubic-bezier(0.45, 0, 0.25, 1); }
 @keyframes landing-brand-turn {
-  from { transform: perspective(500px) rotateY(0); }
-  to { transform: perspective(500px) rotateY(360deg); }
+  from { transform: perspective(600px) rotateY(0deg); }
+  to { transform: perspective(600px) rotateY(360deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .landing-header .landing-brand,
-  .landing-header .landing-brand:hover,
-  .landing-header .landing-brand:focus-visible { animation: none; }
+  .landing-header .landing-brand > .landing-brand-word.is-turning { animation: none; }
 }
 .landing-header > nav { justify-self: center; }
 .landing-brand {
@@ -1118,8 +1130,8 @@ p { color: #595959; line-height: 1.55; }
   text-transform: none;
   letter-spacing: -0.035em;
 }
-.landing-header .landing-brand::after { content: ''; width: 8px; height: 8px; margin-left: -6px; align-self: flex-end; margin-bottom: 4px; border-radius: 50%; background: #0FD680; transition: transform 300ms cubic-bezier(.2, .8, .2, 1); }
-.landing-header .landing-brand:hover::after { transform: scale(1.5); }
+.landing-header .landing-brand-word::after { content: ''; width: 8px; height: 8px; margin-left: -6px; align-self: flex-end; margin-bottom: 4px; border-radius: 50%; background: #0FD680; transition: transform 300ms cubic-bezier(.2, .8, .2, 1); }
+.landing-header .landing-brand:hover .landing-brand-word::after { transform: scale(1.5); }
 
 /* Навигация: буквы подпрыгивают волной и становятся зелёными. */
 @media (hover: hover) and (pointer: fine) {

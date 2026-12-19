@@ -173,8 +173,7 @@ test('lesson packages: paid lessons are counted, consumed on completion and visi
   await api.patch(`/api/workspace/lessons/${cancelled.body.id}/status`).set(auth(users.teacher)).send({ status: 'cancelled' }).expect(204);
   assert.equal((await balanceOf(users.student)).lessonsRemaining, 1);
 
-  // Использованный абонемент удалить нельзя, пустой неоплаченный — можно.
-  await api.delete(`/api/workspace/packages/${created.body.id}`).set(auth(users.teacher)).expect(409);
+  // Пустой неоплаченный абонемент удаляет только его учитель.
   const spare = await api.post('/api/workspace/packages').set(auth(users.teacher)).send({ ...pack, lessonsTotal: 5 }).expect(201);
   await api.delete(`/api/workspace/packages/${spare.body.id}`).set(auth(users.otherTeacher)).expect(409);
   await api.delete(`/api/workspace/packages/${spare.body.id}`).set(auth(users.teacher)).expect(204);
@@ -773,6 +772,50 @@ test('materials: separate from homework, sent to a student or group, downloadabl
   await assert.rejects(access(join(homeworkUploadDir, storageName)));
 });
 
+test('teacher renames a material and replaces its file without sending it again', async () => {
+  const teacherAuth = auth(users.teacher);
+  const { Material } = await import('../src/models/Material.js');
+  const send = async title => (await api.post('/api/workspace/materials').set(teacherAuth)
+    .field('studentId', users.student.id).field('title', title)
+    .attach('attachment', Buffer.from('old text'), 'old.txt').expect(201)).body.id;
+  const id = await send('Present Simple');
+  const oldName = (await Material.findById(id).lean()).attachment.storageName;
+  const notificationsBefore = (await api.get('/api/workspace').set(auth(users.student)).expect(200)).body.notifications.length;
+
+  // Только учитель-владелец; пустой запрос не проходит.
+  await api.patch(`/api/workspace/materials/${id}`).set(auth(users.student)).field('title', 'X').expect(403);
+  await api.patch(`/api/workspace/materials/${id}`).set(auth(users.otherTeacher)).field('title', 'X').expect(404);
+  await api.patch(`/api/workspace/materials/${id}`).set(teacherAuth).field('title', '').expect(400);
+  await api.patch('/api/workspace/materials/not-an-id').set(teacherAuth).field('title', 'X').expect(400);
+
+  // Новое название, файл прежний.
+  await api.patch(`/api/workspace/materials/${id}`).set(teacherAuth).field('title', 'Present Simple — rules').expect(204);
+  let material = (await api.get('/api/workspace').set(auth(users.student)).expect(200)).body.materials.find(item => item.id === id);
+  assert.equal(material.title, 'Present Simple — rules');
+  assert.equal(material.attachment.name, 'old.txt');
+
+  // Новый файл: ученик скачивает уже его, старый удалён из хранилища, уведомлений не прибавилось.
+  await api.patch(`/api/workspace/materials/${id}`).set(teacherAuth).attach('attachment', Buffer.from('new text'), 'new.txt').expect(204);
+  const workspace = (await api.get('/api/workspace').set(auth(users.student)).expect(200)).body;
+  material = workspace.materials.find(item => item.id === id);
+  assert.equal(material.title, 'Present Simple — rules');
+  assert.equal(material.attachment.name, 'new.txt');
+  assert.equal(workspace.notifications.length, notificationsBefore);
+  const download = await api.get(`/api/workspace/materials/${id}/attachments/${material.attachment.id}`).set(auth(users.student)).expect(200);
+  assert.equal(download.text, 'new text');
+  const { access } = await import('node:fs/promises');
+  await assert.rejects(access(join(homeworkUploadDir, oldName)));
+
+  // Копии (материал группы) меняются вместе; чужой материал в списке копий — отказ, ничего не меняется.
+  const second = await send('Copy');
+  await api.patch(`/api/workspace/materials/${id}`).set(teacherAuth).field('title', 'Shared').field('copies', second).expect(204);
+  assert.deepEqual((await Material.find({ _id: { $in: [id, second] } }).lean()).map(item => item.title), ['Shared', 'Shared']);
+  const foreign = (await Material.create({ teacher: users.otherTeacher.id, student: users.student.id, title: 'Foreign', resourceUrl: 'https://example.test' })).id;
+  await api.patch(`/api/workspace/materials/${id}`).set(teacherAuth).field('title', 'Hijack').field('copies', foreign).expect(404);
+  assert.equal((await Material.findById(foreign).lean()).title, 'Foreign');
+  assert.equal((await Material.findById(id).lean()).title, 'Shared');
+});
+
 test('notifications: subject and actor are shown; one or all can be read and cleared without losing emails', async () => {
   const homework = await Homework.findById(homeworkId).lean();
   const before = await api.get('/api/workspace').set(auth(users.teacher)).expect(200);
@@ -943,9 +986,191 @@ test('teacher finishes a paid package by hand: all its lessons count as used, no
   assert.ok(finished.finishedAt);
   assert.equal(after.remaining, before.remaining - left);
   assert.equal(after.used, before.used + left);
-  // Повторно закрыть нельзя, удалить закрытый абонемент тоже.
+  // Повторно закрыть нельзя.
   await api.patch(path).set(teacherAuth).expect(409);
-  await api.delete(`/api/workspace/packages/${created.body.id}`).set(teacherAuth).expect(409);
+});
+
+test('teacher edits a package and deletes even a used one: it leaves history and balance, lessons stay held', async () => {
+  const teacherAuth = auth(users.teacher);
+  const registered = await api.post('/api/auth/register').send({ name: 'Bohdana', email: 'bohdana@example.test', password: 'Bohdana-password-123!' }).expect(201);
+  const studentId = registered.body.user.id;
+  const studentAuth = { Authorization: `Bearer ${registered.body.token}` };
+  await api.post('/api/workspace/students').set(teacherAuth).send({ email: 'bohdana@example.test' }).expect(201);
+  const balance = async () => (await api.get('/api/workspace').set(teacherAuth).expect(200)).body.balances.find(item => item.counterpart.id === studentId);
+  const holdLesson = async days => {
+    const lesson = await api.post('/api/workspace/lessons').set(teacherAuth).send({ studentId, startsAt: new Date(Date.now() + days * 86400000).toISOString(), durationMinutes: 60 }).expect(201);
+    await api.patch(`/api/workspace/lessons/${lesson.body.id}/status`).set(teacherAuth).send({ status: 'completed' }).expect(204);
+    return lesson.body.id;
+  };
+
+  const paid = (await api.post('/api/workspace/packages').set(teacherAuth).send({ studentId, lessonsTotal: 2, price: 28, currency: 'EUR', paid: true }).expect(201)).body.id;
+  await holdLesson(3);
+  await holdLesson(2);
+  await holdLesson(1); // третий урок проведён без оплаты
+  let current = await balance();
+  assert.equal(current.used, 2);
+  assert.equal(current.unpaidLessons, 1);
+
+  // Правка: только учитель-владелец; уроков не меньше, чем проведено; неверные значения — 400.
+  const path = `/api/workspace/packages/${paid}`;
+  await api.patch(path).set(studentAuth).send({ lessonsTotal: 3 }).expect(403);
+  await api.patch(path).set(auth(users.otherTeacher)).send({ lessonsTotal: 3 }).expect(404);
+  await api.patch(path).set(teacherAuth).send({ lessonsTotal: 1 }).expect(409);
+  await api.patch(path).set(teacherAuth).send({ lessonsTotal: 0 }).expect(400);
+  await api.patch(path).set(teacherAuth).send({ lessonsTotal: 2, price: -1 }).expect(400);
+  // Стало 3 урока и другая цена: неоплаченный урок закрывается этим абонементом.
+  await api.patch(path).set(teacherAuth).send({ lessonsTotal: 3, price: 42, currency: 'EUR', note: 'исправлено' }).expect(204);
+  current = await balance();
+  const edited = current.packages.find(item => item.id === paid);
+  assert.deepEqual([edited.lessonsTotal, edited.lessonsUsed, edited.price, edited.note], [3, 3, 42, 'исправлено']);
+  assert.equal(current.unpaidLessons, 0);
+
+  // Удаление использованного абонемента: исчезает у учителя и у ученика, уроки не становятся долгом.
+  const notificationsBefore = (await api.get('/api/workspace').set(studentAuth).expect(200)).body.notifications.length;
+  await api.delete(path).set(auth(users.otherTeacher)).expect(409);
+  await api.delete(path).set(studentAuth).expect(403);
+  await api.delete(path).set(teacherAuth).expect(204);
+  current = await balance();
+  assert.ok(!current.packages.some(item => item.id === paid));
+  assert.deepEqual([current.used, current.remaining, current.unpaidLessons], [0, 0, 0]);
+  const studentView = (await api.get('/api/workspace').set(studentAuth).expect(200)).body;
+  assert.ok(!studentView.balances.some(item => item.packages.some(entry => entry.id === paid)));
+  assert.equal(studentView.notifications.length, notificationsBefore);
+  // Удалённый абонемент нельзя ни удалить повторно, ни изменить, ни отметить; новые уроки с него не списываются.
+  await api.delete(path).set(teacherAuth).expect(409);
+  await api.patch(path).set(teacherAuth).send({ lessonsTotal: 5 }).expect(404);
+  await api.patch(`${path}/finish`).set(teacherAuth).expect(409);
+  await holdLesson(0.5);
+  assert.equal((await balance()).unpaidLessons, 1);
+
+  // Неоплаченный абонемент тоже правится; после оплаты он закрывает урок без оплаты.
+  const pending = (await api.post('/api/workspace/packages').set(teacherAuth).send({ studentId, lessonsTotal: 4, price: 60 }).expect(201)).body.id;
+  await api.patch(`/api/workspace/packages/${pending}`).set(teacherAuth).send({ lessonsTotal: 2, price: 30, currency: 'USD' }).expect(204);
+  current = await balance();
+  assert.equal(current.awaitingPayment, 2);
+  assert.equal(current.packages.find(item => item.id === pending).currency, 'USD');
+  await api.patch(`/api/workspace/packages/${pending}/paid`).set(teacherAuth).expect(204);
+  current = await balance();
+  assert.deepEqual([current.used, current.remaining, current.unpaidLessons], [1, 1, 0]);
+});
+
+test('lessons: a missed lesson counts as held but is marked, a lesson is edited or deleted completely', async () => {
+  const teacherAuth = auth(users.teacher);
+  const registered = await api.post('/api/auth/register')
+    .send({ name: 'Lena', email: 'lena@example.test', password: 'Lena-password-123!' }).expect(201);
+  const lenaId = registered.body.user.id;
+  const lenaAuth = { Authorization: `Bearer ${registered.body.token}` };
+  await api.post('/api/workspace/students').set(teacherAuth).send({ email: 'lena@example.test' }).expect(201);
+  const rowOf = async () => (await api.get('/api/workspace').set(teacherAuth).expect(200)).body.balances.find(item => item.counterpart.id === lenaId);
+  const at = days => new Date(Date.now() + days * 86400000).toISOString();
+  const lessonAt = async days => (await api.post('/api/workspace/lessons').set(teacherAuth)
+    .send({ studentId: lenaId, startsAt: at(days), durationMinutes: 60 }).expect(201)).body.id;
+  const lessonOf = async id => (await api.get(`/api/workspace/lessons?from=${at(-30)}&to=${at(30)}`).set(teacherAuth).expect(200)).body.lessons.find(item => item.id === id);
+  const notices = async () => (await api.get('/api/workspace').set(lenaAuth).expect(200)).body.notifications;
+  await api.post('/api/workspace/packages').set(teacherAuth).send({ studentId: lenaId, lessonsTotal: 4, price: 60, paid: true }).expect(201);
+
+  // Не пришёл: урок списан с абонемента, как проведённый, но помечен; ученик получает своё уведомление.
+  const missed = await lessonAt(1);
+  await api.patch(`/api/workspace/lessons/${missed}/status`).set(teacherAuth).send({ status: 'completed', noShow: true }).expect(204);
+  let lesson = await lessonOf(missed);
+  assert.deepEqual([lesson.status, lesson.noShow, lesson.paidFromPackage], ['completed', true, true]);
+  assert.deepEqual([(await rowOf()).used, (await rowOf()).remaining], [1, 3]);
+  assert.ok((await notices()).some(item => item.type === 'lesson_missed'));
+  // Отметку можно снять и поставить снова — баланс не меняется; только у проведённого урока.
+  await api.patch(`/api/workspace/lessons/${missed}/no-show`).set(teacherAuth).send({ noShow: false }).expect(204);
+  assert.equal((await lessonOf(missed)).noShow, false);
+  await api.patch(`/api/workspace/lessons/${missed}/no-show`).set(teacherAuth).send({ noShow: true }).expect(204);
+  await api.patch(`/api/workspace/lessons/${missed}/no-show`).set(auth(users.student)).send({ noShow: true }).expect(403);
+  await api.patch(`/api/workspace/lessons/${missed}/no-show`).set(teacherAuth).send({ noShow: 'yes' }).expect(400);
+  assert.equal((await rowOf()).used, 1);
+  // «Урок не состоялся» снимает и отметку «не пришёл».
+  await api.patch(`/api/workspace/lessons/${missed}/correction`).set(teacherAuth).send({ status: 'cancelled' }).expect(204);
+  lesson = await lessonOf(missed);
+  assert.deepEqual([lesson.status, lesson.noShow], ['cancelled', false]);
+  assert.equal((await rowOf()).used, 0);
+  const scheduledLater = await lessonAt(2);
+  await api.patch(`/api/workspace/lessons/${scheduledLater}/no-show`).set(teacherAuth).send({ noShow: true }).expect(409);
+
+  // Перенос: ученик получает «Урок перенесён»; в прошлое и на занятое время нельзя; чужой учитель — 404.
+  const other = await lessonAt(3);
+  const body = { studentId: lenaId, startsAt: at(4), durationMinutes: 45, zoomUrl: 'https://zoom.example.test/j/1', notes: 'Unit 3' };
+  await api.patch(`/api/workspace/lessons/${scheduledLater}`).set(auth(users.otherTeacher)).send(body).expect(404);
+  await api.patch(`/api/workspace/lessons/${scheduledLater}`).set(auth(users.student)).send(body).expect(403);
+  await api.patch(`/api/workspace/lessons/${scheduledLater}`).set(teacherAuth).send({ ...body, startsAt: at(-1) }).expect(400);
+  await api.patch(`/api/workspace/lessons/${scheduledLater}`).set(teacherAuth).send({ ...body, startsAt: at(3) }).expect(409);
+  await api.patch(`/api/workspace/lessons/${scheduledLater}`).set(teacherAuth).send({ ...body, studentId: '64b000000000000000000001' }).expect(403);
+  await api.patch(`/api/workspace/lessons/${scheduledLater}`).set(teacherAuth).send(body).expect(204);
+  lesson = await lessonOf(scheduledLater);
+  assert.deepEqual([lesson.startsAt, lesson.durationMinutes, lesson.zoomUrl, lesson.notes], [body.startsAt, 45, body.zoomUrl, 'Unit 3']);
+  const moved = (await notices()).find(item => item.type === 'lesson_updated');
+  assert.ok(moved && /rescheduled/i.test(moved.title));
+  // Только заметка — без уведомления; сдвиг на 15 минут вперёд в пределах себя не считается пересечением.
+  const before = (await notices()).length;
+  await api.patch(`/api/workspace/lessons/${scheduledLater}`).set(teacherAuth).send({ ...body, notes: 'Unit 4' }).expect(204);
+  assert.equal((await notices()).length, before);
+  await api.patch(`/api/workspace/lessons/${scheduledLater}`).set(teacherAuth).send({ ...body, startsAt: new Date(Date.parse(body.startsAt) + 15 * 60000).toISOString() }).expect(204);
+
+  // Удаление: запланированный урок исчезает вместе с уведомлениями; проведённый возвращается на абонемент.
+  await api.delete(`/api/workspace/lessons/${other}`).set(auth(users.otherTeacher)).expect(404);
+  await api.delete(`/api/workspace/lessons/${other}`).set(auth(users.student)).expect(403);
+  await api.delete(`/api/workspace/lessons/${other}`).set(teacherAuth).expect(204);
+  assert.equal(await lessonOf(other), undefined);
+  const { Notification } = await import('../src/models/Notification.js');
+  assert.equal(await Notification.countDocuments({ lesson: other }), 0);
+  const held = await lessonAt(5);
+  await api.patch(`/api/workspace/lessons/${held}/status`).set(teacherAuth).send({ status: 'completed' }).expect(204);
+  assert.equal((await rowOf()).used, 1);
+  await api.delete(`/api/workspace/lessons/${held}`).set(teacherAuth).expect(204);
+  assert.deepEqual([(await rowOf()).used, (await rowOf()).remaining], [0, 4]);
+  await api.delete(`/api/workspace/lessons/${held}`).set(teacherAuth).expect(404);
+});
+
+test('teacher edits a sent assignment: text, due date, links and file; the answer stays', async () => {
+  const teacherAuth = auth(users.teacher);
+  const { Homework } = await import('../src/models/Homework.js');
+  const created = (await api.post('/api/workspace/homework').set(teacherAuth)
+    .field('studentId', users.student.id).field('title', 'Unit 2').field('instructions', 'Do page 10.').field('workType', 'classwork')
+    .attach('attachment', Buffer.from('old sheet'), 'sheet-old.txt').expect(201)).body.id;
+  const oldName = (await Homework.findById(created).lean()).attachment.storageName;
+  const path = `/api/workspace/homework/${created}`;
+  const updates = async () => (await api.get('/api/workspace').set(auth(users.student)).expect(200)).body.notifications.filter(item => item.type === 'homework_updated' && item.homeworkId === created);
+
+  // Только учитель-владелец; название и текст обязательны; ссылки проверяются.
+  await api.patch(path).set(auth(users.student)).field('title', 'X').field('instructions', 'Y').expect(403);
+  await api.patch(path).set(auth(users.otherTeacher)).field('title', 'X').field('instructions', 'Y').expect(404);
+  await api.patch(path).set(teacherAuth).field('title', '').field('instructions', 'Y').expect(400);
+  await api.patch(path).set(teacherAuth).field('title', 'X').field('instructions', 'Y').field('resourceUrl', 'not a link').expect(400);
+
+  // Правка текста, срока и ссылки + новый файл; старый файл удаляется, ученик получает уведомление.
+  const dueAt = new Date(Date.now() + 3 * 86400000).toISOString();
+  await api.patch(path).set(teacherAuth).field('title', 'Unit 2 — corrected').field('instructions', 'Do pages 10–11.')
+    .field('dueAt', dueAt).field('resourceUrl', 'https://example.test/unit2')
+    .attach('attachment', Buffer.from('new sheet'), 'sheet-new.txt').expect(204);
+  let item = (await api.get('/api/workspace').set(auth(users.student)).expect(200)).body.homework.find(entry => entry.id === created);
+  assert.deepEqual([item.title, item.instructions, item.dueAt, item.resourceUrl, item.attachment.name, item.workType],
+    ['Unit 2 — corrected', 'Do pages 10–11.', dueAt, 'https://example.test/unit2', 'sheet-new.txt', 'classwork']);
+  assert.equal((await api.get(`${path}/attachments/${item.attachment.id}`).set(auth(users.student)).expect(200)).text, 'new sheet');
+  const { access } = await import('node:fs/promises');
+  await assert.rejects(access(join(homeworkUploadDir, oldName)));
+  assert.equal((await updates()).length, 1);
+  // Заголовок — по языку ученика и с учётом того, что это классная работа.
+  assert.match((await updates())[0].title, /classwork|Klassenarbeit|clase|Классная/i);
+
+  // Без файла: файл остаётся, срок можно убрать.
+  await api.patch(path).set(teacherAuth).field('title', 'Unit 2').field('instructions', 'Do pages 10–11.').field('dueAt', '').expect(204);
+  item = (await api.get('/api/workspace').set(auth(users.student)).expect(200)).body.homework.find(entry => entry.id === created);
+  assert.deepEqual([item.dueAt, item.attachment.name, item.resourceUrl], [null, 'sheet-new.txt', null]);
+  // Повторная правка заменяет уведомление «изменено», а не копит их.
+  assert.equal((await updates()).length, 1);
+
+  // Ответ и проверка сохраняются; после проверки правка идёт без уведомления.
+  await api.post(`${path}/submit`).set(auth(users.student)).field('answer', 'Done').expect(204);
+  await api.post(`${path}/review`).set(teacherAuth).send({ grade: 'good', feedback: 'Nice' }).expect(204);
+  const before = (await updates()).length;
+  await api.patch(path).set(teacherAuth).field('title', 'Unit 2 (final)').field('instructions', 'Do pages 10–11.').expect(204);
+  item = (await api.get('/api/workspace').set(auth(users.student)).expect(200)).body.homework.find(entry => entry.id === created);
+  assert.deepEqual([item.title, item.status, item.submission.answer, item.submission.feedback], ['Unit 2 (final)', 'reviewed', 'Done', 'Nice']);
+  assert.equal((await updates()).length, before);
 });
 
 test('a wrongly marked lesson is corrected: it goes back to its package, and a cancelled one can be marked held', async () => {
