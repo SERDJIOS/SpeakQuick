@@ -78,11 +78,13 @@ export function CalendarCard({ version, awaitingClose = 0, onOpen }) {
 
   // На телефоне календарь открывается с короткой паузой, чтобы было видно, как выросла нажатая цифра.
   const pointerType = useRef('mouse');
-  const open = () => {
+  // Нажатая цифра открывает календарь сразу на этом дне; нажатие мимо цифр — на сегодняшнем.
+  const open = event => {
+    const day = event.target instanceof Element ? event.target.closest('[data-day]')?.dataset.day ?? null : null;
     const touch = pointerType.current !== 'mouse';
     pointerType.current = 'mouse';
-    if (touch) setTimeout(onOpen, 260);
-    else onOpen();
+    if (touch) setTimeout(() => onOpen(day), 260);
+    else onOpen(day);
   };
 
   return <button type="button" className="calendar-card" onPointerDown={event => { pointerType.current = event.pointerType; }} onClick={open} aria-label={t('calendar.open')}>
@@ -96,7 +98,7 @@ export function CalendarCard({ version, awaitingClose = 0, onOpen }) {
       {days.map(day => {
         const key = dayKey(day);
         const active = byDay[key]?.some(lesson => lesson.status !== 'cancelled');
-        return <span key={key} className={['calendar-card-day', day.getMonth() !== month.getMonth() && 'outside', key === today && 'today', active && 'busy'].filter(Boolean).join(' ')}>{day.getDate()}</span>;
+        return <span key={key} data-day={key} className={['calendar-card-day', day.getMonth() !== month.getMonth() && 'outside', key === today && 'today', active && 'busy'].filter(Boolean).join(' ')}>{day.getDate()}</span>;
       })}
     </span>
     <span className="calendar-card-foot">
@@ -107,10 +109,11 @@ export function CalendarCard({ version, awaitingClose = 0, onOpen }) {
 }
 
 // Полный календарь открывается отдельным окном: сетка месяца слева, уроки выбранного дня справа.
-export function CalendarWindow({ teacher, contacts = [], balances = [], version, onSaved, onClose }) {
+// initialDay — день (YYYY-MM-DD), на который нажали в мини-календаре; без него окно открывается на сегодня.
+export function CalendarWindow({ teacher, contacts = [], balances = [], version, initialDay = null, onSaved, onClose }) {
   const { language, t } = useI18n();
-  const [month, setMonth] = useState(() => startOfMonth(new Date()));
-  const [selected, setSelected] = useState(() => dayKey(new Date()));
+  const [month, setMonth] = useState(() => startOfMonth(initialDay ? new Date(`${initialDay}T00:00`) : new Date()));
+  const [selected, setSelected] = useState(() => initialDay || dayKey(new Date()));
   const [planStartsAt, setPlanStartsAt] = useState(null);
   const [actionError, setActionError] = useState('');
   const [busyLesson, setBusyLesson] = useState(null);

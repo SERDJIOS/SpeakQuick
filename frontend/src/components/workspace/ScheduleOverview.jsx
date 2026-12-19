@@ -20,6 +20,7 @@ export function ScheduleOverview({ lessons = [], lessonsScheduled = 0, lessonsAw
   const [plannerOpen, setPlannerOpen] = useState(false);
   const twoColumns = useMediaQuery(TWO_COLUMNS);
   const [showAll, setShowAll] = useState(false);
+  // false — календарь закрыт; иначе день, на котором он открыт (null — сегодня).
   const [calendarOpen, setCalendarOpen] = useState(false);
   // Урок из ленты, открытый на правку (перенос, Zoom, ученик).
   const [editingLesson, setEditingLesson] = useState(null);
@@ -83,11 +84,11 @@ export function ScheduleOverview({ lessons = [], lessonsScheduled = 0, lessonsAw
     </button>}
     </div>
     {/* Напоминание «отметьте прошедшие уроки» нужно только учителю. */}
-    <CalendarCard version={version} awaitingClose={teacher ? lessonsAwaitingClose : 0} onOpen={() => setCalendarOpen(true)} />
+    <CalendarCard version={version} awaitingClose={teacher ? lessonsAwaitingClose : 0} onOpen={day => setCalendarOpen({ day })} />
     </div>
     {error && <p className="workspace-error" role="alert">{error}</p>}
     {plannerOpen && <LessonForm contacts={contacts} onClose={() => setPlannerOpen(false)} onSaved={onSaved} />}
     {editingLesson && <LessonForm key={editingLesson.id} contacts={contacts} editing={editingLesson} onClose={() => setEditingLesson(null)} onSaved={onSaved} />}
-    {calendarOpen && <CalendarWindow teacher={teacher} contacts={contacts} balances={balances} version={version} onSaved={onSaved} onClose={closeCalendar} />}
+    {calendarOpen && <CalendarWindow teacher={teacher} contacts={contacts} balances={balances} version={version} initialDay={calendarOpen.day} onSaved={onSaved} onClose={closeCalendar} />}
   </section>;
 }
