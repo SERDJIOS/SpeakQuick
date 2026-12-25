@@ -1,0 +1,157 @@
+/* Первый экран с видео-историями: видео на всю карточку, текст слева, карточки справа, вкладки внизу. */
+.landing-hero-card.hero-stories {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-end;
+  padding-bottom: 36px;
+}
+
+.hero-stories-media { position: absolute; inset: 0; z-index: -1; background: #333333; }
+.hero-stories-media video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 900ms ease;
+}
+.hero-stories-media video.is-on { opacity: 1; }
+/* Затемнение слева и снизу, чтобы текст и вкладки читались на любом кадре. */
+.hero-stories-media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, #1A1A1ADB 0%, #1A1A1A9E 42%, #1A1A1A1F 75%),
+    linear-gradient(0deg, #1A1A1AB3 0%, #1A1A1A00 32%);
+}
+
+.hero-stories .landing-hero-content { margin-block: auto; }
+.landing-page .hero-stories .landing-hero-eyebrow { margin-bottom: 12px; }
+.landing-page .landing-hero .hero-stories h1 { margin-bottom: 12px; }
+.hero-stories .landing-hero-content p { max-width: 620px; }
+.hero-stories-accent {
+  display: inline-block;
+  color: #0FD680;
+  font-weight: 700;
+  animation: hero-stories-accent 300ms ease 100ms both;
+}
+@keyframes hero-stories-accent { from { opacity: 0; transform: translateY(6px); } }
+
+.hero-stories-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+/* На тёмном фоне зелёная кнопка при наведении (на телефоне — при касании) становится белой с чёрной надписью,
+   а «Все курсы» с тем же скруглением 8px — зелёной с чёрной надписью. Цвет меняется плавно, без блика. */
+.landing-hero .hero-stories .button.primary:not(:disabled):is(:hover, :focus-visible, .is-tapped) {
+  border-color: #FFFFFF !important;
+  color: #111111 !important;
+  background-color: #FFFFFF !important;
+}
+.landing-hero .hero-stories .button.secondary {
+  border-color: #FFFFFF;
+  border-radius: 8px;
+  color: #111111;
+  background: #FFFFFF;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+.landing-hero .hero-stories .button.secondary::before { content: none; }
+.landing-hero .hero-stories .button.secondary:is(:hover, :focus-visible, .is-tapped) {
+  border-color: #0FD680;
+  color: #111111;
+  background: #0FD680;
+  box-shadow: none;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .landing-hero .hero-stories .button.secondary { transition: none; }
+}
+
+.hero-stories-notes {
+  position: absolute;
+  right: clamp(32px, 5vw, 72px);
+  bottom: 150px;
+  display: grid;
+  justify-items: end;
+  gap: 12px;
+}
+.hero-stories-notes.is-top { top: clamp(32px, 5vw, 72px); bottom: auto; }
+.hero-stories-note {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 270px;
+  padding: 14px 18px 14px 14px;
+  border-radius: 18px;
+  background: #FFFFFF;
+  box-shadow: 0 10px 30px #0000002E;
+  color: #111111;
+  opacity: 0;
+  transform: translateY(14px) scale(.97);
+  animation:
+    hero-stories-note-in 520ms cubic-bezier(.2, .8, .2, 1) 900ms forwards,
+    hero-stories-note-out 420ms ease 5500ms forwards;
+}
+.hero-stories-note:nth-child(2) {
+  animation:
+    hero-stories-note-in 520ms cubic-bezier(.2, .8, .2, 1) 2200ms forwards,
+    hero-stories-note-out 420ms ease 5500ms forwards;
+}
+@keyframes hero-stories-note-in { to { opacity: 1; transform: none; } }
+@keyframes hero-stories-note-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(14px) scale(.97); }
+}
+.hero-stories-check {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #0FD680;
+  color: #111111;
+}
+.hero-stories-note b { display: block; font-size: 15px; font-weight: 700; line-height: 1.3; }
+.hero-stories-note small { display: block; margin-top: 2px; color: #6B6B6B; font-size: 13px; line-height: 1.3; }
+
+.hero-stories-tabs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); align-items: start; gap: 20px; margin-top: 40px; }
+.hero-stories-tab {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #BDBDBD;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+.hero-stories-tab.is-on { color: #FFFFFF; }
+.hero-stories-tab:focus-visible { outline: 2px solid #0FD680; outline-offset: 6px; border-radius: 4px; }
+.hero-stories-line { display: block; height: 3px; margin-bottom: 12px; overflow: hidden; border-radius: 2px; background: #FFFFFF38; }
+.hero-stories-line i { display: block; height: 100%; background: #0FD680; transform: scaleX(0); transform-origin: left center; }
+
+/* Пауза, когда блок за экраном или вкладка скрыта. */
+.hero-stories.is-paused :is(.hero-stories-note, .hero-stories-accent) { animation-play-state: paused; }
+/* Без движения: видео не запускается, карточки и слово стоят на месте. */
+.hero-stories.is-still :is(.hero-stories-note, .hero-stories-accent) { animation: none; opacity: 1; transform: none; }
+.hero-stories.is-still .hero-stories-media video { transition: none; }
+
+@media (max-width: 920px) {
+  .landing-hero-card.hero-stories { min-height: 600px; padding: 32px 22px 24px; }
+  .hero-stories-media::after { background: linear-gradient(0deg, #1A1A1AEB 0%, #1A1A1A8C 60%, #1A1A1A40 100%); }
+  .hero-stories-notes,
+  .hero-stories-notes.is-top { position: static; justify-items: start; margin-top: 24px; }
+  .hero-stories-note { min-width: 0; }
+  .hero-stories-tabs {
+    grid-template-columns: repeat(5, minmax(104px, 1fr));
+    gap: 14px;
+    margin-top: 28px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .hero-stories-tabs::-webkit-scrollbar { display: none; }
+}

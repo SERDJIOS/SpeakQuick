@@ -12,7 +12,7 @@ import { useI18n } from '../i18n/I18nProvider.jsx';
 import { LandingSignalCard } from '../components/landing/LandingSignalCard.jsx';
 import { LandingQuoteMarquee } from '../components/landing/LandingQuoteMarquee.jsx';
 import { CourseJourney } from '../components/landing/CourseJourney.jsx';
-import { WordBlob } from '../components/landing/WordBlob.jsx';
+import { HeroStories } from '../components/landing/HeroStories.jsx';
 import { ShaderBackground } from '../components/ui/ShaderBackground.jsx';
 import { usePointerGlow } from '../hooks/usePointerGlow.js';
 
@@ -63,15 +63,8 @@ export function LandingPage() {
   return (
     <main ref={pageRef} className="landing-page">
       <section ref={heroRef} className="landing-hero pointer-glow" aria-labelledby="landing-title">
-        {/* Один тёмный блок: текст слева, помпон со словом дня справа. */}
-        <div className="landing-hero-card">
-          <div className="landing-hero-content">
-            <span className="landing-hero-eyebrow section-index">{sectionLabel(1, t('landing.platformLabel'))}</span>
-            <h1 id="landing-title">{t('landing.heroTitle')}</h1>
-            <p>{t('landing.heroCopy')}</p>
-          </div>
-          <WordBlob />
-        </div>
+        {/* Один тёмный блок: видео-истории за текстом, вкладки историй внизу. */}
+        <HeroStories eyebrow={sectionLabel(1, t('landing.platformLabel'))} />
       </section>
 
       <CourseJourney />
