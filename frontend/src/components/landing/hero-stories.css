@@ -133,6 +133,7 @@
 .hero-stories-tab:focus-visible { outline: 2px solid #0FD680; outline-offset: 6px; border-radius: 4px; }
 .hero-stories-line { display: block; height: 3px; margin-bottom: 12px; overflow: hidden; border-radius: 2px; background: #FFFFFF38; }
 .hero-stories-line i { display: block; height: 100%; background: #0FD680; transform: scaleX(0); transform-origin: left center; }
+.hero-stories-current { display: none; }
 
 /* Пауза, когда блок за экраном или вкладка скрыта. */
 .hero-stories.is-paused :is(.hero-stories-note, .hero-stories-accent) { animation-play-state: paused; }
@@ -154,4 +155,77 @@
     scrollbar-width: none;
   }
   .hero-stories-tabs::-webkit-scrollbar { display: none; }
+}
+
+/* Телефон: видео целиком сверху (16:9), на нём полоски историй и карточки, под ним текст и кнопки на тёмном фоне.
+   Высота блока задаётся содержимым; container-type нужен, чтобы ставить карточки по нижнему краю видео (100cqw * 9 / 16). */
+@media (max-width: 600px) {
+  .landing-hero-card.hero-stories {
+    container-type: inline-size;
+    justify-content: flex-start;
+    gap: 0;
+    min-height: 0;
+    padding: 0 0 22px;
+  }
+  .hero-stories-media { position: relative; inset: auto; z-index: 0; flex: none; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; }
+  .hero-stories-media::after {
+    background: linear-gradient(180deg, #1A1A1A8C 0%, #1A1A1A00 26%, #33333300 62%, #333333 100%);
+  }
+  .landing-page .landing-hero .hero-stories .landing-hero-content { margin: 0; padding: 18px 20px 0; }
+  /* Три строки под текст при любой истории: зелёное окончание разной длины не меняет высоту блока. */
+  .hero-stories .landing-hero-content p { min-height: 3lh; }
+  .hero-stories-actions { gap: 8px; margin-top: 18px; }
+  .hero-stories-actions .button { padding-inline: 14px; font-size: 15px; }
+
+  .hero-stories-notes,
+  .hero-stories-notes.is-top {
+    position: absolute;
+    top: calc(100cqw * 9 / 16 - 10px);
+    right: auto;
+    bottom: auto;
+    left: 12px;
+    gap: 6px;
+    margin: 0;
+    justify-items: start;
+    transform: translateY(-100%);
+  }
+  .hero-stories-note { gap: 8px; min-width: 0; padding: 6px 12px 6px 6px; border-radius: 12px; }
+  .hero-stories-check { width: 24px; height: 24px; }
+  .hero-stories-check svg { width: 13px; height: 13px; }
+  .hero-stories-note b { font-size: 13px; }
+  .hero-stories-note small { margin-top: 0; font-size: 11px; }
+
+  .hero-stories-tabs {
+    position: absolute;
+    top: 6px;
+    right: 14px;
+    left: 14px;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+    margin: 0;
+    overflow: visible;
+  }
+  .hero-stories-tab { padding: 8px 0; }
+  .hero-stories-tab:focus-visible { outline-offset: 2px; }
+  .hero-stories-line { margin-bottom: 0; background: #FFFFFF59; }
+  .hero-stories-tab-name {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .landing-hero .hero-stories p.hero-stories-current {
+    position: absolute;
+    top: 30px;
+    left: 14px;
+    display: block;
+    margin: 0;
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.3;
+    text-shadow: 0 1px 4px #00000066;
+  }
 }

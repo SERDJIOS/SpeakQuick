@@ -154,10 +154,12 @@ export function HeroStories({ eyebrow }) {
             <span className="hero-stories-line">
               <i ref={node => { fillRefs.current[i] = node; }} />
             </span>
-            {t(`hero.story.${item.id}.tab`)}
+            <span className="hero-stories-tab-name">{t(`hero.story.${item.id}.tab`)}</span>
           </button>
         ))}
       </div>
+      {/* На телефоне названия под полосками не помещаются: там видно только название текущей истории. */}
+      <p className="hero-stories-current" aria-hidden="true">{t(key('tab'))}</p>
     </div>
   );
 }
