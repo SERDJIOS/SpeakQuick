@@ -2,12 +2,13 @@ import { BookOpenCheck, CheckCheck, ChevronRight, FolderOpen, Hourglass, Layers,
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { Avatar } from '../profile/Avatar.jsx';
 import { FileRow } from './FileCard.jsx';
+import { StudentLevel } from './StudentLevel.jsx';
 import { WorkspaceTile } from './WorkspaceTiles.jsx';
 
 // История работы учителя с одним учеником: сводка цифрами, все задания (домашние и классные)
 // с ответами и оценками и отправленные материалы. Задание открывается целиком по нажатию.
 // filter — 'all' или статус: карточки сводки работают как фильтр списка заданий.
-export function StudentHistory({ person, homework, materials, statusLabels, workTypeLabels, gradeLabels, onOpen, onCreate, onError, filter = 'all', onFilter }) {
+export function StudentHistory({ person, level, onLevelSaved, homework, materials, statusLabels, workTypeLabels, gradeLabels, onOpen, onCreate, onError, filter = 'all', onFilter }) {
   const { language, t } = useI18n();
   const day = value => new Intl.DateTimeFormat(language, { day: 'numeric', month: 'short' }).format(new Date(value));
   const count = predicate => homework.filter(predicate).length;
@@ -33,6 +34,8 @@ export function StudentHistory({ person, homework, materials, statusLabels, work
         <button type="button" className="hd-btn" onClick={() => onCreate('material')}><FolderOpen size={18} aria-hidden="true" />{t('people.material')}</button>
       </div>}
     </header>
+    {/* Уровень ученика: его видит ученик в «Мой путь» внизу своего кабинета. */}
+    {level && person?.id && <StudentLevel studentId={person.id} path={level} onSaved={onLevelSaved} onError={onError} />}
 
     {/* Сводка: всего заданий и сколько в каждом статусе. Нажатие на карточку оставляет в списке только эти задания. */}
     <nav className="workspace-portals workspace-tiles sh-stats" aria-label={t('history.summary')}>

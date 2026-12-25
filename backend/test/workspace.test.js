@@ -185,8 +185,8 @@ test('lesson packages: paid lessons are counted, consumed on completion and visi
 
 test('course enrollment: site prices, pending package and notifications reach student and teacher', async () => {
   const catalog = await api.get('/api/catalog').expect(200);
-  assert.equal(catalog.body.tracks.a1.lessons, 16);
-  assert.equal(catalog.body.tracks.b1.lessons, 24);
+  assert.equal(catalog.body.tracks.a1.lessons, 32);
+  assert.equal(catalog.body.tracks.b1.lessons, 46);
   assert.equal(catalog.body.formats.pair.pricePerLesson, 15);
 
   // Новый ученик записывается на курс прямо при регистрации.
@@ -205,13 +205,13 @@ test('course enrollment: site prices, pending package and notifications reach st
   assert.equal(order.status, 'pending');
   assert.equal(order.source, 'purchase');
   assert.deepEqual(order.course, { language: 'german', level: 'B1', track: 'b1', format: null });
-  assert.equal(order.lessonsTotal, 24);
-  assert.equal(order.price, 24 * 20);
+  assert.equal(order.lessonsTotal, 46);
+  assert.equal(order.price, 46 * 20);
   assert.equal(own.notifications[0].type, 'course_confirmed');
-  assert.ok(own.notifications[0].message.includes('Немецкий B1 → B1.2') && own.notifications[0].message.includes('24 урока'));
+  assert.ok(own.notifications[0].message.includes('Немецкий B1 → B1.1 + B1.2') && own.notifications[0].message.includes('46 уроков'));
 
   const teacher = (await api.get('/api/workspace').set(auth(users.teacher)).expect(200)).body;
-  assert.equal(teacher.balances.find(item => item.counterpart.id === buyer.user.id).awaitingPayment, 24);
+  assert.equal(teacher.balances.find(item => item.counterpart.id === buyer.user.id).awaitingPayment, 46);
   const booked = teacher.notifications.find(item => item.type === 'course_booked');
   assert.ok(booked.message.includes('Course buyer') && booked.message.includes('buyer@example.test'));
   const otherTeacher = (await api.get('/api/workspace').set(auth(users.otherTeacher)).expect(200)).body;
@@ -228,7 +228,7 @@ test('course enrollment: site prices, pending package and notifications reach st
 
   // После оплаты учитель отмечает заказ, и уроки появляются на балансе ученика.
   await api.patch(`/api/workspace/packages/${order.id}/paid`).set(auth(users.teacher)).expect(204);
-  assert.equal((await api.get('/api/workspace').set(buyerAuth).expect(200)).body.lessonsRemaining, 24);
+  assert.equal((await api.get('/api/workspace').set(buyerAuth).expect(200)).body.lessonsRemaining, 46);
 
   // Не больше трёх неоплаченных записей подряд.
   await api.post('/api/workspace/purchases').set(buyerAuth).send({ language: 'spanish', track: 'a2' }).expect(201);
@@ -1225,4 +1225,91 @@ test('a wrongly marked lesson is corrected: it goes back to its package, and a c
   // Запланированный урок так исправлять нельзя: для него обычная отметка.
   const planned = await lessonAt(13);
   await correct(planned, 'cancelled').expect(409);
+});
+
+test('student level: teacher sets it without losing history, moves to the next level and lessons count again', async () => {
+  const teacherAuth = auth(users.teacher);
+  const registered = await api.post('/api/auth/register')
+    .send({ name: 'Vlad', email: 'vlad-level@example.test', password: 'Vlad-password-123!' }).expect(201);
+  const vladId = registered.body.user.id;
+  const vladAuth = { Authorization: `Bearer ${registered.body.token}` };
+  await api.post('/api/workspace/students').set(teacherAuth).send({ email: 'vlad-level@example.test' }).expect(201);
+  const at = days => new Date(Date.now() + days * 86400000).toISOString();
+  const holdLesson = async days => {
+    const id = (await api.post('/api/workspace/lessons').set(teacherAuth)
+      .send({ studentId: vladId, startsAt: at(days), durationMinutes: 60 }).expect(201)).body.id;
+    await api.patch(`/api/workspace/lessons/${id}/status`).set(teacherAuth).send({ status: 'completed' }).expect(204);
+  };
+  const studentPath = async () => (await api.get('/api/workspace').set(vladAuth).expect(200)).body.path;
+  const teacherPath = async () => (await api.get('/api/workspace').set(teacherAuth).expect(200)).body.studentLevels[vladId];
+
+  // Без уровня ученик видит просто пройденные уроки.
+  assert.deepEqual(await studentPath(), { level: null, nextLevel: null, lessonsDone: 0, lessonsPlanned: null, language: null });
+  await holdLesson(1);
+  await holdLesson(2);
+  assert.deepEqual(await studentPath(), { level: null, nextLevel: null, lessonsDone: 2, lessonsPlanned: null, language: null });
+
+  // Учитель выбирает курс, как на сайте: уже пройденные уроки остаются, цель — уроки курса.
+  const set = await api.patch(`/api/workspace/students/${vladId}/level`).set(teacherAuth).send({ level: 'B1' }).expect(200);
+  assert.deepEqual(set.body, { level: 'B1', nextLevel: 'B2', lessonsDone: 2, lessonsPlanned: 46, language: null });
+  assert.deepEqual(await studentPath(), { level: 'B1', nextLevel: 'B2', lessonsDone: 2, lessonsPlanned: 46, language: null });
+  assert.deepEqual(await teacherPath(), { level: 'B1', nextLevel: 'B2', lessonsDone: 2, lessonsPlanned: 46, language: null });
+  // Пришёл сразу на вторую половину курса: цель — уроки этой части, дальше — следующий курс.
+  await api.patch(`/api/workspace/students/${vladId}/level`).set(teacherAuth).send({ level: 'B1.2' }).expect(200);
+  assert.deepEqual(await studentPath(), { level: 'B1.2', nextLevel: 'B2', lessonsDone: 2, lessonsPlanned: 23, language: null });
+  // Первая часть: дальше — вторая.
+  await api.patch(`/api/workspace/students/${vladId}/level`).set(teacherAuth).send({ level: 'A1.1' }).expect(200);
+  assert.deepEqual(await studentPath(), { level: 'A1.1', nextLevel: 'A1.2', lessonsDone: 2, lessonsPlanned: 16, language: null });
+
+  // Переход на следующий уровень: счёт начинается заново и растёт с новыми уроками.
+  await api.patch(`/api/workspace/students/${vladId}/level`).set(teacherAuth).send({ advance: true }).expect(200);
+  assert.deepEqual(await studentPath(), { level: 'A1.2', nextLevel: 'A2', lessonsDone: 0, lessonsPlanned: 16, language: null });
+  await holdLesson(3);
+  assert.deepEqual(await studentPath(), { level: 'A1.2', nextLevel: 'A2', lessonsDone: 1, lessonsPlanned: 16, language: null });
+  await api.patch(`/api/workspace/students/${vladId}/level`).set(teacherAuth).send({ advance: true }).expect(200);
+  assert.deepEqual(await studentPath(), { level: 'A2', nextLevel: 'B1', lessonsDone: 0, lessonsPlanned: 32, language: null });
+
+  // После C1 и C1.2 уровня нет; неизвестный уровень, чужой ученик и ученик сам — отказ.
+  await api.patch(`/api/workspace/students/${vladId}/level`).set(teacherAuth).send({ level: 'C1' }).expect(200);
+  assert.equal((await studentPath()).nextLevel, null);
+  assert.equal((await studentPath()).lessonsPlanned, 74);
+  await api.patch(`/api/workspace/students/${vladId}/level`).set(teacherAuth).send({ advance: true }).expect(409);
+  await api.patch(`/api/workspace/students/${vladId}/level`).set(teacherAuth).send({ level: 'C1.2' }).expect(200);
+  assert.equal((await studentPath()).nextLevel, null);
+  // A0, выбранный раньше, читается как курс A1.
+  const { StudentProfile } = await import('../src/models/StudentProfile.js');
+  await StudentProfile.updateOne({ student: vladId }, { $set: { level: 'A0' } });
+  assert.equal((await studentPath()).level, 'A1');
+  assert.equal((await studentPath()).lessonsPlanned, 32);
+  await api.patch(`/api/workspace/students/${vladId}/level`).set(teacherAuth).send({ level: 'A0' }).expect(400);
+  await api.patch(`/api/workspace/students/${vladId}/level`).set(teacherAuth).send({ level: 'Z9' }).expect(400);
+  await api.patch(`/api/workspace/students/${vladId}/level`).set(auth(users.otherTeacher)).send({ level: 'A1' }).expect(404);
+  await api.patch(`/api/workspace/students/${vladId}/level`).set(vladAuth).send({ level: 'A1' }).expect(403);
+
+  // Язык: выбирает учитель, уровень при этом не меняется; неизвестный язык — отказ.
+  await api.patch(`/api/workspace/students/${vladId}/level`).set(teacherAuth).send({ level: 'B1' }).expect(200);
+  const withLanguage = await api.patch(`/api/workspace/students/${vladId}/level`).set(teacherAuth).send({ language: 'german' }).expect(200);
+  assert.equal(withLanguage.body.language, 'german');
+  assert.equal(withLanguage.body.level, 'B1');
+  assert.equal((await teacherPath()).language, 'german');
+  await api.patch(`/api/workspace/students/${vladId}/level`).set(teacherAuth).send({ language: 'latin' }).expect(400);
+  await api.patch(`/api/workspace/students/${vladId}/level`).set(teacherAuth).send({}).expect(400);
+  await api.patch(`/api/workspace/students/${vladId}/level`).set(teacherAuth).send({ language: null }).expect(200);
+  // Пока учитель язык не выбрал, он берётся из курса, на который ученик записался на сайте.
+  await api.post('/api/workspace/purchases').set(vladAuth).send({ language: 'spanish', track: 'a1' }).expect(201);
+  assert.equal((await studentPath()).language, 'spanish');
+
+  // Уроки, закрытые кнопкой «Завершить абонемент» без отметки в календаре, тоже пройдены: «Мой путь» = «Проведено».
+  // Сброс уровня возвращает счёт ко всей истории: 3 проведённых, ещё не оплаченных урока.
+  await api.patch(`/api/workspace/students/${vladId}/level`).set(teacherAuth).send({ level: null }).expect(200);
+  await api.patch(`/api/workspace/students/${vladId}/level`).set(teacherAuth).send({ level: 'B1' }).expect(200);
+  assert.equal((await studentPath()).lessonsDone, 3);
+  // Абонемент на 5 уроков забирает эти 3 урока, «Завершить» списывает ещё 2 без отметки в календаре.
+  const created = await api.post('/api/workspace/packages').set(teacherAuth)
+    .send({ studentId: vladId, lessonsTotal: 5, price: 100, currency: 'EUR', paid: true }).expect(201);
+  await api.patch(`/api/workspace/packages/${created.body.id}/finish`).set(teacherAuth).expect(204);
+  const workspace = (await api.get('/api/workspace').set(vladAuth).expect(200)).body;
+  const used = workspace.balances.reduce((sum, item) => sum + item.used, 0);
+  assert.equal(workspace.path.lessonsDone, 5);
+  assert.equal(workspace.path.lessonsDone, used + workspace.balances.reduce((sum, item) => sum + item.unpaidLessons, 0));
 });

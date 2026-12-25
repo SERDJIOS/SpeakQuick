@@ -84,3 +84,36 @@
 @media (max-width: 380px) {
   .courses-page .course-track--pair h2, .courses-page .course-track--group h2 { font-size: 28px; }
 }
+
+/* «Записаться» в карточках курса: без шторок общих зелёных кнопок, цвет меняется плавно.
+   В покое зелёная с чёрной надписью. При наведении (на телефоне — при касании): в тёмной карточке —
+   белая с чёрной надписью, в белой — цвета тёмной карточки (#333333) с белой надписью.
+   !important — потому что общий вид зелёных кнопок в global.css закреплён так же. */
+.courses-page .course-track .button.primary {
+  border: 1px solid #0FD680 !important;
+  color: #111111 !important;
+  background: #0FD680 !important;
+  box-shadow: none !important;
+  transform: none !important;
+  outline: none;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease !important;
+}
+.courses-page .course-track .button.primary::after { content: none !important; }
+.courses-page .course-track.tone-0 .button.primary:is(:hover, :focus-visible, .is-tapped) {
+  border-color: #333333 !important;
+  color: #FFFFFF !important;
+  background: #333333 !important;
+}
+.courses-page .course-track.tone-1 .button.primary:is(:hover, :focus-visible, .is-tapped) {
+  border-color: #FFFFFF !important;
+  color: #111111 !important;
+  background: #FFFFFF !important;
+}
+.courses-page .course-track .button.primary:hover { outline: none !important; }
+.courses-page .course-track .button.primary:focus-visible { outline: 2px solid #0FD680 !important; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .courses-page .course-track .button.primary { transition: none !important; }
+}
+
+/* Название курса «A1 → A1.1 + A1.2»: уровень крупно, зелёная стрелка, его части — той же строкой, чуть меньше. */
+.courses-page .course-track h2 .course-track-parts { font-size: 0.62em; letter-spacing: -0.02em; white-space: nowrap; }

@@ -4,7 +4,7 @@ import { useI18n } from '../i18n/I18nProvider.jsx';
 import { COURSE_FORMATS, COURSE_LANGUAGES, COURSE_PLAN, COURSE_TRACKS } from '../config/courses.js';
 import '../styles/courses.css';
 
-// Страница языка: курсы по ступеням A1–A2, A2–B1, B1–B2 с форматом и ценой.
+// Страница языка: курсы по уровням A1 → A1.1 + A1.2 … C1 → C1.1 + C1.2 с форматом и ценой.
 export function CourseLanguagePage() {
   const { language } = useParams();
   const { language: locale, t } = useI18n();
@@ -36,7 +36,7 @@ export function CourseLanguagePage() {
         <article key={track.id} className={`course-track tone-${toneFor(index)}`}>
           <header>
             <span>{String(index + 1).padStart(2, '0')}</span>
-            <h2>{track.from} <i aria-hidden="true">→</i> {track.to}</h2>
+            <h2>{track.level} <i aria-hidden="true">→</i> <span className="course-track-parts">{track.from} + {track.to}</span></h2>
             <p>{t(track.goal)}</p>
           </header>
           <dl className="course-track-facts">

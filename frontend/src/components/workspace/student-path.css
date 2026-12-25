@@ -1,0 +1,95 @@
+/* «Кабинет ученика» внизу кабинета ученика: одна компактная белая полоса. Слева уровень от учителя
+   и пройденные уроки, справа три кнопки как «Открыть страницу учителя» на главной: зелёные,
+   при наведении плавно становятся чёрными. */
+.learning-workspace > .student-path { margin: 48px var(--gutter) 0; }
+.student-path {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 20px 40px;
+  padding: 24px 28px;
+  border: 1px solid #E5E5E5;
+  border-radius: 12px;
+  background: #FFFFFF;
+}
+.student-path-level { display: grid; gap: 8px; max-width: 460px; }
+.student-path-level > span { color: #6B6B6B; font: 11px/1.3 'IBM Plex Mono', monospace; text-transform: uppercase; }
+.student-path-level > strong { color: #111111; font: 650 32px/1 'Space Grotesk Variable', 'Space Grotesk', sans-serif; letter-spacing: -0.02em; }
+.student-path-level small { color: #6B6B6B; font: 11px/1.3 'IBM Plex Mono', monospace; }
+/* Название курса как на странице курсов: зелёная стрелка, части курса — чуть меньше. */
+.student-path-level > strong i { color: #0FD680; font-style: normal; }
+.student-path-level .student-path-parts { font-size: 0.62em; letter-spacing: -0.02em; white-space: nowrap; }
+/* Полоса до следующего уровня — как в примере кабинета на главной. */
+.student-path-progress { height: 6px; margin-top: 6px; border-radius: 3px; background: #E5E5E5; overflow: hidden; }
+.student-path-progress i { display: block; height: 100%; border-radius: inherit; background: #0FD680; transition: width 600ms cubic-bezier(.2, .8, .2, 1); }
+.student-path-meta { display: flex; justify-content: space-between; gap: 12px; }
+
+
+.student-path-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.student-path-actions:only-child { grid-column: 1 / -1; }
+/* Кнопка как «Открыть страницу учителя» на главной. */
+.student-path-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 20px;
+  border: 1px solid #0FD680;
+  border-radius: 8px;
+  color: #111111;
+  background: #0FD680;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+.student-path .student-path-button::before { content: none; }
+.student-path-button:is(:hover, :focus-visible, .is-tapped) { border-color: #111111; color: #FFFFFF; background: #111111; }
+.student-path-button:focus-visible { outline: 2px solid #595959; outline-offset: 3px; }
+.student-path-button:active { transform: translateY(1px); }
+
+/* Планшет: путь сверху, кнопки в ряд под ним. */
+@media (max-width: 1100px) {
+  .student-path { grid-template-columns: minmax(0, 1fr); }
+  .student-path-level { max-width: none; }
+  .student-path-actions { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+}
+/* Телефон: кнопки друг под другом во всю ширину. */
+@media (max-width: 620px) {
+  .learning-workspace > .student-path { margin-top: 36px; }
+  .student-path { padding: 20px; }
+  .student-path-actions { grid-auto-flow: row; grid-template-columns: minmax(0, 1fr); }
+  .student-path-level > strong { font-size: 28px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .student-path-button, .student-path-progress i { transition: none; }
+}
+
+/* Уровень ученика в его истории у учителя: выбор уровня, пройденные уроки и перевод на следующий. */
+.sh-level { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin: 4px 0 8px; padding: 14px 18px; border: 1px solid #E5E5E5; border-radius: 12px; background: #FFFFFF; }
+.sh-level-field { display: inline-flex; align-items: center; gap: 10px; margin: 0; color: #6B6B6B; font-size: 14px; }
+.learning-workspace .sh-level-field select { width: auto; min-width: 140px; min-height: 40px; padding: 0 12px; border-radius: 8px; color: #111111; font-weight: 700; }
+.sh-level-count { flex: 1 1 auto; margin: 0; color: #111111; font: 12px/1.3 'IBM Plex Mono', monospace; }
+@media (max-width: 620px) {
+  .sh-level-field { flex: 1 1 100%; justify-content: space-between; }
+  .sh-level .hd-btn { flex: 1 1 100%; }
+}
+
+/* Путь ученика в его карточке абонементов у учителя, подпись — язык ученика. Справа от имени;
+   на телефоне — строкой под именем. «+» всегда справа вверху. */
+.balance-card { container-type: inline-size; }
+.balance-card-header.has-path { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'person add' 'path path'; align-items: center; gap: 16px; }
+.balance-card-header.has-path > .balance-card-person { grid-area: person; }
+.balance-card-header.has-path > .workspace-icon { grid-area: add; }
+.balance-card-header.has-path > .student-path-level { grid-area: path; gap: 6px; max-width: none; }
+.balance-card-header.has-path > .student-path-level > strong { margin: 0; font-size: 22px; white-space: nowrap; }
+.balance-card-header.has-path > .student-path-level small { display: inline; color: #6B6B6B; font: 11px/1.3 'IBM Plex Mono', monospace; text-transform: none; }
+/* Длинное имя переносится по словам, а не обрезается. */
+.balance-card-header.has-path .balance-card-person strong { white-space: normal; text-overflow: clip; }
+@container (min-width: 500px) {
+  .balance-card-header.has-path { grid-template-columns: minmax(min-content, 1fr) minmax(170px, 300px) auto; grid-template-areas: 'person path add'; gap: 20px; }
+}

@@ -1,15 +1,17 @@
 // Курсы по языкам. ЗАГЛУШКИ: программы, цены и сроки — пример, уточнить перед запуском.
 export const COURSE_LANGUAGES = ['english', 'german', 'spanish'];
 
-// Ступени курса: учебник каждого уровня разделён на две части — A1 → A1.2 и т.д.
-// lessons / months у ступени переопределяют общий формат из COURSE_PLAN.
+// Курс уровня = две его части: A1 → A1.1 + A1.2 и т.д. Уроки — средние по немецкому и английскому.
+// 2 урока в неделю: months — примерный срок. pricePerLesson: null — цена уточняется, курс не продаётся.
 export const COURSE_TRACKS = [
-  { id: 'a1', from: 'A1', to: 'A1.2', goal: 'courses.goalA1' },
-  { id: 'a2', from: 'A2', to: 'A2.2', goal: 'courses.goalA2' },
-  { id: 'b1', from: 'B1', to: 'B1.2', goal: 'courses.goalB1', lessons: 24, months: 3 },
-  // B2: примерно полгода; количество уроков и цена уточняются (null — не показывать).
-  { id: 'b2', from: 'B2', to: 'B2.2', goal: 'courses.goalB2', lessons: null, months: '≈ 6', pricePerLesson: null },
+  { id: 'a1', level: 'A1', from: 'A1.1', to: 'A1.2', goal: 'courses.goalA1', lessons: 32, months: 4 },
+  { id: 'a2', level: 'A2', from: 'A2.1', to: 'A2.2', goal: 'courses.goalA2', lessons: 32, months: 4 },
+  { id: 'b1', level: 'B1', from: 'B1.1', to: 'B1.2', goal: 'courses.goalB1', lessons: 46, months: '≈ 6' },
+  { id: 'b2', level: 'B2', from: 'B2.1', to: 'B2.2', goal: 'courses.goalB2', lessons: 54, months: '≈ 7', pricePerLesson: null },
+  { id: 'c1', level: 'C1', from: 'C1.1', to: 'C1.2', goal: 'courses.goalC1', lessons: 74, months: '≈ 9', pricePerLesson: null },
 ];
+// «A1 → A1.1 + A1.2»
+export const trackRange = track => `${track.level} → ${track.from} + ${track.to}`;
 
 // Форматы занятий вдвоём и в группе: цена — с одного человека за урок.
 export const COURSE_FORMATS = [
@@ -28,14 +30,14 @@ export const COURSE_PLAN = {
 };
 
 // Курс для формы записи (/register?course=german&track=a1 или &format=pair). null — курс не продаётся
-// (например, B2, пока не определены уроки и цена). Окончательную цену всё равно задаёт сервер.
+// (например, B2 и C1, пока не определена цена). Окончательную цену всё равно задаёт сервер.
 export function findSiteCourse(language, { track, format } = {}) {
   if (!COURSE_LANGUAGES.includes(language)) return null;
   if (track && !format) {
     const item = COURSE_TRACKS.find(entry => entry.id === track);
     const plan = item && { ...COURSE_PLAN, ...item };
     if (!plan || plan.lessons == null || plan.pricePerLesson == null) return null;
-    return { language, track, range: `${item.from} → ${item.to}`, lessons: plan.lessons, price: plan.lessons * plan.pricePerLesson };
+    return { language, track, range: trackRange(item), lessons: plan.lessons, price: plan.lessons * plan.pricePerLesson };
   }
   if (format && !track) {
     const item = COURSE_FORMATS.find(entry => entry.id === format);

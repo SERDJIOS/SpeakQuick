@@ -10,6 +10,8 @@ workspaceRouter.use(requireDatabase, authMiddleware);
 workspaceRouter.get('/', controller.getWorkspace);
 workspaceRouter.post('/students', roleMiddleware('teacher', 'admin'), controller.linkStudent);
 workspaceRouter.delete('/students/:id', roleMiddleware('teacher', 'admin'), controller.unlinkStudent);
+// Уровень ученика: поставить, поправить или перевести на следующий.
+workspaceRouter.patch('/students/:id/level', roleMiddleware('teacher', 'admin'), controller.setStudentLevel);
 // Заявки новых учеников: добавить одной кнопкой или скрыть.
 workspaceRouter.post('/requests/:id/accept', roleMiddleware('teacher', 'admin'), controller.acceptStudentRequest);
 workspaceRouter.delete('/requests/:id', roleMiddleware('teacher', 'admin'), controller.declineStudentRequest);

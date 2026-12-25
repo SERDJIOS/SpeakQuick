@@ -45,6 +45,9 @@ export const declineStudentRequest = asyncHandler(async (req, res) => {
   await workspace.declineStudentRequest(req.user, req.params.id);
   res.status(204).send();
 });
+export const setStudentLevel = asyncHandler(async (req, res) => {
+  res.json(await workspace.setStudentLevel(req.user, req.params.id, req.body));
+});
 export const unlinkStudent = asyncHandler(async (req, res) => {
   await workspace.unlinkStudent(req.user, req.params.id);
   res.status(204).send();

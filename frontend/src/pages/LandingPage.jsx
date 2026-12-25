@@ -164,7 +164,10 @@ export function LandingPage() {
           <span className="section-index">{sectionLabel(6, t('landing.studentFirst'))}</span>
           <h2>{t('landing.previewTitle')}</h2>
           <p>{t('landing.previewCopy')}</p>
-          <Link className="inline-action" to="/student">{t('landing.openStudent')}</Link>
+          <Link className="trial-offer-cta" to="/student">
+            {t('landing.openStudent')}
+            <ArrowRight size={18} strokeWidth={1.8} aria-hidden="true" />
+          </Link>
         </div>
       </section>
 

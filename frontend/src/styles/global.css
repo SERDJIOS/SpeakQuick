@@ -716,9 +716,7 @@ p { color: #595959; line-height: 1.55; }
 }
 .teacher-band span { display: inline-flex; align-items: center; gap: 8px; }
 .teacher-band h2 { max-width: 820px; }
-.landing-page .button-dark { color: #111111; border-color: #111111; }
-.landing-page .button-dark::before { background: linear-gradient(90deg, transparent, #0B0B0B26, transparent); }
-.landing-page .button-dark:hover { border-color: #EDEDED; }
+
 .landing-page :is(a, button):focus-visible { outline-color: #111111; }
 
 /* Enter only once; all movement is composited and leaves the section geometry untouched. */
@@ -1340,15 +1338,18 @@ p { color: #595959; line-height: 1.55; }
 .trial-offer-points { display: grid; gap: 10px; margin: 24px 0 28px; padding: 0; list-style: none; color: #FFFFFF; font-size: 15px; line-height: 1.4; }
 .trial-offer-points li { display: flex; gap: 12px; align-items: baseline; }
 .trial-offer-points li::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #0FD680; transform: translateY(-1px); }
+/* Как «Отправить запрос» в подвале: зелёная кнопка плавно светлеет, стрелка уходит вправо.
+   На телефоне то же самое включает касание (is-tapped из utils/tap-feedback.js). */
 .trial-offer-cta {
   display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 22px;
-  border-radius: 999px; background: #0FD680; color: #0B0B0B; font-weight: 700; font-size: 15px; text-decoration: none;
-  transition: background-color 200ms ease, transform 200ms ease;
+  border-radius: 8px; background: #0FD680; color: #0B0B0B; font-weight: 700; font-size: 15px; text-decoration: none;
+  transition: background-color 220ms ease, color 220ms ease, transform 220ms ease;
 }
-.trial-offer-cta:hover { background: #3BE39A; transform: translateY(-1px); }
-.trial-offer-cta:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 3px; }
-.trial-offer-cta svg { transition: transform 200ms ease; }
-.trial-offer-cta:hover svg { transform: translateX(3px); }
+.trial-offer-cta:is(:hover, .is-tapped) { background: #F5F5F5; color: #0B0B0B; }
+.trial-offer-cta:active { transform: translateY(1px); }
+.trial-offer-cta:focus-visible { outline: 2px solid #0FD680; outline-offset: 3px; }
+.trial-offer-cta svg { transition: transform 220ms ease; }
+.trial-offer-cta:is(:hover, .is-tapped) svg { transform: translateX(4px); }
 .landing-page .learning-path--teacher .trial-offer-discount { display: grid; justify-items: end; gap: 6px; margin: 0; color: #FFFFFF; text-align: right; }
 .trial-offer-discount strong {
   color: #0FD680; font: 700 clamp(72px, 11vw, 148px)/0.85 'Space Grotesk Variable', 'Space Grotesk', sans-serif; letter-spacing: -0.04em;
@@ -1395,52 +1396,73 @@ p { color: #595959; line-height: 1.55; }
 .auth-course-summary span { color: #595959; font: 13px/1.4 'IBM Plex Mono', monospace; }
 
 /* ---------- Зелёные кнопки действий: один вид на всём сайте ----------
-   Прямоугольник со скруглением 8px. При наведении две чёрные «шторки» — сверху и снизу —
-   сходятся к середине, кнопка становится чёрной, надпись — белой. На телефоне то же самое включает касание (класс
-   is-tapped из utils/tap-feedback.js). У компонентов свои
-   скругления и цвета наведения с высоким приоритетом, поэтому они закреплены через !important. */
-:is(.button.primary, .button-dark, .landing-hero .button-light, .trial-offer-cta, .balance-pay, .schedule-add,
+   Прямоугольник со скруглением 8px. При наведении цвет меняется плавно, без шторок и блика:
+   зелёная кнопка становится тёмно-серой (#333333), надпись — белой. На тёмном фоне (страница репетитора)
+   кнопка становится белой с чёрной надписью. На телефоне то же самое включает касание (класс is-tapped
+   из utils/tap-feedback.js). У компонентов свои скругления и цвета наведения с высоким приоритетом,
+   поэтому они закреплены через !important. */
+:is(.button.primary, .landing-hero .button-light, .balance-pay, .schedule-add,
   .assignment-send, .hw-create, .people-accept, .hd-btn.is-primary) {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
   border-radius: 8px !important;
+  background-image: none !important;
+  transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease !important;
 }
-:is(.button.primary, .button-dark, .landing-hero .button-light, .trial-offer-cta, .balance-pay, .schedule-add,
-  .assignment-send, .hw-create, .people-accept, .hd-btn.is-primary)::before { content: none !important; }
-:is(.button.primary, .button-dark, .landing-hero .button-light, .trial-offer-cta, .balance-pay, .schedule-add,
-  .assignment-send, .hw-create, .people-accept, .hd-btn.is-primary)::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    linear-gradient(#111111, #111111) top / 100% 0 no-repeat,
-    linear-gradient(#111111, #111111) bottom / 100% 0 no-repeat;
-  transition: background-size 300ms cubic-bezier(.2, .8, .2, 1);
-  pointer-events: none;
-}
+:is(.button.primary, .landing-hero .button-light, .balance-pay, .schedule-add,
+  .assignment-send, .hw-create, .people-accept, .hd-btn.is-primary)::before,
+:is(.button.primary, .landing-hero .button-light, .balance-pay, .schedule-add,
+  .assignment-send, .hw-create, .people-accept, .hd-btn.is-primary)::after { content: none !important; }
 @media (hover: hover) {
-  :is(.button.primary, .button-dark, .landing-hero .button-light, .trial-offer-cta, .balance-pay, .schedule-add,
+  :is(.button.primary, .landing-hero .button-light, .balance-pay, .schedule-add,
     .assignment-send, .hw-create, .people-accept, .hd-btn.is-primary):not(:disabled):not([aria-disabled="true"]):hover {
-    border-color: #111111 !important;
+    border-color: #333333 !important;
     color: #FFFFFF !important;
+    background-color: #333333 !important;
     box-shadow: none !important;
-    outline: 1px solid #111111;
-    outline-offset: -1px;
+    outline: none;
     transform: none !important;
   }
-  :is(.button.primary, .button-dark, .landing-hero .button-light, .trial-offer-cta, .balance-pay, .schedule-add,
-    .assignment-send, .hw-create, .people-accept, .hd-btn.is-primary):not(:disabled):not([aria-disabled="true"]):hover::after { background-size: 100% 51%, 100% 51%; }
 }
-:is(.button.primary, .button-dark, .landing-hero .button-light, .trial-offer-cta, .balance-pay, .schedule-add,
+:is(.button.primary, .landing-hero .button-light, .balance-pay, .schedule-add,
   .assignment-send, .hw-create, .people-accept, .hd-btn.is-primary):is(:focus-visible, .is-tapped) {
-  border-color: #111111 !important;
+  border-color: #333333 !important;
   color: #FFFFFF !important;
+  background-color: #333333 !important;
 }
-:is(.button.primary, .button-dark, .landing-hero .button-light, .trial-offer-cta, .balance-pay, .schedule-add,
-  .assignment-send, .hw-create, .people-accept, .hd-btn.is-primary):is(:focus-visible, .is-tapped)::after { background-size: 100% 51%, 100% 51%; }
+.tutor-page :is(.button.primary, .landing-hero .button-light, .balance-pay, .schedule-add,
+  .assignment-send, .hw-create, .people-accept, .hd-btn.is-primary):not(:disabled):is(:hover, :focus-visible, .is-tapped) {
+  border-color: #FFFFFF !important;
+  color: #111111 !important;
+  background-color: #FFFFFF !important;
+}
 @media (prefers-reduced-motion: reduce) {
-  :is(.button.primary, .button-dark, .landing-hero .button-light, .trial-offer-cta, .balance-pay, .schedule-add,
-    .assignment-send, .hw-create, .people-accept, .hd-btn.is-primary)::after { transition: none; }
+  :is(.button.primary, .landing-hero .button-light, .balance-pay, .schedule-add,
+    .assignment-send, .hw-create, .people-accept, .hd-btn.is-primary) { transition: none !important; }
+}
+
+/* «Открыть страницу учителя» на главной: как «Открыть» в уведомлениях — цвет меняется плавно,
+   без шторок, блика и подъёма. В покое зелёная с чёрной надписью, при наведении (на телефоне — при касании)
+   чёрная с белой. Переходы появления блока (opacity, transform) сохранены. */
+.landing-page .teacher-band .button-dark {
+  border: 1px solid #0FD680;
+  border-radius: 8px;
+  color: #111111;
+  background: #0FD680;
+  transition: opacity 1100ms ease-in-out, transform 1100ms ease-in-out,
+    background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+  transition-delay: var(--reveal-delay, 0ms), var(--reveal-delay, 0ms), 0ms, 0ms, 0ms;
+}
+.landing-page .teacher-band .button-dark::before { content: none; }
+@media (max-width: 620px) {
+  .landing-page .teacher-band .button-dark { transition-duration: 950ms, 950ms, 160ms, 160ms, 160ms; }
+}
+.landing-page .teacher-band .button-dark:is(:hover, .is-tapped) {
+  border-color: #111111;
+  color: #FFFFFF;
+  background: #111111;
+  box-shadow: none;
+  transform: none;
+}
+.landing-page .teacher-band .button-dark:focus-visible { outline: 2px solid #595959; outline-offset: 3px; }
+@media (prefers-reduced-motion: reduce) {
+  .landing-page .teacher-band .button-dark { transition: none; }
 }

@@ -1,9 +1,9 @@
 // На телефоне нет наведения курсором. Касание включает ту же анимацию, что и наведение мышью:
-// зелёные кнопки закрываются чёрными шторками, цифры мини-календаря вырастают и зеленеют.
+// зелёные кнопки плавно меняют цвет, цифры мини-календаря вырастают и зеленеют.
 // Класс is-tapped держится, пока анимация успевает отыграть, и снимается сам.
 const TAP_TARGETS = [
   '.button.primary', '.button-dark', '.landing-hero .button-light', '.trial-offer-cta', '.balance-pay',
-  '.schedule-add', '.assignment-send', '.hw-create', '.people-accept', '.hd-btn.is-primary', '.calendar-card-day',
+  '.schedule-add', '.assignment-send', '.hw-create', '.people-accept', '.hd-btn.is-primary', '.calendar-card-day', '.student-path-button',
 ].join(', ');
 const TAP_MS = 650;
 

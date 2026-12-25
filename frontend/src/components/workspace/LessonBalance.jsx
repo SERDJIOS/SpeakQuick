@@ -5,6 +5,7 @@ import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { apiRequest } from '../../services/api.js';
 import { Avatar } from '../profile/Avatar.jsx';
 import { PaymentDetails } from './PaymentDetails.jsx';
+import { PathSummary } from './StudentPath.jsx';
 import './lesson-balance.css';
 
 const CURRENCIES = ['EUR', 'USD', 'GBP', 'RUB'];
@@ -126,7 +127,7 @@ function PaymentDue({ balance, teacher, formatPrice, onAddPackage, onPay }) {
   </div>;
 }
 
-function BalanceCard({ balance, teacher, onAddPackage, onEditPackage, onSaved }) {
+function BalanceCard({ balance, path, teacher, onAddPackage, onEditPackage, onSaved }) {
   const { language, t } = useI18n();
   const [expanded, setExpanded] = useState(false);
   const [busy, setBusy] = useState(null);
@@ -186,8 +187,11 @@ function BalanceCard({ balance, teacher, onAddPackage, onEditPackage, onSaved })
   };
 
   return <article className="balance-card">
-    <header className="balance-card-header">
+    <header className={`balance-card-header ${teacher && path?.level ? 'has-path' : ''}`}>
       <div className="balance-card-person"><Avatar person={balance.counterpart} size={52} /><div><small>{t(teacher ? 'header.student' : 'header.teacher')}</small><strong>{balance.counterpart.name}</strong></div></div>
+      {/* Учитель видит уровень ученика и полосу курса, как у него на странице, и язык, которым он занимается.
+          Пока уровень не выбран, блока нет: проведённые уроки и так видны ниже. */}
+      {teacher && path?.level && <PathSummary path={path} label={path.language ? t('landing.' + path.language) : t('level.title')} />}
       {teacher && <button type="button" className="workspace-icon" title={t('balance.newPackage')} aria-label={t('balance.newPackageFor', { name: balance.counterpart.name })} onClick={() => onAddPackage(balance.counterpart.id)}><Plus size={18} /></button>}
     </header>
 
@@ -216,7 +220,7 @@ function BalanceCard({ balance, teacher, onAddPackage, onEditPackage, onSaved })
 }
 
 // Абонементы и остаток уроков: ученик видит свои пакеты, учитель — баланс каждого ученика.
-export function LessonBalance({ balances = [], contacts = [], teacher, onSaved }) {
+export function LessonBalance({ balances = [], contacts = [], levels = {}, teacher, onSaved }) {
   const { t } = useI18n();
   const [formFor, setFormFor] = useState(null);
   // Абонемент, открытый на правку: { item, studentId }.
@@ -234,7 +238,7 @@ export function LessonBalance({ balances = [], contacts = [], teacher, onSaved }
       {teacher && <button type="button" className="schedule-add" onClick={() => setFormFor('')} disabled={!contacts.length}><Plus size={18} /><span>{t('balance.newPackage')}</span></button>}
     </header>
     {balances.length
-      ? <div className={`balance-grid ${balances.length === 1 ? 'single' : ''}`}>{balances.map(balance => <BalanceCard key={balance.counterpart.id} balance={balance} teacher={teacher} onAddPackage={setFormFor} onEditPackage={(item, studentId) => setEditing({ item, studentId })} onSaved={onSaved} />)}</div>
+      ? <div className={`balance-grid ${balances.length === 1 ? 'single' : ''}`}>{balances.map(balance => <BalanceCard key={balance.counterpart.id} balance={balance} path={levels?.[balance.counterpart.id]} teacher={teacher} onAddPackage={setFormFor} onEditPackage={(item, studentId) => setEditing({ item, studentId })} onSaved={onSaved} />)}</div>
       : <div className="schedule-empty"><Ticket size={22} /><p><strong>{t('balance.emptyTitle')}</strong><span>{t(teacher ? 'balance.emptyTeacher' : 'balance.emptyStudent')}</span></p></div>}
     {formFor !== null && <PackageForm contacts={contacts} defaultStudentId={formFor} onClose={() => setFormFor(null)} onSaved={onSaved} />}
     {editing && <PackageForm key={editing.item.id} contacts={contacts} defaultStudentId={editing.studentId} editing={editing.item} onClose={() => setEditing(null)} onSaved={onSaved} />}

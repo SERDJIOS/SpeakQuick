@@ -10,6 +10,7 @@ import { AddStudentForm } from './HomeworkForms.jsx';
 import { HomeworkDetail } from './HomeworkDetail.jsx';
 import { HomeworkList } from './HomeworkList.jsx';
 import { NotificationList } from './NotificationList.jsx';
+import { StudentPath } from './StudentPath.jsx';
 import { LessonBalance } from './LessonBalance.jsx';
 import { ScheduleOverview } from './ScheduleOverview.jsx';
 import { WorkspaceMaterials, WorkspaceTile } from './WorkspaceTiles.jsx';
@@ -220,10 +221,12 @@ export function WorkspaceDashboard() {
         <ScheduleOverview lessons={data.lessons} lessonsScheduled={data.lessonsScheduled} lessonsAwaitingClose={data.lessonsAwaitingClose}
           balances={data.balances} contacts={data.contacts} teacher={teacher} version={data} onSaved={refresh} />
         {/* Абонементы и остаток уроков видны сразу, без перехода в разделы. */}
-        <LessonBalance balances={data.balances} contacts={data.contacts} teacher={teacher} onSaved={refresh} />
+        <LessonBalance balances={data.balances} contacts={data.contacts} levels={data.studentLevels} teacher={teacher} onSaved={refresh} />
       </>
       : <section className="schedule-overview schedule-overview-loading" role={error ? 'alert' : 'status'}>{error || t('workspace.loading')}</section>}
     {!teacher && tiles}
+    {/* Внизу кабинета ученика — его путь: уровень, следующее задание, тема и ссылки на карточки. */}
+    {!teacher && data && <StudentPath data={data} onOpenHomework={selectHomework} />}
 
     {/* Под обложками нет контента: выбранный раздел открывается отдельным рабочим окном. */}
     {activeSection && <div className="workspace-panel-backdrop" onMouseDown={event => { if (event.target === event.currentTarget) closeSection(); }}>
@@ -253,7 +256,7 @@ export function WorkspaceDashboard() {
               : studentId
                 // «История» ученика: сводка, все задания с ответами и материалы.
                 ? studentPerson
-                  ? <StudentHistory person={studentPerson} homework={items.filter(item => item.student?.id === studentId)}
+                  ? <StudentHistory person={studentPerson} level={data?.studentLevels?.[studentId]} onLevelSaved={refresh} homework={items.filter(item => item.student?.id === studentId)}
                     materials={(data?.materials || []).filter(item => item.student?.id === studentId)}
                     statusLabels={statusLabels} workTypeLabels={workTypeLabels} gradeLabels={gradeLabels} onOpen={selectHomework} onError={setActionError}
                     filter={historyFilter} onFilter={setHistoryFilter}

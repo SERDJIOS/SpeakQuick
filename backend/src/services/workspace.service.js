@@ -5,11 +5,12 @@ import { Homework, HOMEWORK_TYPES } from '../models/Homework.js';
 import { HOMEWORK_GRADES } from '../models/HomeworkSubmission.js';
 import { Lesson, LESSON_STATUSES } from '../models/Lesson.js';
 import { LessonPackage } from '../models/LessonPackage.js';
+import { COURSE_LANGUAGES } from '../config/course-catalog.js';
 import { Material } from '../models/Material.js';
 import { ContactMessage } from '../models/ContactMessage.js';
 import { Notification } from '../models/Notification.js';
 import { StudentGroup } from '../models/StudentGroup.js';
-import { StudentProfile } from '../models/StudentProfile.js';
+import { nextStudentLevel, plannedLessons, STUDENT_LEVELS, studentLevel, StudentProfile } from '../models/StudentProfile.js';
 import { User } from '../models/User.js';
 import { ApiError } from '../utils/ApiError.js';
 import { optionalHttpUrl, requireEmail, requireObjectId, requireText } from '../utils/validation.js';
@@ -81,6 +82,12 @@ export async function getWorkspace(user) {
     getBalances(user, isTeacher(user), contacts),
     isTeacher(user) ? findStudentRequests() : [],
   ]);
+  // Путь ученика: уровень от учителя и пройденные уроки. Учитель видит путь каждого своего ученика.
+  const ownProfiles = isTeacher(user) ? profiles.filter(profile => profile.student) : [profiles[0] || { student: user.id }];
+  const levelPaths = await Promise.all(ownProfiles.map(async profile => {
+    const studentId = (profile.student._id ?? profile.student).toString();
+    return [studentId, await levelPath(profile, studentId)];
+  }));
   return {
     homework: homework.map(item => ({
       id: item._id.toString(), title: item.title, instructions: item.instructions,
@@ -96,7 +103,7 @@ export async function getWorkspace(user) {
       attachment: attachmentView(item.attachment),
     })),
     contacts,
-    ...(isTeacher(user) ? { studentRequests } : {}),
+    ...(isTeacher(user) ? { studentRequests, studentLevels: Object.fromEntries(levelPaths) } : { path: levelPaths[0][1] }),
     // Группы видит только их учитель; ученики, уже не связанные с учителем, из группы не показываются.
     groups: groups.map(group => ({
       id: group._id.toString(), name: group.name,
@@ -497,6 +504,61 @@ export async function updateGroup(teacher, groupId, values) {
 }
 
 // Удаление группы не трогает задания, уже отправленные её участникам.
+// Проведённые уроки ученика — как «Проведено» в абонементах: списанные с оплаченных абонементов (в том числе
+// закрытые кнопкой «Завершить» без отметки в календаре) плюс проведённые уроки, ещё не покрытые оплатой.
+async function heldLessons(studentId) {
+  const [packages, unpaid] = await Promise.all([
+    LessonPackage.find({ student: studentId, status: 'paid', deletedAt: null }, 'lessonsUsed').lean(),
+    Lesson.countDocuments({ student: studentId, status: 'completed', package: null }),
+  ]);
+  return packages.reduce((sum, item) => sum + item.lessonsUsed, 0) + unpaid;
+}
+
+// Уроки текущего уровня: проведено сейчас минус проведено к переходу на этот уровень; до первого перехода — все.
+async function levelPath(profile, studentId) {
+  const lessonsDone = Math.max(0, await heldLessons(studentId) - (profile.levelBase || 0));
+  // Курс (B1 = B1.1 + B1.2) — цель: уроки всего курса; часть (B1.2) — уроки этой части.
+  const level = studentLevel(profile.level);
+  return { level, nextLevel: nextStudentLevel(level), lessonsDone, lessonsPlanned: plannedLessons(level), language: await studentLanguage(profile, studentId) };
+}
+
+// Язык ученика: выбранный учителем, иначе — язык последнего курса, на который он записался.
+async function studentLanguage(profile, studentId) {
+  if (profile.language) return profile.language;
+  const latest = await LessonPackage.findOne({ student: studentId, deletedAt: null, 'course.language': { $exists: true } }, 'course')
+    .sort({ createdAt: -1 }).lean();
+  return latest?.course?.language ?? null;
+}
+
+// Учитель ставит или поправляет уровень (счёт уроков не меняется) и язык ученика либо переводит ученика на следующий
+// уровень (advance): тогда уроки нового уровня считаются с нуля.
+export async function setStudentLevel(teacher, studentId, values = {}) {
+  requireObjectId(studentId);
+  const profile = await StudentProfile.findOne({ student: studentId, teachers: teacher.id });
+  if (!profile) throw new ApiError(404, 'Student not found.');
+  if (values.advance === true) {
+    const next = nextStudentLevel(profile.level);
+    if (!next) throw new ApiError(409, studentLevel(profile.level) ? 'This is the last level.' : 'Set the current level first.');
+    profile.set({ level: next, levelBase: await heldLessons(studentId) });
+  } else {
+    if (!('level' in values) && !('language' in values)) throw new ApiError(400, 'Nothing to change.');
+    if ('level' in values) {
+      const level = values.level === '' || values.level == null ? null : values.level;
+      if (level !== null && !STUDENT_LEVELS.includes(level)) throw new ApiError(400, 'Unknown level.');
+      profile.set({ level });
+      if (!level) profile.set({ levelBase: 0 });
+    }
+    if ('language' in values) {
+      const language = values.language === '' || values.language == null ? null : values.language;
+      if (language !== null && !COURSE_LANGUAGES.includes(language)) throw new ApiError(400, 'Unknown language.');
+      profile.set({ language });
+    }
+  }
+  await profile.save();
+  publishWorkspaceUpdate([teacher.id, studentId]);
+  return levelPath(profile, studentId);
+}
+
 // Учитель убирает ученика из своего списка и из своих групп. Аккаунт ученика, его задания,
 // уроки и оплаты остаются: если добавить ученика снова, вся история вернётся.
 export async function unlinkStudent(teacher, studentId) {

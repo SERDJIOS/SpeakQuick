@@ -34,7 +34,7 @@ const LESSON_WORDS = {
 
 const lessonsText = (locale, count) => `${count} ${LESSON_WORDS[locale][new Intl.PluralRules(locale).select(count)] || LESSON_WORDS[locale].other}`;
 const priceText = (locale, price, currency) => new Intl.NumberFormat(locale, { style: 'currency', currency, maximumFractionDigits: 0 }).format(price);
-// «Немецкий A1 → A1.2» или «Немецкий, парные занятия».
+// «Немецкий A1 → A1.1 + A1.2» или «Немецкий, парные занятия».
 const courseName = (locale, course) => {
   const language = LANGUAGES[locale][course.language];
   return course.track ? `${language} ${COURSE_TRACKS[course.track].range}` : `${language}, ${FORMAT_NAMES[locale][course.format]}`;

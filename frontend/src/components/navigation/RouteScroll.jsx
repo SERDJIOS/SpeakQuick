@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
 
 const FORM_PAGES = ['/register', '/login', '/forgot-password'];
@@ -6,13 +6,22 @@ const FORM_PAGES = ['/register', '/login', '/forgot-password'];
 // Переходы по сайту: новая страница открывается сверху, а на страницах входа и регистрации
 // экран сам подводит к форме, форма «въезжает» с зелёной подсветкой и получает фокус.
 // Зависимость от location.key — повторный клик по той же ссылке тоже срабатывает.
+// Внутри кабинета окна (задание, уведомление, раздел) меняют только параметры адреса (?homework=…):
+// это не новая страница, поэтому прокрутка остаётся там, где человек был.
 export function RouteScroll() {
   const location = useLocation();
   const navigationType = useNavigationType();
+  const previous = useRef({ pathname: location.pathname, search: location.search });
 
   useEffect(() => {
+    const before = previous.current;
+    previous.current = { pathname: location.pathname, search: location.search };
     // Кнопки «назад/вперёд» браузер прокручивает сам.
     if (navigationType === 'POP') return undefined;
+    // Та же страница, поменялись только параметры или адрес заменён окном (открыли или закрыли окно) —
+    // прокрутку не трогаем.
+    const samePage = !location.hash && before.pathname === location.pathname;
+    if (samePage && (navigationType === 'REPLACE' || before.search !== location.search)) return undefined;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let timer = 0;
     let frame = 0;
@@ -51,7 +60,7 @@ export function RouteScroll() {
       }
     });
     return () => { cancelAnimationFrame(frame); window.clearTimeout(timer); };
-  }, [location.key, location.pathname, location.hash, navigationType]);
+  }, [location.key, location.pathname, location.search, location.hash, navigationType]);
 
   return null;
 }
