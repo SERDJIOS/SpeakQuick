@@ -1,4 +1,4 @@
-import { BrowserRouter, Link, Route, Routes, useParams } from 'react-router-dom';
+import { BrowserRouter, Navigate as RouterNavigate, Route, Routes, useLocation, useParams } from 'react-router-dom';
 import { PrivacyControls } from '../components/privacy/PrivacyControls.jsx';
 import { LanguageSwitcher } from '../components/language/LanguageSwitcher.jsx';
 import { MainHeader } from '../components/navigation/MainHeader.jsx';
@@ -18,6 +18,9 @@ import { StudentDashboardPage } from '../pages/student/StudentDashboardPage.jsx'
 import { TeacherDashboardPage } from '../pages/teacher/TeacherDashboardPage.jsx';
 import { AuthProvider } from '../store/AuthProvider.jsx';
 import { I18nProvider, useI18n } from '../i18n/I18nProvider.jsx';
+import { Link } from '../i18n/routing.jsx';
+import { LANGUAGE_CODES, localizePath } from '../i18n/paths.js';
+import { SeoHead } from '../i18n/SeoHead.jsx';
 import { ProtectedRoute } from './ProtectedRoute.jsx';
 
 export function AppRouter() {
@@ -29,19 +32,11 @@ export function AppRouter() {
         <RouteScroll />
         <ServerWakeNotice />
         <MainHeader />
+        <SeoHead />
+        {/* Каждая страница живёт под своим языком: /de, /es/tutor, /ru/courses/german. */}
         <Routes>
-          <Route path="/" element={<LandingPage />} />
-          <Route path="/tutor" element={<TutorPage />} />
-          <Route path="/courses/:language" element={<CourseLanguagePage />} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-          <Route path="/privacy" element={<LegalPage kind="privacy" />} />
-          <Route path="/cookies" element={<LegalPage kind="cookies" />} />
-          <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-          <Route path="/reset-password/:token" element={<ResetPasswordRoute />} />
-          <Route path="/student" element={<ProtectedRoute roles={['student']}><StudentDashboardPage /></ProtectedRoute>} />
-          <Route path="/teacher" element={<ProtectedRoute roles={['teacher', 'admin']}><TeacherDashboardPage /></ProtectedRoute>} />
-          <Route path="*" element={<NotFoundPage />} />
+          <Route path=":lang/*" element={<LanguageRoutes />} />
+          <Route path="*" element={<LanguageRedirect />} />
         </Routes>
         <SiteFooter />
         {/* Переключатель языка доступен на каждой публичной и защищённой странице. */}
@@ -51,6 +46,36 @@ export function AppRouter() {
       </I18nProvider>
     </BrowserRouter>
   );
+}
+
+function LanguageRoutes() {
+  const { lang } = useParams();
+  // /tutor, /reset-password/… из старых писем и закладок — это адрес без языка: добавляем язык.
+  if (!LANGUAGE_CODES.includes(lang)) return <LanguageRedirect />;
+  return (
+    <Routes>
+      <Route index element={<LandingPage />} />
+      <Route path="tutor" element={<TutorPage />} />
+      <Route path="courses/:language" element={<CourseLanguagePage />} />
+      <Route path="login" element={<LoginPage />} />
+      <Route path="register" element={<RegisterPage />} />
+      <Route path="privacy" element={<LegalPage kind="privacy" />} />
+      <Route path="cookies" element={<LegalPage kind="cookies" />} />
+      <Route path="forgot-password" element={<ForgotPasswordPage />} />
+      <Route path="reset-password/:token" element={<ResetPasswordRoute />} />
+      <Route path="student" element={<ProtectedRoute roles={['student']}><StudentDashboardPage /></ProtectedRoute>} />
+      <Route path="teacher" element={<ProtectedRoute roles={['teacher', 'admin']}><TeacherDashboardPage /></ProtectedRoute>} />
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  );
+}
+
+// Адрес без языка открывает ту же страницу на сохранённом языке или языке браузера,
+// с теми же параметрами (?homework=…) и якорем.
+function LanguageRedirect() {
+  const { pathname, search, hash, state } = useLocation();
+  const { language } = useI18n();
+  return <RouterNavigate to={localizePath(pathname, language) + search + hash} replace state={state} />;
 }
 
 function ResetPasswordRoute() {

@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { PasswordField } from '../components/auth/PasswordField.jsx';
 import { useForm } from 'react-hook-form';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
+import { Link, useNavigate } from '../i18n/routing.jsx';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { API_BASE_URL, apiRequest } from '../services/api.js';
 import { useAuth } from '../store/AuthProvider.jsx';

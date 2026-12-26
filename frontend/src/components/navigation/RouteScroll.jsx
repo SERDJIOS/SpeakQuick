@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
+import { splitLanguagePath } from '../../i18n/paths.js';
 
 const FORM_PAGES = ['/register', '/login', '/forgot-password'];
 
@@ -16,6 +17,9 @@ export function RouteScroll() {
   useEffect(() => {
     const before = previous.current;
     previous.current = { pathname: location.pathname, search: location.search };
+    const page = splitLanguagePath(location.pathname).path;
+    // Сменили только язык (/ru/tutor → /de/tutor) — это та же страница, прокрутка остаётся на месте.
+    if (before.pathname !== location.pathname && splitLanguagePath(before.pathname).path === page && before.search === location.search) return undefined;
     // Кнопки «назад/вперёд» браузер прокручивает сам.
     if (navigationType === 'POP') return undefined;
     // Та же страница, поменялись только параметры или адрес заменён окном (открыли или закрыли окно) —
@@ -38,7 +42,7 @@ export function RouteScroll() {
       return () => cancelAnimationFrame(frame);
     }
 
-    if (!FORM_PAGES.includes(location.pathname)) {
+    if (!FORM_PAGES.includes(page)) {
       window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
       return undefined;
     }

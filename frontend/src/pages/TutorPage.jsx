@@ -1,6 +1,6 @@
 import { CalendarCheck, ClipboardCheck, PlayCircle, Send, Video } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocalizedHref } from '../i18n/routing.jsx';
 import { tutor } from '../config/tutor.js';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { PearlBlob } from '../components/landing/PearlBlob.jsx';
@@ -54,6 +54,7 @@ function youtubeEmbed(url) {
 
 export function TutorPage() {
   const { language, t } = useI18n();
+  const href = useLocalizedHref();
   const name = tutor.name || t('tutor.eyebrow');
   const lead = tutor.lead[language] || tutor.lead.ru || t('tutor.leadDraft');
   const story = tutor.story[language]?.length ? tutor.story[language] : tutor.story.ru;
@@ -114,7 +115,7 @@ export function TutorPage() {
       <h2>{t('tutor.ctaTitle')}</h2>
       <div>
         <Link className="button primary" to="/register">{t('tutor.ctaRegister')}</Link>
-        <a className="button tutor-cta-secondary" href="/#courses">{t('tutor.ctaCourses')}</a>
+        <a className="button tutor-cta-secondary" href={href('/#courses')}>{t('tutor.ctaCourses')}</a>
         {tutor.telegram && <a className="button tutor-cta-secondary tutor-cta-telegram" href={tutor.telegram} target="_blank" rel="noopener noreferrer">
           <Send size={18} strokeWidth={1.8} aria-hidden="true" />
           {t('tutor.ctaTelegram')}

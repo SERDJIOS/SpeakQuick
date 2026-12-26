@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Check, Cookie, LockKeyhole, Settings2, ShieldCheck, X } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from '../../i18n/routing.jsx';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { PRIVACY_SETTINGS_EVENT, PRIVACY_STORAGE_KEY, readPrivacyChoice, savePrivacyChoice } from './privacyPreferences.js';
 import './privacy.css';

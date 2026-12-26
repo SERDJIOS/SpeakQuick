@@ -618,7 +618,7 @@ p { color: #595959; line-height: 1.55; }
   display: flex;
   width: max-content;
   flex-shrink: 0;
-  animation: landing-quote-scroll 48s linear infinite;
+  animation: landing-quote-scroll 27s linear infinite;
 }
 .landing-quote-group {
   display: flex;

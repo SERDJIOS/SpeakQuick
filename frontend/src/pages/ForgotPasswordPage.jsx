@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useForm } from 'react-hook-form';
-import { Link } from 'react-router-dom';
+import { Link } from '../i18n/routing.jsx';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { API_BASE_URL } from '../services/api.js';
 

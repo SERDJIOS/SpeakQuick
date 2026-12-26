@@ -1,5 +1,5 @@
 import { Cookie } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from '../i18n/routing.jsx';
 import { openPrivacySettings } from '../components/privacy/privacyPreferences.js';
 import { legalUpdatedAt, siteOperator } from '../config/site.js';
 import { useI18n } from '../i18n/I18nProvider.jsx';

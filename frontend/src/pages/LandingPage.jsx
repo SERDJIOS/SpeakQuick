@@ -7,7 +7,7 @@ import {
   Plus,
   Video,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from '../i18n/routing.jsx';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { LandingSignalCard } from '../components/landing/LandingSignalCard.jsx';
 import { LandingQuoteMarquee } from '../components/landing/LandingQuoteMarquee.jsx';

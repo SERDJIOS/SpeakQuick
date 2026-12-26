@@ -2,7 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Menu, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { MenuCharacterRain } from './MenuCharacterRain.jsx';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocalizedHref, usePagePath } from '../../i18n/routing.jsx';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { useAuth, workspacePath } from '../../store/AuthProvider.jsx';
 
@@ -23,7 +23,9 @@ function AnimatedNavLabel({ children }) {
 }
 
 export function MainHeader() {
-  const { pathname } = useLocation();
+  // Адрес без языка: '/de/tutor' → '/tutor', чтобы сравнивать страницы на любом языке.
+  const pathname = usePagePath();
+  const href = useLocalizedHref();
   const { user } = useAuth();
   // Все подписи хедера меняются синхронно с общим языком сайта.
   const { t } = useI18n();
@@ -34,8 +36,8 @@ export function MainHeader() {
   const menuButton = useRef(null);
   // Оборот логотипа запускается наведением и всегда доигрывает до конца, даже если курсор ушёл.
   const [brandTurning, setBrandTurning] = useState(false);
-  const platformHref = pathname === '/' ? '#platform' : '/#platform';
-  const coursesHref = pathname === '/' ? '#courses' : '/#courses';
+  const platformHref = pathname === '/' ? '#platform' : href('/#platform');
+  const coursesHref = pathname === '/' ? '#courses' : href('/#courses');
   // Вошедший пользователь видит вместо «Войти» ссылку в свой кабинет.
   const accountHref = user ? workspacePath(user) : '/login';
   // В меню всегда «Войти»; вошедший пользователь по этой ссылке сразу попадает в свой кабинет.

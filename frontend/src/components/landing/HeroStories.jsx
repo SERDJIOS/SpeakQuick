@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Check } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from '../../i18n/routing.jsx';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import './hero-stories.css';
 

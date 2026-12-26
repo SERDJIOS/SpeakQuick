@@ -1,5 +1,6 @@
 import { ArrowLeft, CalendarDays, Clock3, Hourglass, Layers, Users } from 'lucide-react';
-import { Link, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
+import { Link } from '../i18n/routing.jsx';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { COURSE_FORMATS, COURSE_LANGUAGES, COURSE_PLAN, COURSE_TRACKS } from '../config/courses.js';
 import '../styles/courses.css';

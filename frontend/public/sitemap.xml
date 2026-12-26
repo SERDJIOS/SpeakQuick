@@ -1,10 +1,256 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://speakquick.online/</loc><priority>1.0</priority></url>
-  <url><loc>https://speakquick.online/tutor</loc><priority>0.8</priority></url>
-  <url><loc>https://speakquick.online/courses/english</loc><priority>0.8</priority></url>
-  <url><loc>https://speakquick.online/courses/german</loc><priority>0.8</priority></url>
-  <url><loc>https://speakquick.online/courses/spanish</loc><priority>0.8</priority></url>
-  <url><loc>https://speakquick.online/register?trial=1</loc><priority>0.6</priority></url>
-  <url><loc>https://speakquick.online/privacy</loc><priority>0.2</priority></url>
+<!-- Каждая страница на 4 языках; hreflang связывает языковые версии одной страницы. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">
+  <url>
+    <loc>https://speakquick.online/en</loc>
+    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://speakquick.online/en" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://speakquick.online/de" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://speakquick.online/es" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://speakquick.online/ru" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://speakquick.online/" />
+  </url>
+  <url>
+    <loc>https://speakquick.online/de</loc>
+    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://speakquick.online/en" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://speakquick.online/de" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://speakquick.online/es" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://speakquick.online/ru" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://speakquick.online/" />
+  </url>
+  <url>
+    <loc>https://speakquick.online/es</loc>
+    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://speakquick.online/en" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://speakquick.online/de" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://speakquick.online/es" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://speakquick.online/ru" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://speakquick.online/" />
+  </url>
+  <url>
+    <loc>https://speakquick.online/ru</loc>
+    <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://speakquick.online/en" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://speakquick.online/de" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://speakquick.online/es" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://speakquick.online/ru" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://speakquick.online/" />
+  </url>
+  <url>
+    <loc>https://speakquick.online/en/tutor</loc>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://speakquick.online/en/tutor" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://speakquick.online/de/tutor" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://speakquick.online/es/tutor" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://speakquick.online/ru/tutor" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://speakquick.online/tutor" />
+  </url>
+  <url>
+    <loc>https://speakquick.online/de/tutor</loc>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://speakquick.online/en/tutor" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://speakquick.online/de/tutor" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://speakquick.online/es/tutor" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://speakquick.online/ru/tutor" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://speakquick.online/tutor" />
+  </url>
+  <url>
+    <loc>https://speakquick.online/es/tutor</loc>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://speakquick.online/en/tutor" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://speakquick.online/de/tutor" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://speakquick.online/es/tutor" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://speakquick.online/ru/tutor" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://speakquick.online/tutor" />
+  </url>
+  <url>
+    <loc>https://speakquick.online/ru/tutor</loc>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://speakquick.online/en/tutor" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://speakquick.online/de/tutor" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://speakquick.online/es/tutor" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://speakquick.online/ru/tutor" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://speakquick.online/tutor" />
+  </url>
+  <url>
+    <loc>https://speakquick.online/en/courses/english</loc>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://speakquick.online/en/courses/english" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://speakquick.online/de/courses/english" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://speakquick.online/es/courses/english" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://speakquick.online/ru/courses/english" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://speakquick.online/courses/english" />
+  </url>
+  <url>
+    <loc>https://speakquick.online/de/courses/english</loc>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://speakquick.online/en/courses/english" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://speakquick.online/de/courses/english" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://speakquick.online/es/courses/english" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://speakquick.online/ru/courses/english" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://speakquick.online/courses/english" />
+  </url>
+  <url>
+    <loc>https://speakquick.online/es/courses/english</loc>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://speakquick.online/en/courses/english" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://speakquick.online/de/courses/english" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://speakquick.online/es/courses/english" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://speakquick.online/ru/courses/english" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://speakquick.online/courses/english" />
+  </url>
+  <url>
+    <loc>https://speakquick.online/ru/courses/english</loc>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://speakquick.online/en/courses/english" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://speakquick.online/de/courses/english" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://speakquick.online/es/courses/english" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://speakquick.online/ru/courses/english" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://speakquick.online/courses/english" />
+  </url>
+  <url>
+    <loc>https://speakquick.online/en/courses/german</loc>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://speakquick.online/en/courses/german" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://speakquick.online/de/courses/german" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://speakquick.online/es/courses/german" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://speakquick.online/ru/courses/german" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://speakquick.online/courses/german" />
+  </url>
+  <url>
+    <loc>https://speakquick.online/de/courses/german</loc>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://speakquick.online/en/courses/german" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://speakquick.online/de/courses/german" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://speakquick.online/es/courses/german" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://speakquick.online/ru/courses/german" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://speakquick.online/courses/german" />
+  </url>
+  <url>
+    <loc>https://speakquick.online/es/courses/german</loc>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://speakquick.online/en/courses/german" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://speakquick.online/de/courses/german" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://speakquick.online/es/courses/german" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://speakquick.online/ru/courses/german" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://speakquick.online/courses/german" />
+  </url>
+  <url>
+    <loc>https://speakquick.online/ru/courses/german</loc>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://speakquick.online/en/courses/german" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://speakquick.online/de/courses/german" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://speakquick.online/es/courses/german" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://speakquick.online/ru/courses/german" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://speakquick.online/courses/german" />
+  </url>
+  <url>
+    <loc>https://speakquick.online/en/courses/spanish</loc>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://speakquick.online/en/courses/spanish" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://speakquick.online/de/courses/spanish" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://speakquick.online/es/courses/spanish" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://speakquick.online/ru/courses/spanish" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://speakquick.online/courses/spanish" />
+  </url>
+  <url>
+    <loc>https://speakquick.online/de/courses/spanish</loc>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://speakquick.online/en/courses/spanish" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://speakquick.online/de/courses/spanish" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://speakquick.online/es/courses/spanish" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://speakquick.online/ru/courses/spanish" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://speakquick.online/courses/spanish" />
+  </url>
+  <url>
+    <loc>https://speakquick.online/es/courses/spanish</loc>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://speakquick.online/en/courses/spanish" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://speakquick.online/de/courses/spanish" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://speakquick.online/es/courses/spanish" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://speakquick.online/ru/courses/spanish" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://speakquick.online/courses/spanish" />
+  </url>
+  <url>
+    <loc>https://speakquick.online/ru/courses/spanish</loc>
+    <priority>0.8</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://speakquick.online/en/courses/spanish" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://speakquick.online/de/courses/spanish" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://speakquick.online/es/courses/spanish" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://speakquick.online/ru/courses/spanish" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://speakquick.online/courses/spanish" />
+  </url>
+  <url>
+    <loc>https://speakquick.online/en/privacy</loc>
+    <priority>0.2</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://speakquick.online/en/privacy" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://speakquick.online/de/privacy" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://speakquick.online/es/privacy" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://speakquick.online/ru/privacy" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://speakquick.online/privacy" />
+  </url>
+  <url>
+    <loc>https://speakquick.online/de/privacy</loc>
+    <priority>0.2</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://speakquick.online/en/privacy" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://speakquick.online/de/privacy" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://speakquick.online/es/privacy" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://speakquick.online/ru/privacy" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://speakquick.online/privacy" />
+  </url>
+  <url>
+    <loc>https://speakquick.online/es/privacy</loc>
+    <priority>0.2</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://speakquick.online/en/privacy" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://speakquick.online/de/privacy" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://speakquick.online/es/privacy" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://speakquick.online/ru/privacy" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://speakquick.online/privacy" />
+  </url>
+  <url>
+    <loc>https://speakquick.online/ru/privacy</loc>
+    <priority>0.2</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://speakquick.online/en/privacy" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://speakquick.online/de/privacy" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://speakquick.online/es/privacy" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://speakquick.online/ru/privacy" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://speakquick.online/privacy" />
+  </url>
+  <url>
+    <loc>https://speakquick.online/en/cookies</loc>
+    <priority>0.2</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://speakquick.online/en/cookies" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://speakquick.online/de/cookies" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://speakquick.online/es/cookies" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://speakquick.online/ru/cookies" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://speakquick.online/cookies" />
+  </url>
+  <url>
+    <loc>https://speakquick.online/de/cookies</loc>
+    <priority>0.2</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://speakquick.online/en/cookies" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://speakquick.online/de/cookies" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://speakquick.online/es/cookies" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://speakquick.online/ru/cookies" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://speakquick.online/cookies" />
+  </url>
+  <url>
+    <loc>https://speakquick.online/es/cookies</loc>
+    <priority>0.2</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://speakquick.online/en/cookies" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://speakquick.online/de/cookies" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://speakquick.online/es/cookies" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://speakquick.online/ru/cookies" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://speakquick.online/cookies" />
+  </url>
+  <url>
+    <loc>https://speakquick.online/ru/cookies</loc>
+    <priority>0.2</priority>
+    <xhtml:link rel="alternate" hreflang="en" href="https://speakquick.online/en/cookies" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://speakquick.online/de/cookies" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://speakquick.online/es/cookies" />
+    <xhtml:link rel="alternate" hreflang="ru" href="https://speakquick.online/ru/cookies" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://speakquick.online/cookies" />
+  </url>
 </urlset>

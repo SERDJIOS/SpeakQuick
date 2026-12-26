@@ -1,6 +1,6 @@
 import { ArrowUp } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocalizedHref, usePagePath } from '../../i18n/routing.jsx';
 import { siteOperator } from '../../config/site.js';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { useAuth } from '../../store/AuthProvider.jsx';
@@ -54,8 +54,8 @@ export function SiteFooter() {
   const { t } = useI18n();
   const { user } = useAuth();
   const glow = useTouchGlow();
-  const { pathname } = useLocation();
-  const home = pathname === '/' ? '' : '/';
+  const href = useLocalizedHref();
+  const home = usePagePath() === '/' ? '' : href('/');
   const studentHref = user?.role === 'student' ? '/student' : '/login?role=student';
   const teacherHref = user && user.role !== 'student' ? '/teacher' : '/login?role=teacher';
   const workspaceHref = !user ? '/register' : user.role === 'student' ? '/student' : '/teacher';
