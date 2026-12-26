@@ -6,6 +6,7 @@ import { enrollStudent } from '../services/course-enrollment.service.js';
 import * as materials from '../services/materials.service.js';
 import { discardUpload, persistUpload } from '../services/file-storage.service.js';
 import { asyncHandler } from '../utils/asyncHandler.js';
+import { env } from '../config/env.js';
 
 export const getWorkspace = asyncHandler(async (req, res) => res.json(await workspace.getWorkspace(req.user)));
 export const linkStudent = asyncHandler(async (req, res) => {
@@ -172,7 +173,12 @@ export const downloadByLink = asyncHandler(async (req, res) => {
   });
   // Встроенный просмотрщик PDF в Chrome не работает под CSP по умолчанию; PDF — не HTML,
   // а nosniff не даёт браузеру принять его за страницу.
-  if (mediaType === 'application/pdf') res.removeHeader('Content-Security-Policy');
+  // Просмотр файла поверх окна задания встраивает PDF в страницу сайта: встраивать его можно
+  // только на адресах сайта (CLIENT_URL), на чужих страницах браузер его не покажет.
+  if (mediaType === 'application/pdf') {
+    res.removeHeader('X-Frame-Options');
+    res.set('Content-Security-Policy', `frame-ancestors ${env.clientOrigins.join(' ')}`);
+  }
   res.sendFile(file.path);
 });
 export const submitHomework = asyncHandler(async (req, res) => {

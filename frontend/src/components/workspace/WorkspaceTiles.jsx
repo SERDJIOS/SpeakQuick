@@ -1,10 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { Download, ExternalLink, FolderOpen, Link2, MonitorPlay, Pencil, Trash2, Upload } from 'lucide-react';
+import { Download, ExternalLink, Eye, FolderOpen, Link2, MonitorPlay, Pencil, Trash2, Upload } from 'lucide-react';
 import { MenuCharacterRain } from '../navigation/MenuCharacterRain.jsx';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { downloadApiFile, openApiFile, uploadApiForm } from '../../services/api.js';
 import { canOpenInBrowser, fileErrorMessage, uploadErrorMessage } from './FileCard.jsx';
+import { FilePreview, previewKind } from './FilePreview.jsx';
+import { useTouchPulse } from '../../utils/touch-pulse.js';
 
 // Плитка раздела в стиле карточек с главной: тёмная карточка с бегущими иероглифами, значок и номер сверху,
 // счётчик и название снизу. При наведении по диагонали проявляется светлая сторона с зелёной рамкой;
@@ -27,16 +29,26 @@ function TileFace({ icon: Icon, index, title, meta }) {
 export function WorkspaceTile({ index, icon, title, meta, active, onOpen, news = 0 }) {
   const [hovered, setHovered] = useState(false);
   const reduceMotion = useReducedMotion();
-  const lit = hovered || active || news > 0;
+  const touch = useTouchPulse();
+  const opening = useRef();
+  useEffect(() => () => clearTimeout(opening.current), []);
+  const lit = hovered || touch.pulsing || active || news > 0;
+  // Пальцем: сначала видна дуга, окно открывается чуть позже. Мышью и клавиатурой — сразу.
+  const open = () => {
+    if (!touch.pulse() || reduceMotion) { onOpen(); return; }
+    clearTimeout(opening.current);
+    opening.current = setTimeout(onOpen, 320);
+  };
   return <motion.button
     type="button"
     className={`signal-card workspace-tile ${active ? 'active' : ''} ${news > 0 ? 'has-news' : ''}`}
-    onClick={onOpen}
+    onPointerDown={touch.onPointerDown}
+    onClick={open}
     aria-label={`${title}. ${meta}`}
     aria-current={active ? 'true' : undefined}
     onHoverStart={() => setHovered(true)}
     onHoverEnd={() => setHovered(false)}
-    onFocus={() => setHovered(true)}
+    onFocus={event => { if (event.currentTarget.matches(':focus-visible')) setHovered(true); }}
     onBlur={() => setHovered(false)}
   >
     <span className="signal-card-face" aria-hidden="true"><TileFace icon={icon} index={index} title={title} meta={meta} /></span>
@@ -129,7 +141,10 @@ export function WorkspaceMaterials({ materials, teacher = false, onDelete, onCha
     catch (failure) { setError(fileErrorMessage(failure, t)); }
   };
   const download = fileAction(downloadApiFile);
-  const open = fileAction(openApiFile);
+  const openInTab = fileAction(openApiFile);
+  // Фото, видео, аудио и PDF открываются поверх окна, остальное — как раньше, средствами телефона.
+  const [previewItem, setPreviewItem] = useState(null);
+  const open = item => { if (previewKind(item.attachment)) { setError(''); setPreviewItem(item); } else openInTab(item); };
   const remove = async item => {
     if (!window.confirm(t('materials.deleteConfirm', { title: item.title }))) return;
     setError('');
@@ -142,6 +157,8 @@ export function WorkspaceMaterials({ materials, teacher = false, onDelete, onCha
     return <p className="hw-empty">{t(teacher ? 'materials.noneSent' : 'workspace.noMaterials')}</p>;
   }
   return <div className="hw">
+    {previewItem && <FilePreview file={previewItem.attachment} path={`/workspace/materials/${previewItem.id}/attachments/${previewItem.attachment.id}`}
+      onClose={() => setPreviewItem(null)} onError={failure => setError(fileErrorMessage(failure, t))} />}
     {error && <p className="workspace-error" role="alert">{error}</p>}
     <ul className="hw-list">
       {items.map(item => <li key={item.id} className="hw-card nt-card material-card">
@@ -157,7 +174,7 @@ export function WorkspaceMaterials({ materials, teacher = false, onDelete, onCha
               <Download size={16} aria-hidden="true" /><span>{item.attachment.name}</span><small>{fileSize(item.attachment.size)}</small>
             </button>}
             {item.attachment && canOpenInBrowser(item.attachment) && <button type="button" onClick={() => open(item)} aria-label={`${t('file.open')}: ${item.attachment.name}`}>
-              <ExternalLink size={16} aria-hidden="true" /><span>{t('file.open')}</span>
+              {previewKind(item.attachment) ? <Eye size={16} aria-hidden="true" /> : <ExternalLink size={16} aria-hidden="true" />}<span>{t('file.open')}</span>
             </button>}
             {item.resourceUrl && <a href={item.resourceUrl} target="_blank" rel="noreferrer">
               <Link2 size={16} aria-hidden="true" /><span>{t('detail.openMaterial')}</span><small>{host(item.resourceUrl)}</small>

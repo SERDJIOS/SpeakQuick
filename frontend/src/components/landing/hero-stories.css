@@ -91,13 +91,13 @@
   opacity: 0;
   transform: translateY(14px) scale(.97);
   animation:
-    hero-stories-note-in 520ms cubic-bezier(.2, .8, .2, 1) 900ms forwards,
-    hero-stories-note-out 420ms ease 5500ms forwards;
+    hero-stories-note-in 520ms cubic-bezier(.2, .8, .2, 1) 700ms forwards,
+    hero-stories-note-out 420ms ease 4050ms forwards;
 }
 .hero-stories-note:nth-child(2) {
   animation:
-    hero-stories-note-in 520ms cubic-bezier(.2, .8, .2, 1) 2200ms forwards,
-    hero-stories-note-out 420ms ease 5500ms forwards;
+    hero-stories-note-in 520ms cubic-bezier(.2, .8, .2, 1) 1600ms forwards,
+    hero-stories-note-out 420ms ease 4050ms forwards;
 }
 @keyframes hero-stories-note-in { to { opacity: 1; transform: none; } }
 @keyframes hero-stories-note-out {

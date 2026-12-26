@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import { Download, Eye, File, FileArchive, FileAudio, FileImage, FileSpreadsheet, FileText, FileVideo } from 'lucide-react';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { downloadApiFile, openApiFile } from '../../services/api.js';
+import { FilePreview, previewKind } from './FilePreview.jsx';
 
 // Те же расширения, что сервер показывает в браузере: документы, фото, текст, видео и аудио.
 const OPENABLE = /\.(pdf|jpe?g|png|gif|webp|heic|heif|avif|txt|docx?|xlsx?|pptx?|rtf|mp4|m4v|mov|webm|ogv|mp3|m4a|aac|wav|ogg|oga)$/i;
@@ -44,20 +46,25 @@ export function IconButton({ icon: Icon, label, onClick, disabled, type = 'butto
 // actions — свои кнопки (например, «убрать файл» в форме ответа); по умолчанию «открыть» и «скачать».
 export function FileRow({ file, path, onError, actions }) {
   const { t } = useI18n();
+  // Фото, видео, аудио и PDF открываются поверх окна, а не в новой вкладке.
+  const [previewing, setPreviewing] = useState(false);
   const Icon = fileIcon(file.name);
+  const fail = error => onError?.(fileErrorMessage(error, t));
   const run = action => async () => {
     onError?.('');
-    try { await action(path); } catch (error) { onError?.(fileErrorMessage(error, t)); }
+    try { await action(path); } catch (error) { fail(error); }
   };
+  const open = () => { if (previewKind(file)) { onError?.(''); setPreviewing(true); } else run(openApiFile)(); };
   const ext = extension(file.name);
   return <div className="hd-file">
     <span className="hd-file-icon" aria-hidden="true"><Icon size={20} /></span>
     <span className="hd-file-name"><strong title={file.name}>{file.name}</strong><small>{ext ? `${ext} · ` : ''}{formatFileSize(file.size)}</small></span>
     <span className="hd-file-actions">
       {actions ?? <>
-        {canOpenInBrowser(file) && <IconButton icon={Eye} label={t('file.open')} onClick={run(openApiFile)} />}
+        {canOpenInBrowser(file) && <IconButton icon={Eye} label={t('file.open')} onClick={open} />}
         <IconButton icon={Download} label={t('file.download')} onClick={run(downloadApiFile)} />
       </>}
     </span>
+    {previewing && <FilePreview file={file} path={path} onClose={() => setPreviewing(false)} onError={fail} />}
   </div>;
 }

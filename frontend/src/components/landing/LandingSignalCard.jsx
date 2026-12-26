@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import { MenuCharacterRain } from '../navigation/MenuCharacterRain.jsx';
+import { useTouchPulse } from '../../utils/touch-pulse.js';
 
 function SignalCardContent({ icon: Icon, label, value, index }) {
   return (
@@ -21,6 +22,8 @@ function SignalCardContent({ icon: Icon, label, value, index }) {
 export function LandingSignalCard(props) {
   const [active, setActive] = useState(false);
   const reduceMotion = useReducedMotion();
+  const touch = useTouchPulse();
+  const lit = active || touch.pulsing;
 
   return (
     <motion.article
@@ -29,9 +32,8 @@ export function LandingSignalCard(props) {
       style={{ '--reveal-delay': `${Math.min(props.index, 3) * 130}ms` }}
       onHoverStart={() => setActive(true)}
       onHoverEnd={() => setActive(false)}
-      onTap={(event) => {
-        if (event.pointerType === 'touch') setActive((value) => !value);
-      }}
+      onPointerDown={touch.onPointerDown}
+      onClick={touch.pulse}
     >
       <div className="signal-card-face">
         <SignalCardContent {...props} />
@@ -41,8 +43,8 @@ export function LandingSignalCard(props) {
         className="signal-card-face signal-card-face--inverted"
         aria-hidden="true"
         initial={false}
-        animate={{ clipPath: active ? 'ellipse(160% 140% at 0% 0%)' : 'ellipse(0% 0% at 0% 0%)' }}
-        transition={{ duration: reduceMotion ? 0 : active ? 0.55 : 0.4, ease: [0.65, 0, 0.35, 1] }}
+        animate={{ clipPath: lit ? 'ellipse(160% 140% at 0% 0%)' : 'ellipse(0% 0% at 0% 0%)' }}
+        transition={{ duration: reduceMotion ? 0 : lit ? 0.55 : 0.4, ease: [0.65, 0, 0.35, 1] }}
       >
         <SignalCardContent {...props} />
       </motion.div>

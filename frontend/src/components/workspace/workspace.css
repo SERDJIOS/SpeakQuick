@@ -692,8 +692,9 @@
   display: grid;
   place-items: center;
   padding: clamp(16px, 3vw, 38px);
-  background: rgba(26, 26, 26, 0.54);
-  backdrop-filter: blur(14px) saturate(105%);
+  /* Тот же затемнённый фон с размытием, что у окна профиля с фотографией. */
+  background: rgba(26, 26, 26, 0.7);
+  backdrop-filter: blur(14px);
   animation: workspace-panel-fade 220ms ease both;
 }
 .workspace-panel {
@@ -749,7 +750,10 @@
   transition: color 180ms ease, border-color 180ms ease, background-color 180ms ease, transform 180ms ease;
 }
 .workspace-panel-back { width: 36px; height: 36px; }
-.workspace-panel-close:hover { color: #111111; border-color: #0FD680; background: #0FD680; transform: rotate(90deg); }
+/* Крестик окна всегда зелёный с чёрным значком; при наведении (на телефоне — при касании) он, как зелёные
+   кнопки сайта, становится тёмно-серым с белым значком. */
+.workspace-panel-close { color: #111111; border-color: #0FD680; background: #0FD680; }
+.workspace-panel-close:is(:hover, :focus-visible, .is-tapped) { color: #FFFFFF; border-color: #333333; background: #333333; transform: rotate(90deg); }
 .workspace-panel-back:hover { color: #111111; border-color: #0FD680; background: #0FD680; transform: translateX(-3px); }
 
 /* Внутри окна остаётся только текущая задача, без дополнительных декоративных секций. */

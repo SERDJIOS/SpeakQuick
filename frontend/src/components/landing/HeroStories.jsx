@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import './hero-stories.css';
 
-// Первый экран: за текстом идут короткие видео-истории, каждая 6 секунд, затем плавно сменяется следующей.
+// Первый экран: за текстом идут короткие видео-истории, каждая 4,5 секунды, затем плавно сменяется следующей.
 // focus — какая часть кадра остаётся видна на узком экране, где видео обрезается по бокам.
 // Ролики со стоков Mixkit и Coverr под бесплатной лицензией для коммерческих сайтов, указание автора не требуется.
 const STORIES = [
@@ -14,7 +14,7 @@ const STORIES = [
   { id: 'homework', video: 'homework', focus: '62%' },
   { id: 'campus', video: 'campus', focus: '50%' },
 ];
-const STORY_MS = 6000;
+const STORY_MS = 4500;
 const videoSrc = (name, small) => `/videos/hero/${name}-${small ? 720 : 1080}.mp4`;
 
 const media = query => typeof window !== 'undefined' && window.matchMedia(query).matches;

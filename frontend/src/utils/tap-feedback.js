@@ -3,7 +3,7 @@
 // Класс is-tapped держится, пока анимация успевает отыграть, и снимается сам.
 const TAP_TARGETS = [
   '.button.primary', '.button-dark', '.landing-hero .button-light', '.trial-offer-cta', '.balance-pay',
-  '.schedule-add', '.assignment-send', '.hw-create', '.people-accept', '.hd-btn.is-primary', '.calendar-card-day', '.student-path-button',
+  '.schedule-add', '.assignment-send', '.hw-create', '.people-accept', '.hd-btn.is-primary', '.calendar-card-day', '.student-path-button', '.fp-btn.is-close', '.workspace-panel-close',
   '.hero-stories .button.secondary',
 ].join(', ');
 const TAP_MS = 650;

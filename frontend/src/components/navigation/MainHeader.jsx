@@ -99,6 +99,7 @@ export function MainHeader() {
       <header className={`landing-header ${scrolled ? 'is-scrolled' : ''}`}>
         <Link className="landing-brand" to="/"
           onPointerEnter={event => { if (event.pointerType === 'mouse') setBrandTurning(true); }}
+          onPointerDown={event => { if (event.pointerType !== 'mouse') setBrandTurning(true); }}
           onFocus={event => { if (event.currentTarget.matches(':focus-visible')) setBrandTurning(true); }}>
           <span className={`landing-brand-word${brandTurning ? ' is-turning' : ''}`} onAnimationEnd={() => setBrandTurning(false)}>SpeakQuick</span>
         </Link>

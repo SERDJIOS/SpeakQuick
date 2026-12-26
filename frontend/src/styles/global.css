@@ -306,6 +306,7 @@ p { color: #595959; line-height: 1.55; }
 }
 .landing-header > nav { justify-self: center; }
 .landing-brand {
+  -webkit-tap-highlight-color: transparent;
   display: inline-flex;
   align-items: center;
   gap: 10px;
@@ -482,6 +483,7 @@ p { color: #595959; line-height: 1.55; }
   position: relative;
   min-width: 0;
   height: 208px;
+  -webkit-tap-highlight-color: transparent;
 }
 .signal-card-face {
   position: absolute;
