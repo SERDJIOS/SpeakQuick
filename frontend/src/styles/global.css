@@ -409,6 +409,9 @@ p { color: #595959; line-height: 1.55; }
   .landing-menu-button, .landing-menu-glyph svg { transition: none; }
 }
 .landing-menu-button::before, .landing-menu-backdrop::before { display: none; }
+/* Кнопка Telegram рядом с меню: тот же квадрат, при наведении — фирменный синий Telegram. */
+.landing-header-actions { justify-self: end; display: flex; align-items: center; gap: 8px; }
+.landing-telegram:hover, .landing-telegram:focus-visible { color: #229ED9; }
 .landing-menu-backdrop { position: fixed; inset: 0; z-index: 1201; padding: 0; background: rgba(26, 26, 26, 0.48); cursor: pointer; }
 .landing-menu-panel {
   position: fixed;

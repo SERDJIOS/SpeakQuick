@@ -15,7 +15,7 @@ export const COURSE_TRACKS = {
 // Занятия вдвоём и в группе: цена с одного человека за урок, курс — 16 уроков.
 export const COURSE_FORMATS = {
   pair: { lessons: 16, pricePerLesson: 15 },
-  group: { lessons: 16, pricePerLesson: 12 },
+  group: { lessons: 16, pricePerLesson: 12.99 },
 };
 
 export function getCatalog() {
@@ -29,7 +29,8 @@ export function findCourse(language, { track, format } = {}) {
   if (!option || (track && format)) return null;
   return {
     lessons: option.lessons,
-    price: option.lessons * option.pricePerLesson,
+    // Цена может быть с центами (12,99 €): сумму курса округляем до центов.
+    price: Math.round(option.lessons * option.pricePerLesson * 100) / 100,
     currency: CATALOG_CURRENCY,
     course: track ? { language, level: option.level, track } : { language, format },
   };

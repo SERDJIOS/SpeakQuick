@@ -30,7 +30,7 @@ export function CourseJourney() {
             </div>
             <strong className="course-language-code" aria-hidden="true">{CODES[language]}</strong>
             <h3>{t('landing.' + language)}</h3>
-            <p>{t('courses.formatShort', { lessons: t(`balance.lessons.${new Intl.PluralRules(locale).select(COURSE_TRACKS[0].lessons)}`, { count: COURSE_TRACKS[0].lessons }), minutes: COURSE_PLAN.minutes })}</p>
+            <p>{t('courses.lessonLength', { minutes: COURSE_PLAN.minutes })}</p>
             <div className="course-language-footer">
               <span><small>{t('courses.from')}</small><b>{t('courses.perLesson', { price })}</b></span>
               <span className="course-language-open">{t('courses.openLanguage')}<ArrowRight size={18} aria-hidden="true" /></span>

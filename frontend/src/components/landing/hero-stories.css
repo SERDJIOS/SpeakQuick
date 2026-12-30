@@ -43,6 +43,11 @@
 @keyframes hero-stories-accent { from { opacity: 0; transform: translateY(6px); } }
 
 .hero-stories-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+/* «−50%» на кнопке пробного: тёмный отсек справа во всю высоту кнопки, крупные зелёные цифры.
+   Надпись занимает остальное место и стоит по центру — и в кнопке по ширине текста, и во всю ширину на телефоне. */
+.hero-stories-actions .button.hero-stories-trial { align-items: stretch; gap: 0; padding-block: 0; padding-right: 0; }
+.hero-stories-trial > span:first-child { display: flex; flex: 1; align-items: center; justify-content: center; padding-block: 11px; padding-right: 18px; }
+.hero-stories-discount { display: flex; align-items: center; padding: 0 16px; color: #0FD680; background: #111111; font-size: 21px; font-weight: 800; line-height: 1; }
 /* На тёмном фоне зелёная кнопка при наведении (на телефоне — при касании) становится белой с чёрной надписью,
    а «Все курсы» с тем же скруглением 8px — зелёной с чёрной надписью. Цвет меняется плавно, без блика. */
 .landing-hero .hero-stories .button.primary:not(:disabled):is(:hover, :focus-visible, .is-tapped) {
@@ -78,6 +83,7 @@
   gap: 12px;
 }
 .hero-stories-notes.is-top { top: clamp(32px, 5vw, 72px); bottom: auto; }
+/* Плашки выезжают справа налево по очереди — вторая под первой — и уходят обратно вправо перед сменой истории. */
 .hero-stories-note {
   display: flex;
   align-items: center;
@@ -89,7 +95,7 @@
   box-shadow: 0 10px 30px #0000002E;
   color: #111111;
   opacity: 0;
-  transform: translateY(14px) scale(.97);
+  transform: translateX(32px);
   animation:
     hero-stories-note-in 520ms cubic-bezier(.2, .8, .2, 1) 700ms forwards,
     hero-stories-note-out 420ms ease 4050ms forwards;
@@ -102,7 +108,7 @@
 @keyframes hero-stories-note-in { to { opacity: 1; transform: none; } }
 @keyframes hero-stories-note-out {
   from { opacity: 1; transform: none; }
-  to { opacity: 0; transform: translateY(14px) scale(.97); }
+  to { opacity: 0; transform: translateX(32px); }
 }
 .hero-stories-check {
   display: grid;
@@ -145,7 +151,7 @@
   .landing-hero-card.hero-stories { min-height: 600px; padding: 32px 22px 24px; }
   .hero-stories-media::after { background: linear-gradient(0deg, #1A1A1AEB 0%, #1A1A1A8C 60%, #1A1A1A40 100%); }
   .hero-stories-notes,
-  .hero-stories-notes.is-top { position: static; justify-items: start; margin-top: 24px; }
+  .hero-stories-notes.is-top { position: static; justify-items: end; margin-top: 24px; }
   .hero-stories-note { min-width: 0; }
   .hero-stories-tabs {
     grid-template-columns: repeat(5, minmax(104px, 1fr));
@@ -157,8 +163,27 @@
   .hero-stories-tabs::-webkit-scrollbar { display: none; }
 }
 
-/* Телефон: видео целиком сверху (16:9), на нём полоски историй и карточки, под ним текст и кнопки на тёмном фоне.
-   Высота блока задаётся содержимым; container-type нужен, чтобы ставить карточки по нижнему краю видео (100cqw * 9 / 16). */
+/* Плашки на всех экранах — тёмные полупрозрачные «стёкла» с размытием, как на мобильном. Стоят справа. */
+.hero-stories-note,
+.hero-stories-note:nth-child(2) {
+  gap: 10px;
+  min-width: 0;
+  padding: 8px 14px 8px 8px;
+  border: 1px solid #FFFFFF1F;
+  border-radius: 14px;
+  background: #1414148C;
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: none;
+  color: #FFFFFF;
+}
+/* В кружке — код языка плашки (RU, ES, DE, EN). */
+.hero-stories-check { width: 28px; height: 28px; font-family: "IBM Plex Mono", monospace; font-size: 10px; font-weight: 700; line-height: 1; letter-spacing: 0; }
+.hero-stories-note b { font-size: 14px; font-weight: 600; }
+.hero-stories-note small { color: #FFFFFFA6; font-size: 12px; }
+
+/* Телефон: видео сверху (4:3), на нём полоски историй и карточки, под ним текст и кнопки на тёмном фоне.
+   Высота блока задаётся содержимым; container-type нужен, чтобы ставить карточки по нижнему краю видео (100cqw * 3 / 4). */
 @media (max-width: 600px) {
   .landing-hero-card.hero-stories {
     container-type: inline-size;
@@ -167,33 +192,50 @@
     min-height: 0;
     padding: 0 0 22px;
   }
-  .hero-stories-media { position: relative; inset: auto; z-index: 0; flex: none; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; }
+  /* 4:3 вместо 16:9: видео на треть выше, по бокам обрезается совсем немного — лица и планшет остаются в кадре. */
+  .hero-stories-media { position: relative; inset: auto; z-index: 0; flex: none; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; }
   .hero-stories-media::after {
     background: linear-gradient(180deg, #1A1A1A8C 0%, #1A1A1A00 26%, #33333300 62%, #333333 100%);
   }
-  .landing-page .landing-hero .hero-stories .landing-hero-content { margin: 0; padding: 18px 20px 0; }
-  /* Три строки под текст при любой истории: зелёное окончание разной длины не меняет высоту блока. */
-  .hero-stories .landing-hero-content p { min-height: 3lh; }
-  .hero-stories-actions { gap: 8px; margin-top: 18px; }
-  .hero-stories-actions .button { padding-inline: 14px; font-size: 15px; }
-
+  .landing-page .landing-hero .hero-stories .landing-hero-content { margin: 0; padding: 14px 20px 0; }
+  /* Место под видео: служебная строка «01 / Платформа…» на телефоне не нужна, заголовок чуть меньше. */
+  .landing-page .landing-hero .hero-stories .landing-hero-eyebrow { display: none; }
+  .landing-page .landing-hero .hero-stories h1 { font-size: 36px; margin-bottom: 8px; }
+  /* Две строки под текст при любой истории: зелёное окончание разной длины не меняет высоту блока. */
+  .hero-stories .landing-hero-content p { min-height: 2lh; }
+  .hero-stories-actions { gap: 8px; margin-top: 14px; }
+  /* Кнопка с «−50%» не помещается в ряд со второй: обе во всю ширину, запись — первой. */
+  .hero-stories-actions .button { flex: 1 1 100%; min-height: 48px; padding-inline: 14px; font-size: 15px; }
+  /* Зелёная кнопка той же высоты, что и «Все курсы»: надпись всегда в одну строку,
+     на узком экране шрифт и отсек «−50%» уменьшаются вместе с шириной блока. */
+  .hero-stories-trial > span:first-child { padding-block: 0; padding-right: 12px; white-space: nowrap; font-size: clamp(12px, 4.3cqw, 15px); }
+  .hero-stories-discount { padding: 0 12px; font-size: clamp(16px, 5.4cqw, 19px); }
+}
+/* Телефон: плашки ещё компактнее и стоят справа внизу на видео. */
+@media (max-width: 600px) {
   .hero-stories-notes,
   .hero-stories-notes.is-top {
     position: absolute;
-    top: calc(100cqw * 9 / 16 - 10px);
-    right: auto;
+    top: calc(100cqw * 3 / 4 - 14px);
+    right: 12px;
     bottom: auto;
-    left: 12px;
+    left: auto;
     gap: 6px;
     margin: 0;
-    justify-items: start;
+    justify-items: end;
     transform: translateY(-100%);
   }
-  .hero-stories-note { gap: 8px; min-width: 0; padding: 6px 12px 6px 6px; border-radius: 12px; }
-  .hero-stories-check { width: 24px; height: 24px; }
-  .hero-stories-check svg { width: 13px; height: 13px; }
-  .hero-stories-note b { font-size: 13px; }
-  .hero-stories-note small { margin-top: 0; font-size: 11px; }
+  .hero-stories-note,
+  .hero-stories-note:nth-child(2) {
+    gap: 8px;
+    min-width: 0;
+    max-width: calc(100cqw - 24px);
+    padding: 6px 12px 6px 6px;
+    border-radius: 12px;
+  }
+  .hero-stories-check { width: 24px; height: 24px; font-size: 9px; }
+  .hero-stories-note b { font-size: 12px; font-weight: 600; line-height: 1.25; }
+  .hero-stories-note small { margin-top: 0; font-size: 11px; line-height: 1.25; }
 
   .hero-stories-tabs {
     position: absolute;
@@ -228,4 +270,15 @@
     line-height: 1.3;
     text-shadow: 0 1px 4px #00000066;
   }
+}
+/* Самые узкие телефоны: заголовок чуть меньше, видео 3:2 — кнопка записи остаётся на первом экране. */
+@media (max-width: 380px) {
+  .landing-page .landing-hero .hero-stories h1 { font-size: 32px; }
+  .hero-stories-media { aspect-ratio: 3 / 2; }
+  .hero-stories-notes, .hero-stories-notes.is-top { top: calc(100cqw * 2 / 3 - 14px); }
+  .landing-page .landing-hero .hero-stories .landing-hero-content { padding-inline: 16px; }
+}
+/* Совсем узкий экран (до 340px): фраза под заголовком может занять три строки — место под них держим заранее, чтобы блок не прыгал. */
+@media (max-width: 340px) {
+  .hero-stories .landing-hero-content p { min-height: 3lh; }
 }

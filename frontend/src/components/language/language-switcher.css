@@ -14,6 +14,15 @@
   backdrop-filter: blur(12px);
   cursor: pointer;
   box-shadow: 0 10px 26px rgba(11, 11, 11, 0.2);
+  transition: color 180ms ease, text-shadow 180ms ease;
+}
+/* Сапфировый неон: белый текст и иконка становятся светящимися синими. */
+.language-trigger[aria-expanded="true"],
+.language-trigger:focus-visible { color: #4F8CFF; text-shadow: 0 0 8px rgba(79, 140, 255, 0.85), 0 0 18px rgba(79, 140, 255, 0.45); }
+.language-trigger[aria-expanded="true"] svg,
+.language-trigger:focus-visible svg { filter: drop-shadow(0 0 5px rgba(79, 140, 255, 0.9)); }
+@media (hover: hover) {
+  .language-trigger:hover { color: #4F8CFF; }
 }
 .language-trigger strong { font-family: "IBM Plex Mono", monospace; font-size: 12px; letter-spacing: 0; }
 .language-menu {
@@ -43,11 +52,15 @@
   background: transparent;
   text-align: left;
   cursor: pointer;
+  transition: color 160ms ease, text-shadow 160ms ease;
 }
 .language-menu button b { color: #FFFFFF; font-family: "IBM Plex Mono", monospace; font-size: 10px; }
 .language-menu button span { font-size: 13px; }
-.language-menu button:hover,
 .language-menu button[aria-checked="true"] { color: #FFFFFF; background: #1A1A1A; }
+.language-menu button:hover,
+.language-menu button:focus-visible,
+.language-menu button:hover b,
+.language-menu button:focus-visible b { color: #4F8CFF; text-shadow: 0 0 8px rgba(79, 140, 255, 0.85), 0 0 18px rgba(79, 140, 255, 0.45); }
 @keyframes language-menu-enter {
   from { opacity: 0; transform: translateY(8px); }
 }
@@ -56,4 +69,5 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .language-menu { animation: none; }
+  .language-trigger, .language-menu button { transition: none; }
 }

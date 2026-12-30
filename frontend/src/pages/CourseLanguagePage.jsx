@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { Link } from '../i18n/routing.jsx';
 import { useI18n } from '../i18n/I18nProvider.jsx';
 import { COURSE_FORMATS, COURSE_LANGUAGES, COURSE_PLAN, COURSE_TRACKS } from '../config/courses.js';
+import { formatMoney } from '../utils/money.js';
 import '../styles/courses.css';
 
 // Страница языка: курсы по уровням A1 → A1.1 + A1.2 … C1 → C1.1 + C1.2 с форматом и ценой.
@@ -12,7 +13,7 @@ export function CourseLanguagePage() {
   if (!COURSE_LANGUAGES.includes(language)) {
     return <main className="courses-page"><section className="courses-intro"><h1>{t('route.notFound')}</h1><Link to="/#courses">{t('courses.allLanguages')}</Link></section></main>;
   }
-  const money = value => new Intl.NumberFormat(locale, { style: 'currency', currency: COURSE_PLAN.currency, maximumFractionDigits: 0 }).format(value);
+  const money = value => formatMoney(value, locale, COURSE_PLAN.currency);
   // Шахматный порядок в сетке из трёх колонок: белая / тёмная; на телефоне — просто чередуются.
   const toneFor = index => (Math.floor(index / 3) + (index % 3)) % 2;
   // Формат ступени: общий план + её собственные отличия (например, B1 длиннее).

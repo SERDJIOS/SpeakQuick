@@ -5,6 +5,16 @@ import { MenuCharacterRain } from './MenuCharacterRain.jsx';
 import { Link, useLocalizedHref, usePagePath } from '../../i18n/routing.jsx';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { useAuth, workspacePath } from '../../store/AuthProvider.jsx';
+import { tutor } from '../../config/tutor.js';
+
+// Значок Telegram (самолётик): в lucide нет логотипов брендов, поэтому свой контур.
+function TelegramIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true">
+      <path d="M21.94 4.3 18.7 19.6c-.24 1.07-.88 1.33-1.78.83l-4.93-3.63-2.38 2.29c-.26.26-.48.48-.99.48l.35-5.02 9.14-8.26c.4-.35-.09-.55-.61-.2L6.3 13.2l-4.86-1.52c-1.06-.33-1.08-1.06.22-1.57L20.66 2.9c.88-.33 1.65.2 1.28 1.4Z" />
+    </svg>
+  );
+}
 
 // Разделяем подпись на буквы, чтобы общая анимация хедера работала на каждой странице.
 function AnimatedNavLabel({ children }) {
@@ -111,9 +121,13 @@ export function MainHeader() {
           <a href={coursesHref} aria-current={activeSection === 'courses' ? 'location' : undefined}><AnimatedNavLabel>{t('header.courses')}</AnimatedNavLabel></a>
           <Link className="nav-login" to={accountHref} aria-current={activeSection === 'account' ? 'page' : undefined}><AnimatedNavLabel>{accountLabel}</AnimatedNavLabel></Link>
         </nav>
-        <button ref={menuButton} className="landing-menu-button" type="button" aria-label={t(menuOpen ? 'header.menuClose' : 'header.menuOpen')} aria-expanded={menuOpen} aria-controls="landing-menu" onClick={() => setMenuOpen(value => !value)}>
-          <span className="landing-menu-glyph" aria-hidden="true"><Menu /><X /></span>
-        </button>
+        {/* Справа: написать преподавателю в Telegram и кнопка меню — одинаковые квадратные кнопки. */}
+        <div className="landing-header-actions">
+          {tutor.telegram && <a className="landing-menu-button landing-telegram" href={tutor.telegram} target="_blank" rel="noopener noreferrer" aria-label={t('tutor.ctaTelegram')} title={t('tutor.ctaTelegram')}><TelegramIcon /></a>}
+          <button ref={menuButton} className="landing-menu-button" type="button" aria-label={t(menuOpen ? 'header.menuClose' : 'header.menuOpen')} aria-expanded={menuOpen} aria-controls="landing-menu" onClick={() => setMenuOpen(value => !value)}>
+            <span className="landing-menu-glyph" aria-hidden="true"><Menu /><X /></span>
+          </button>
+        </div>
       </header>
 
       <AnimatePresence>

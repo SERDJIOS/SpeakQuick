@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { Check, Cookie, LockKeyhole, Settings2, ShieldCheck, X } from 'lucide-react';
+import { Check, Cookie, LockKeyhole, ShieldCheck, X } from 'lucide-react';
 import { Link } from '../../i18n/routing.jsx';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
 import { PRIVACY_SETTINGS_EVENT, PRIVACY_STORAGE_KEY, readPrivacyChoice, savePrivacyChoice } from './privacyPreferences.js';
@@ -46,13 +46,14 @@ export function PrivacyControls() {
     <>
       {!choice ? (
         <section className="privacy-banner" aria-label={t('privacy.preferences')}>
-          <div className="privacy-heading"><span className="privacy-mark"><Cookie size={21} aria-hidden="true" /></span><h2>{t('privacy.title')}</h2></div>
-          <p>{t('privacy.bannerCopy')}</p>
-          <Link className="privacy-details" to="/cookies">{t('privacy.details')}</Link>
+          {/* Коротко: одна фраза со ссылкой на политику и две равные кнопки. Подробные настройки — в «печеньке» после выбора. */}
+          <p className="privacy-banner-text">
+            <span className="privacy-mark"><Cookie size={18} aria-hidden="true" /></span>
+            <span>{t('privacy.bannerCopy')} <Link className="privacy-details" to="/cookies">{t('privacy.details')}</Link></span>
+          </p>
           <div className="privacy-actions">
-            <button className="button privacy-choice" type="button" onClick={() => save('accepted')}><Check size={17} aria-hidden="true" />{t('privacy.accept')}</button>
-            <button className="button privacy-choice" type="button" onClick={() => save('essential')}><ShieldCheck size={17} aria-hidden="true" />{t('privacy.rejectOptional')}</button>
-            <button className="button privacy-manage" type="button" onClick={() => setSettingsOpen(true)} aria-haspopup="dialog"><Settings2 size={17} aria-hidden="true" />{t('privacy.manage')}</button>
+            <button className="button privacy-choice" type="button" onClick={() => save('accepted')}>{t('privacy.accept')}</button>
+            <button className="button privacy-choice" type="button" onClick={() => save('essential')}>{t('privacy.reject')}</button>
           </div>
         </section>
       ) : (

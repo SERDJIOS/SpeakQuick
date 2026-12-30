@@ -16,7 +16,7 @@ export const trackRange = track => `${track.level} → ${track.from} + ${track.t
 // Форматы занятий вдвоём и в группе: цена — с одного человека за урок.
 export const COURSE_FORMATS = [
   { id: 'pair', title: 'courses.pairTitle', copy: 'courses.pairCopy', people: '2', pricePerPerson: 15 },
-  { id: 'group', title: 'courses.groupTitle', copy: 'courses.groupCopy', people: '3+', pricePerPerson: 12 },
+  { id: 'group', title: 'courses.groupTitle', copy: 'courses.groupCopy', people: '3+', pricePerPerson: 12.99 },
 ];
 
 // Формат одного курса. Урок — 60 минут, а не 45, как у большинства школ.
@@ -42,7 +42,7 @@ export function findSiteCourse(language, { track, format } = {}) {
   if (format && !track) {
     const item = COURSE_FORMATS.find(entry => entry.id === format);
     if (!item) return null;
-    return { language, format, title: item.title, lessons: COURSE_PLAN.lessons, price: COURSE_PLAN.lessons * item.pricePerPerson };
+    return { language, format, title: item.title, lessons: COURSE_PLAN.lessons, price: Math.round(COURSE_PLAN.lessons * item.pricePerPerson * 100) / 100 };
   }
   return null;
 }

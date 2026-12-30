@@ -7,6 +7,7 @@ import { useI18n } from '../i18n/I18nProvider.jsx';
 import { API_BASE_URL, apiRequest } from '../services/api.js';
 import { useAuth } from '../store/AuthProvider.jsx';
 import { findSiteCourse } from '../config/courses.js';
+import { formatMoney } from '../utils/money.js';
 
 const TRIAL_LANGUAGES = ['english', 'german', 'spanish'];
 
@@ -92,7 +93,7 @@ export function RegisterPage() {
     }
   };
 
-  const money = value => new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 }).format(value);
+  const money = value => formatMoney(value, locale);
   const courseName = course && `${t('landing.' + course.language)} ${course.range || '· ' + t(course.title)}`;
   const title = trial ? t('auth.trialTitle') : course ? t('auth.courseTitle') : t('auth.createAccount');
   const intro = course

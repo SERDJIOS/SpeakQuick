@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check } from 'lucide-react';
 import { Link } from '../../i18n/routing.jsx';
 import { useI18n } from '../../i18n/I18nProvider.jsx';
+import { storyNotes } from './heroNotes.js';
 import './hero-stories.css';
 
 // Первый экран: за текстом идут короткие видео-истории, каждая 4,5 секунды, затем плавно сменяется следующей.
 // focus — какая часть кадра остаётся видна на узком экране, где видео обрезается по бокам.
 // Ролики со стоков Mixkit и Coverr под бесплатной лицензией для коммерческих сайтов, указание автора не требуется.
+
 const STORIES = [
   { id: 'talk', video: 'talk', focus: '80%' },
   { id: 'study', video: 'study', focus: '55%' },
@@ -20,7 +21,7 @@ const videoSrc = (name, small) => `/videos/hero/${name}-${small ? 720 : 1080}.mp
 const media = query => typeof window !== 'undefined' && window.matchMedia(query).matches;
 
 export function HeroStories({ eyebrow }) {
-  const { t } = useI18n();
+  const { t, language } = useI18n();
   const cardRef = useRef(null);
   const videosRef = useRef([]);
   const fillRefs = useRef([]);
@@ -98,6 +99,7 @@ export function HeroStories({ eyebrow }) {
 
   const story = STORIES[index];
   const key = name => `hero.story.${story.id}.${name}`;
+  const notes = storyNotes(story.id, index, language);
 
   return (
     <div ref={cardRef} className={`landing-hero-card hero-stories${running ? '' : ' is-paused'}${still ? ' is-still' : ''}`}>
@@ -125,18 +127,19 @@ export function HeroStories({ eyebrow }) {
           <span key={index} className="hero-stories-accent">{t(key('accent'))}</span>
         </p>
         <div className="hero-stories-actions">
-          <Link className="button primary" to="/register?trial=1">{t('landing.trialCta')}</Link>
+          <Link className="button primary hero-stories-trial" to="/register?trial=1"><span>{t('landing.trialCta')}</span><span className="hero-stories-discount">−50%</span></Link>
           <a className="button secondary" href="#courses">{t('hero.allCourses')}</a>
         </div>
       </div>
 
-      <div key={index} className={`hero-stories-notes${story.notesTop ? ' is-top' : ''}`} aria-hidden="true">
-        {[1, 2].map(n => (
-          <div key={n} className="hero-stories-note">
-            <span className="hero-stories-check"><Check size={18} strokeWidth={2.6} /></span>
+      {/* Плашки каждой истории — на своём языке; в кружке — код языка. */}
+      <div key={index} lang={notes.code} className={`hero-stories-notes${story.notesTop ? ' is-top' : ''}`} aria-hidden="true">
+        {notes.notes.map(([title, text]) => (
+          <div key={title} className="hero-stories-note">
+            <span className="hero-stories-check">{notes.code.toUpperCase()}</span>
             <span>
-              <b>{t(key(`note${n}Title`))}</b>
-              <small>{t(key(`note${n}Text`))}</small>
+              <b>{title}</b>
+              <small>{text}</small>
             </span>
           </div>
         ))}
